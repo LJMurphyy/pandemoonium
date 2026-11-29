@@ -119,6 +119,9 @@ var start_sent := false
 var cow_textures: Array[Texture2D] = []
 var cow_grey: Array[Texture2D] = []
 var cow_empty: Texture2D
+var cow_idle: Texture2D
+var recolor_shader: Shader
+var cow_idle_mask: Texture2D
 
 # Title
 var address: LineEdit
@@ -373,9 +376,18 @@ func _apply_slot(i: int, state: String) -> void:
 	(s["badge_label"] as Label).add_theme_color_override("font_color", badge_color)
 	# Pixel-art cows drawn at 3x. Offline players get a dimmed grey cow.
 	var cow: TextureRect = s["cow"]
+	'''
 	cow.texture = cow_empty if state == "empty" else cow_grey[i] if state == "disc" else cow_textures[i]
 	cow.custom_minimum_size = cow.texture.get_size() * 3.0
-	cow.modulate = Color(0.6, 0.6, 0.6, 0.75) if state == "disc" else Color.WHITE
+	'''
+	var mat := cow.material as ShaderMaterial
+	var offline := state == "empty" or state == "disc"
+	cow.texture = cow_idle
+	cow.custom_minimum_size = Vector2(150, 150)
+	cow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	mat.set_shader_parameter("tint", c)
+	mat.set_shader_parameter("grayscale", 1.0 if offline else 0.0)
+	cow.modulate = Color(0.6, 0.6, 0.6, 0.75) if offline else Color.WHITE
 	(s["empty_label"] as Label).visible = state == "empty"
 	var name_label: Label = s["name_label"]
 	name_label.visible = state != "empty"
@@ -648,7 +660,11 @@ func _make_slot(parent: Control, i: int) -> Dictionary:
 	body.offset_bottom = -12
 	panel.add_child(body)
 	var cow := _pic(null, Vector2.ZERO)
-	cow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST # crisp pixel art
+	# cow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST # crisp pixel art
+	var mat := ShaderMaterial.new()
+	mat.shader = recolor_shader
+	mat.set_shader_parameter("mask", cow_idle_mask)
+	cow.material = mat
 	cow.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	body.add_child(cow)
 	var empty_label := _centered(_label("Waiting for player…", f_semi, 19, MUTED))
@@ -739,6 +755,9 @@ func _load_assets() -> void:
 				img.set_pixel(x, y, Color(l, l, l, c.a))
 		cow_grey.append(ImageTexture.create_from_image(img))
 	cow_empty = load("res://assets/sprites/lobby/cow_empty.png")
+	cow_idle = load("res://assets/sprites/player/default/cow_idle.png")
+	recolor_shader = load("res://shaders/player_recolor.gdshader")
+	cow_idle_mask = load("res://assets/sprites/player/default/cow_idle_mask.png")
 	theme = Theme.new()
 	theme.default_font = f_semi
 	theme.default_font_size = 18
