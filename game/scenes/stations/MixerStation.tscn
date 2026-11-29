@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://cfw84ubuv5o00"]
+
+[ext_resource type="PackedScene" uid="uid://bi0jl7nrtt5pe" path="res://scenes/stations/Station.tscn" id="1_tg6vi"]
+[ext_resource type="Texture2D" uid="uid://nriswyj7ld73" path="res://assets/sprites/stations/mixer.png" id="2_jpmx5"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_b11qd"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_jpmx5")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 5.0
+}]
+
+[node name="MixerStation" unique_id=748498907 instance=ExtResource("1_tg6vi")]
+station_name = "Mixer"
+accepts = "ingredient"
+needs_operator = true
+
+[node name="Art" parent="." index="0" unique_id=1936759417]
+position = Vector2(0, -6)
+sprite_frames = SubResource("SpriteFrames_b11qd")
+animation = &"idle"
+
+[node name="ProgressBar" parent="." index="1" unique_id=2013927607]
+offset_top = -66.0
+offset_bottom = -58.0
