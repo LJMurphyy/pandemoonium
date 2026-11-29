@@ -1,0 +1,71 @@
+[gd_scene format=3 uid="uid://cl0yyqd3s32ij"]
+
+[ext_resource type="Texture2D" uid="uid://23p4kux3cn16" path="res://assets/sprites/player/default/cow_idle.png" id="1_5voyj"]
+[ext_resource type="Shader" uid="uid://c2vhbl4sca0uy" path="res://shaders/player_recolor.gdshader" id="1_omvk8"]
+[ext_resource type="Texture2D" uid="uid://lh41ar4md8av" path="res://assets/sprites/player/default/cow_sprint_1.png" id="2_omvk8"]
+[ext_resource type="Texture2D" uid="uid://cs3yvg5bsr3a4" path="res://assets/sprites/player/default/cow_sprint_2.png" id="3_ftui0"]
+[ext_resource type="Texture2D" uid="uid://bgosrhx8piytd" path="res://assets/sprites/player/default/cow_sprint_3.png" id="4_7hsff"]
+[ext_resource type="Texture2D" uid="uid://sd30k05pym5b" path="res://assets/sprites/player/default/cow_walk_1.png" id="5_cxlbl"]
+[ext_resource type="Texture2D" uid="uid://cxi83qlad3qdn" path="res://assets/sprites/player/default/cow_walk_2.png" id="6_7v8ub"]
+[ext_resource type="Script" uid="uid://xixcafdu4jrp" path="res://scripts/player_visual.gd" id="7_5voyj"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5voyj"]
+resource_local_to_scene = true
+shader = ExtResource("1_omvk8")
+shader_parameter/key_color = Color(1, 0.953, 0.89, 1)
+shader_parameter/tint = Color(1, 0.953, 0.89, 1)
+shader_parameter/ink_color = Color(0.165, 0.141, 0.125, 1)
+shader_parameter/grayscale = 0.0
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_e5h1e"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_5voyj")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_omvk8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_ftui0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_7hsff")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_ftui0")
+}],
+"loop": 1,
+"name": &"sprint",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("5_cxlbl")
+}, {
+"duration": 1.0,
+"texture": ExtResource("1_5voyj")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_7v8ub")
+}, {
+"duration": 1.0,
+"texture": ExtResource("1_5voyj")
+}],
+"loop": 1,
+"name": &"walk",
+"speed": 6.0
+}]
+
+[node name="PlayerVisual" type="AnimatedSprite2D" unique_id=1058750477]
+texture_filter = 4
+material = SubResource("ShaderMaterial_5voyj")
+sprite_frames = SubResource("SpriteFrames_e5h1e")
+animation = &"sprint"
+offset = Vector2(0, -128)
+script = ExtResource("7_5voyj")
