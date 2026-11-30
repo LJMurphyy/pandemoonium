@@ -5,6 +5,7 @@ const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const LOBBY_SCRIPT = preload("res://scripts/lobby.gd")
 const STARTS := [Vector2(330, 400), Vector2(410, 400), Vector2(490, 400), Vector2(570, 400)]
 const WORKSTATION_SCRIPT = preload("res://scripts/workstation.gd")
+const ItemScript = preload("res://scripts/item.gd")
 const ORDER_MANAGER_SCRIPT = preload("res://scripts/order_manager.gd")
 const RECIPES: Array = [
 	preload("res://resources/recipes/latte.tres"),
@@ -194,18 +195,22 @@ func _process(delta: float) -> void:
 	hud_label.text = "Drinks served: %d   |   Satisfaction: %d%%   |   Time: %ds   |   %s" % [order_manager.served, order_manager.satisfaction, maxi(0, ceili(order_manager.time_left)), event_message if event_timer > 0 else ""]
 	queue_redraw()
 
-func _nearest_station(at: Vector2):
+func _nearest_station(at: Vector2, carried = null):
 	var best = null
 	var distance := REACH
 	for st in stations:
 		var d: float = at.distance_to(st.position)
+		# Holding a drink next to SERVE: serving beats a closer TRASH.
+		if carried != null and carried.kind == ItemScript.Kind.DRINK \
+				and st.kind == WORKSTATION_SCRIPT.Kind.SERVE and d < REACH:
+			return st
 		if d < distance:
 			best = st
 			distance = d
 	return best
 
 func _interact(p) -> void:
-	var station = _nearest_station(p.position)
+	var station = _nearest_station(p.position, p.carried)
 	if station == null:
 		announce("P%d: Move closer to a station." % p.player_number)
 		return
