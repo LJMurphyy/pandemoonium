@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://bi0jl7nrtt5pe"]
+
+[ext_resource type="Script" uid="uid://cyrl1bsf4jtx3" path="res://scripts/station.gd" id="1_qv182"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_b11qd"]
+size = Vector2(64, 56)
+
+[node name="Station" type="Node2D" unique_id=748498907]
+script = ExtResource("1_qv182")
+
+[node name="Art" type="AnimatedSprite2D" parent="." unique_id=1936759417]
+scale = Vector2(0.25, 0.25)
+offset = Vector2(0, -48)
+
+[node name="ProgressBar" type="ProgressBar" parent="." unique_id=2013927607]
+z_index = 10
+offset_left = -20.0
+offset_top = -60.0
+offset_right = 20.0
+offset_bottom = -52.0
+show_percentage = false
+
+[node name="InteractZone" type="Area2D" parent="." unique_id=1202437712]
+collision_layer = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractZone" unique_id=1109756954]
+position = Vector2(0, 44)
+shape = SubResource("RectangleShape2D_b11qd")

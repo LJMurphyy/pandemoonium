@@ -1,0 +1,91 @@
+[gd_scene format=3 uid="uid://do7stlwae2u0x"]
+
+[ext_resource type="Script" uid="uid://du542e2o60oao" path="res://scripts/tests/test_mover.gd" id="1_8qjg4"]
+[ext_resource type="PackedScene" uid="uid://cl0yyqd3s32ij" path="res://scenes/PlayerVisual.tscn" id="2_jcqm6"]
+[ext_resource type="Shader" uid="uid://c2vhbl4sca0uy" path="res://shaders/player_recolor.gdshader" id="3_6thee"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_b11qd"]
+radius = 20.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_6thee"]
+resource_local_to_scene = true
+shader = ExtResource("3_6thee")
+shader_parameter/key_color = Color(1, 0.953, 0.89, 1)
+shader_parameter/tint = Color(1, 0.953, 0.89, 1)
+shader_parameter/ink_color = Color(0.165, 0.141, 0.125, 1)
+shader_parameter/grayscale = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_15vhq"]
+resource_local_to_scene = true
+shader = ExtResource("3_6thee")
+shader_parameter/key_color = Color(1, 0.953, 0.89, 1)
+shader_parameter/tint = Color(1, 0.953, 0.89, 1)
+shader_parameter/ink_color = Color(0.165, 0.141, 0.125, 1)
+shader_parameter/grayscale = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_7k4xb"]
+resource_local_to_scene = true
+shader = ExtResource("3_6thee")
+shader_parameter/key_color = Color(1, 0.953, 0.89, 1)
+shader_parameter/tint = Color(1, 0.953, 0.89, 1)
+shader_parameter/ink_color = Color(0.165, 0.141, 0.125, 1)
+shader_parameter/grayscale = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_0naim"]
+resource_local_to_scene = true
+shader = ExtResource("3_6thee")
+shader_parameter/key_color = Color(1, 0.953, 0.89, 1)
+shader_parameter/tint = Color(1, 0.953, 0.89, 1)
+shader_parameter/ink_color = Color(0.165, 0.141, 0.125, 1)
+shader_parameter/grayscale = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fhw6x"]
+resource_local_to_scene = true
+shader = ExtResource("3_6thee")
+shader_parameter/key_color = Color(1, 0.953, 0.89, 1)
+shader_parameter/tint = Color(1, 0.953, 0.89, 1)
+shader_parameter/ink_color = Color(0.165, 0.141, 0.125, 1)
+shader_parameter/grayscale = 0.0
+
+[node name="PlayerVisualTest" type="Node2D" unique_id=2091462672]
+
+[node name="Floor" type="ColorRect" parent="." unique_id=186637577]
+offset_right = 960.0
+offset_bottom = 720.0
+color = Color(0.67989665, 0.5347937, 0.40223745, 1)
+
+[node name="TestMover" type="CharacterBody2D" parent="." unique_id=1134755691]
+position = Vector2(480, 450)
+script = ExtResource("1_8qjg4")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TestMover" unique_id=147808059]
+shape = SubResource("CircleShape2D_b11qd")
+
+[node name="PlayerVisual" parent="TestMover" unique_id=1058750477 instance=ExtResource("2_jcqm6")]
+material = SubResource("ShaderMaterial_6thee")
+
+[node name="Gallery" type="Node2D" parent="." unique_id=1261781940]
+
+[node name="Idle" parent="Gallery" unique_id=839420459 instance=ExtResource("2_jcqm6")]
+material = SubResource("ShaderMaterial_15vhq")
+position = Vector2(180, 220)
+debug_override = true
+
+[node name="Walk" parent="Gallery" unique_id=404874128 instance=ExtResource("2_jcqm6")]
+material = SubResource("ShaderMaterial_7k4xb")
+position = Vector2(380, 220)
+debug_override = true
+debug_moving = true
+
+[node name="Sprint" parent="Gallery" unique_id=2043870583 instance=ExtResource("2_jcqm6")]
+material = SubResource("ShaderMaterial_0naim")
+position = Vector2(580, 220)
+debug_override = true
+debug_sprinting = true
+
+[node name="Left" parent="Gallery" unique_id=1147252931 instance=ExtResource("2_jcqm6")]
+material = SubResource("ShaderMaterial_fhw6x")
+position = Vector2(780, 220)
+debug_override = true
+debug_moving = true
+debug_facing = Vector2(-1, 0)
