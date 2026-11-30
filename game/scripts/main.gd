@@ -26,6 +26,7 @@ var role_map: Dictionary = {}
 var phase := "lobby"
 var stations: Array = []
 var order_manager: Node
+const SABOTAGE_COOLDOWN := 18.0
 var sabotage_cooldown := 0.0
 var event_message := ""
 var event_timer := 0.0
@@ -189,7 +190,7 @@ func _process(delta: float) -> void:
 		if p.held_action and not p.last_action and not order_manager.paused:
 			_interact(p)
 		if p.held_sabotage and not p.last_sabotage and p.impostor and not order_manager.paused:
-			_sabotage(p)
+			_sabotage(str(id), p)
 		p.last_action = p.held_action
 		p.last_sabotage = p.held_sabotage
 	hud_label.text = "Drinks served: %d   |   Satisfaction: %d%%   |   Time: %ds   |   %s" % [order_manager.served, order_manager.satisfaction, maxi(0, ceili(order_manager.time_left)), event_message if event_timer > 0 else ""]
@@ -223,16 +224,22 @@ func serve_drink(p, drink) -> void:
 	else:
 		announce("P%d served a drink nobody ordered! Satisfaction down." % p.player_number)
 
-func _sabotage(p) -> void:
+## Impostor-only feedback stays private (no public "recharging" hint that would give them away):
+## the impostor's phone gets the cooldown and shows it on the Sabotage button.
+func _sabotage(id: String, p) -> void:
 	if sabotage_cooldown > 0.0:
-		announce("Sabotage recharging: %ds" % ceili(sabotage_cooldown))
+		_send_cooldown(id)
 		return
 	if _nearest_station(p.position) == null:
-		announce("Impostor: get near a station to sabotage.")
 		return
-	sabotage_cooldown = 18.0
+	sabotage_cooldown = SABOTAGE_COOLDOWN
 	order_manager.change_satisfaction(-20)
+	_send_cooldown(id)
 	announce("A station was sabotaged! Satisfaction -20.")
+
+func _send_cooldown(id: String) -> void:
+	NetworkManager.send_message({"type":"to_player", "playerId":id,
+		"msg":{"type":"sabotage_cooldown", "seconds":sabotage_cooldown, "total":SABOTAGE_COOLDOWN}})
 
 func announce(message: String) -> void:
 	event_message = message
