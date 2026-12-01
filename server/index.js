@@ -119,6 +119,10 @@ function handle(ws,msg) {
       for(const p of room.players.values()) send(p.ws,payload);
       return;
     }
+    if(msg.type==='close_room') {
+      // Host left the lobby on purpose: close now instead of holding the room for a reconnect.
+      destroyRoom(room); ws.roomCode=null; ws.kind=null; return;
+    }
     if(msg.type==='to_player') {
       const target=room.players.get(String(msg.playerId||''));
       const inner=msg.msg;
