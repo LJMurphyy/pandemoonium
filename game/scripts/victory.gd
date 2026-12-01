@@ -2,10 +2,9 @@ extends Control
 ## End-of-shift results screen ("Baristas Win!" / "Impostor Wins!"), following the
 ## "Victory" boards of the PandeMOOnium Lobby design. Built in code like lobby.gd and
 ## reuses the lobby's fonts and widget helpers (passed in as `ui`).
-## Main calls show_result(); the buttons emit play_again / back_to_lobby.
+## Main calls show_result(); Play Again emits play_again.
 
 signal play_again
-signal back_to_lobby
 
 const PLAYER_COLORS := [Color("ffbd69"), Color("72d6ba"), Color("8eafff"), Color("ff8ab0")]
 const CREAM := Color("FFF6E8")
@@ -170,10 +169,6 @@ func show_result(result: Dictionary) -> void:
 	totals.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	totals.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	footer.add_child(totals)
-	var back: Button = ui._button("Back to lobby", ui.f_semi, 20, CREAM, ui._pad(ui._bordered(ui._box(Color.TRANSPARENT, 20), 4, t["line"]), 24, 0), Vector2(0, 64))
-	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	back.pressed.connect(func(): back_to_lobby.emit())
-	footer.add_child(back)
 	var again: Button = ui._button("Play Again", ui.f_title, 36, NAVY, ui._ledge(ui._box(GOLD, 22), 8, GOLD_LEDGE), Vector2(260, 76))
 	again.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	again.pressed.connect(func(): play_again.emit())

@@ -47,7 +47,6 @@ func _ready() -> void:
 	victory = VICTORY_SCRIPT.new()
 	victory.ui = lobby # shares the lobby's fonts and widget helpers
 	victory.connect("play_again", _back_to_lobby)
-	victory.connect("back_to_lobby", _back_to_lobby)
 	add_child(victory)
 	order_manager = ORDER_MANAGER_SCRIPT.new()
 	add_child(order_manager)
@@ -277,7 +276,7 @@ func _shift_ended(won: bool) -> void:
 	victory.show_result({"won": won, "shift": shift_number, "length": order_manager.shift_length,
 		"drinks": order_manager.served, "sabotages": sabotage_count, "players": players})
 
-## Results screen (Play Again and Back to lobby): everyone back to the ready-up screen
+## Results screen (Play Again): everyone back to the ready-up screen
 ## in the same room; the next round starts from there like the first one.
 func _back_to_lobby() -> void:
 	NetworkManager.send_message({"type":"end_round"})

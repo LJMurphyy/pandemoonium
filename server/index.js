@@ -120,7 +120,7 @@ function handle(ws,msg) {
       return;
     }
     if(msg.type==='end_round' && room.phase==='playing') {
-      // Results screen (Play Again / Back to lobby): everyone returns to the ready screen; new players can join again.
+      // Results screen (Play Again): everyone returns to the ready screen; new players can join again.
       room.phase='lobby';
       for(const p of room.players.values()) { p.ready=false; p.role=null; }
       roster(room); return;
