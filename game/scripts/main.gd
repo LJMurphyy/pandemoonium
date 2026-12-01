@@ -21,6 +21,7 @@ var meeting_state := "idle"
 var meeting_id := 0
 var meeting_left := 0.0
 var meeting_voters: Dictionary = {}
+var meeting_names: Dictionary = {} # player id -> name shown on ballots and results
 var meeting_votes: Dictionary = {}
 var meeting_used: Dictionary = {}
 var eliminated: Dictionary = {}
@@ -291,12 +292,14 @@ func _call_meeting(id: String) -> void:
 	meeting_id += 1
 	meeting_state = "voting"
 	meeting_left = MEETING_SECONDS
-	meeting_caller = "P%d" % characters[id].player_number
+	meeting_caller = _player_name(characters[id])
 	meeting_voters.clear()
 	meeting_votes.clear()
 	meeting_won = false
+	meeting_names.clear()
 	for pid in characters:
 		meeting_voters[pid] = characters[pid].player_number
+		meeting_names[pid] = _player_name(characters[pid])
 	_set_meeting_pause(true)
 	meeting_overlay.get_parent().show()
 	_sync_meeting()
@@ -334,7 +337,7 @@ func _resolve_meeting() -> void:
 	meeting_result = "No one was voted out."
 	if not winner.is_empty():
 		eliminated[winner] = true
-		meeting_result = "P%d was voted out." % int(meeting_voters[winner])
+		meeting_result = "%s was voted out." % meeting_names.get(winner, "P%d" % int(meeting_voters[winner]))
 		meeting_won = role_map.get(winner) == "impostor"
 		if characters.has(winner):
 			characters[winner].queue_free()
@@ -367,10 +370,14 @@ func _tick_meeting(delta: float) -> void:
 		meeting_sync = 0.0
 		_sync_meeting()
 
+## The player's chosen name, or "P2" if they didn't set one.
+func _player_name(p) -> String:
+	return p.display_name if not p.display_name.is_empty() else "P%d" % p.player_number
+
 func _send_meeting(id: String) -> void:
 	var candidates: Array = []
 	for pid in meeting_voters:
-		candidates.append({"id":pid, "number":meeting_voters[pid]})
+		candidates.append({"id":pid, "number":meeting_voters[pid], "name":meeting_names.get(pid, "")})
 	NetworkManager.send_message({"type":"to_player", "playerId":id, "msg":{
 		"type":"meeting_state", "state":meeting_state, "meetingId":meeting_id,
 		"seconds":ceili(meeting_left), "candidates":candidates,
