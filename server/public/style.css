@@ -175,3 +175,32 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--latte);outline-
 #miniLabel{max-width:clamp(54px,14vw,130px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .you strong{font-size:clamp(24px,8vw,52px)}
 .meetingMeta strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* PM MEETING POLISH v1 */
+#emergencyControl{grid-column:2;grid-row:1;align-self:center;justify-self:center;z-index:2;display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 8px;min-width:94px;border:2px solid #db7770;border-radius:18px;background:#8f352e;color:#fff6e8;box-shadow:0 5px 0 #4e211e;font:400 clamp(11px,1.4vw,16px)/1.05 'Lilita One',sans-serif;text-align:center;touch-action:manipulation}
+#emergencyControl small{display:block;margin-top:4px;font:500 11px Fredoka,sans-serif;color:#ffdbca}
+.emergencyIcon{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#fff6e8;color:#9a3730;font-size:21px}
+#emergencyControl:active{transform:translateY(3px);box-shadow:0 2px 0 #4e211e}
+#emergencyControl:disabled{opacity:.55}
+.buttonZone.noSabotage:has(#emergencyControl:not([hidden])) .actionHit{grid-column:3;grid-row:1;justify-content:center;padding:0}
+.buttonZone.noSabotage #emergencyControl{grid-column:1 / 3}
+#meetingBallot{position:fixed;inset:0;z-index:100;box-sizing:border-box;display:flex;align-items:safe center;justify-content:center;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:radial-gradient(ellipse at top,#4c3428 0%,#24150e 75%);padding:clamp(10px,3vw,28px);color:#3b261c}
+.meetingShell{box-sizing:border-box;width:min(100%,790px);max-width:100%;border:3px solid #b58a60;border-radius:24px;background:#f3e4cc;padding:clamp(12px,2.5vw,24px);box-shadow:0 8px 0 #7b533b,0 18px 50px #0008;flex-shrink:0}
+.meetingHeader{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.meetingEyebrow{color:#9d352e;font:700 12px Fredoka,sans-serif;letter-spacing:.12em}
+.meetingHeading h2{font:400 clamp(23px,4vw,36px)/1.05 'Lilita One',sans-serif;margin:4px 0;color:#362016}
+.meetingClock{min-width:66px;text-align:center;padding:7px 10px;border-radius:12px;background:#3b261c;color:#fff6e8}
+.meetingClock strong,.meetingClock small{display:block}.meetingClock strong{font:400 25px 'Lilita One',sans-serif}.meetingClock small{font-size:10px;letter-spacing:.08em}
+.meetingProgress{height:5px;background:#d8c0a3;border-radius:10px;overflow:hidden;margin-top:12px}.meetingProgress span{display:block;height:100%;background:#aa4238;transition:width .3s linear}
+.meetingInstruction{margin:10px 0;font-size:clamp(13px,2vw,17px);color:#664936}
+.meetingGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.meetingCard{display:flex;align-items:center;gap:10px;min-width:0;text-align:left;border:2px solid #c6a688;border-radius:15px;background:#fff6e8;padding:8px 10px;color:#38251a;box-shadow:0 3px 0 #c6a688;touch-action:manipulation}
+.meetingCard:not(:disabled):active{transform:translateY(2px);box-shadow:none}.meetingCard:disabled{opacity:.8;cursor:default}
+.meetingAvatar{display:grid;place-items:center;flex:0 0 auto;width:clamp(40px,8vw,64px);aspect-ratio:1;border-radius:12px;background:var(--playerTint);border:2px solid #3b261c44}
+.meetingAvatar img{width:90%;height:90%;object-fit:contain;image-rendering:pixelated}
+.meetingMeta{flex:1;min-width:0}.meetingMeta strong,.meetingMeta small{display:block}.meetingMeta strong{font:400 clamp(13px,2.4vw,20px)/1.1 'Lilita One',sans-serif}.meetingMeta small{font-size:11px;color:#785741;margin-top:4px}.meetingChoice{font-size:23px;color:#a33b32}
+.meetingFooter{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;color:#76543e;font-size:12px}
+.meetingSkip{padding:10px 20px;border:2px solid #76543e;border-radius:11px;background:#e5ceb0;color:#38251a;font:400 15px 'Lilita One',sans-serif;touch-action:manipulation}.meetingSkip:disabled{opacity:.55}
+.meetingOutcome{text-align:center;padding:16px 5px}.meetingOutcomeIcon{display:grid;place-items:center;width:58px;height:58px;margin:auto;border-radius:50%;background:#a63c35;color:white;font:400 35px 'Lilita One',sans-serif}.meetingOutcome h3{font:400 24px 'Lilita One',sans-serif;margin:12px 0}.meetingOutcome p{color:#76543e}
+@media (orientation:portrait){#emergencyControl,.buttonZone.noSabotage #emergencyControl{grid-column:1;grid-row:2;min-width:0;padding:6px;flex-direction:row;font-size:12px}.buttonZone.noSabotage:has(#emergencyControl:not([hidden])) .actionHit{grid-column:1;grid-row:3;justify-content:center}.emergencyIcon{width:20px;height:20px;font-size:16px} .meetingGrid{grid-template-columns:1fr}}
+@media (orientation:landscape) and (max-height:430px){.meetingShell{padding:10px 14px}.meetingCard{padding:5px 8px}.meetingAvatar{width:40px}.meetingInstruction{margin:6px 0}.meetingFooter{margin-top:8px}.meetingGrid{gap:7px}.meetingHeading h2{font-size:24px}.meetingClock{padding:4px 8px}}

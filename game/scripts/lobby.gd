@@ -246,6 +246,15 @@ func _close_room() -> void:
 	_show("title")
 
 
+## Back from the results screen to this room's ready screen.
+func return_to_room() -> void:
+	visible = true
+	start_sent = false
+	_fade_music(true)
+	_show("room")
+	_refresh_room()
+
+
 func _start_game() -> void:
 	start_sent = true
 	NetworkManager.send_message({"type": "start_game"})

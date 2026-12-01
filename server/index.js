@@ -124,6 +124,12 @@ function handle(ws,msg) {
       for(const p of room.players.values()) send(p.ws,payload);
       return;
     }
+    if(msg.type==='end_round' && room.phase==='playing') {
+      // Results screen (Play Again): everyone returns to the ready screen; new players can join again.
+      room.phase='lobby';
+      for(const p of room.players.values()) { p.ready=false; p.role=null; }
+      roster(room); return;
+    }
     if(msg.type==='close_room') {
       // Host left the lobby on purpose: close now instead of holding the room for a reconnect.
       destroyRoom(room); ws.roomCode=null; ws.kind=null; return;
@@ -150,7 +156,7 @@ function handle(ws,msg) {
     const target=msg.target==null ? null : String(msg.target);
     if(target!==null && !room.players.has(target)) return; // must be a player in this room, or null = skip
     p.lastMeeting=now;
-    send(room.host,{type:'vote',playerId:p.id,target});
+    send(room.host,{type:'vote',playerId:p.id,target,...(Number.isSafeInteger(msg.meetingId)?{meetingId:msg.meetingId}:{})});
     return;
   }
   if(msg.type==='input' && room.phase==='playing') {

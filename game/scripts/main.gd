@@ -3,6 +3,7 @@ extends Control
 ## The lobby screens (create room, roster, start) live in lobby.gd; this script runs the round.
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const LOBBY_SCRIPT = preload("res://scripts/lobby.gd")
+const VICTORY_SCRIPT = preload("res://scripts/victory.gd")
 const STARTS := [Vector2(330, 400), Vector2(410, 400), Vector2(490, 400), Vector2(570, 400)]
 const WORKSTATION_SCRIPT = preload("res://scripts/workstation.gd")
 const ItemScript = preload("res://scripts/item.gd")
@@ -14,6 +15,21 @@ const RECIPES: Array = [
 	preload("res://resources/recipes/vanilla_coffee.tres"),
 ]
 var lobby: Control
+const MEETING_SECONDS := 30.0
+const RESULT_SECONDS := 5.0
+var meeting_state := "idle"
+var meeting_id := 0
+var meeting_left := 0.0
+var meeting_voters: Dictionary = {}
+var meeting_votes: Dictionary = {}
+var meeting_used: Dictionary = {}
+var eliminated: Dictionary = {}
+var connected_players: Dictionary = {}
+var meeting_result := ""
+var meeting_caller := ""
+var meeting_won := false
+var meeting_overlay: Label
+var meeting_sync := 0.0
 const TABLES := [
 	{"name":"INGREDIENTS", "rect":Rect2(40, 268, 250, 74)},
 	{"name":"SYRUPS", "rect":Rect2(50, 433, 160, 74)},
@@ -30,6 +46,10 @@ const SABOTAGE_COOLDOWN := 18.0
 var sabotage_cooldown := 0.0
 var event_message := ""
 var event_timer := 0.0
+var victory: Control # victory.gd: results screen at the end of a shift
+var shift_number := 0
+var drinks_by_number: Dictionary = {} # player number -> drinks served this shift
+var sabotage_count := 0
 var customers: Node2D # customer_manager.gd (#27), created when the first round starts
 
 func _ready() -> void:
@@ -39,12 +59,33 @@ func _ready() -> void:
 	lobby = LOBBY_SCRIPT.new()
 	lobby.connect("create_requested", _reset_round)
 	add_child(lobby)
+	victory = VICTORY_SCRIPT.new()
+	victory.ui = lobby # shares the lobby's fonts and widget helpers
+	victory.connect("play_again", _back_to_lobby)
+	add_child(victory)
 	order_manager = ORDER_MANAGER_SCRIPT.new()
 	add_child(order_manager)
 	order_manager.shift_ended.connect(_shift_ended)
 	for r in RECIPES:
 		order_manager.menu.append(r.display_name)
 	set_process(true)
+	meeting_overlay = Label.new()
+	meeting_overlay.position = Vector2(100, 270)
+	meeting_overlay.size = Vector2(760, 300)
+	meeting_overlay.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	meeting_overlay.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	meeting_overlay.add_theme_font_size_override("font_size", 28)
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	add_child(layer)
+	var shade := ColorRect.new()
+	shade.color = Color(0.04, 0.08, 0.12, 0.96)
+	shade.position = Vector2(60, 220)
+	shade.size = Vector2(840, 400)
+	layer.add_child(shade)
+	shade.add_child(meeting_overlay)
+	meeting_overlay.position = Vector2(40, 50)
+	shade.hide()
 
 func _build_world() -> void:
 	world = Node2D.new()
@@ -104,7 +145,22 @@ func _reset_round() -> void:
 		player.queue_free()
 	characters.clear()
 	role_map.clear()
+	meeting_state = "idle"
+	meeting_used.clear()
+	eliminated.clear()
+	connected_players.clear()
+	meeting_votes.clear()
+	meeting_voters.clear()
+	if is_instance_valid(meeting_overlay):
+		meeting_overlay.get_parent().hide()
+	if is_instance_valid(order_manager):
+		order_manager.running = false
+		order_manager.set_paused(false)
+	if is_instance_valid(customers):
+		customers.clear()
 	phase = "lobby"
+	shift_number = 0
+	victory.visible = false
 	hud_label.text = ""
 	queue_redraw()
 
@@ -112,17 +168,32 @@ func _network_message(msg: Dictionary) -> void:
 	match str(msg.get("type", "")):
 		"player_joined":
 			var id := str(msg.get("playerId", ""))
-			_spawn_player(id, int(msg.get("number", 1)))
-			if characters.has(id):
-				characters[id].display_name = str(msg.get("name", ""))
+			connected_players[id] = int(msg.get("number", 1))
+			if not eliminated.has(id):
+				_spawn_player(id, int(msg.get("number", 1)))
+				if characters.has(id):
+					characters[id].display_name = str(msg.get("name", ""))
+				if phase == "playing" and characters.has(id):
+					characters[id].impostor = role_map.get(id) == "impostor"
+					if meeting_state != "idle":
+						characters[id].set_physics_process(false)
+			if phase != "lobby":
+				_send_meeting(id)
 		"player_left":
 			var id := str(msg.get("playerId", ""))
+			connected_players.erase(id)
 			if characters.has(id):
 				characters[id].queue_free()
 				characters.erase(id)
 		"game_started":
 			_start_round()
+		"call_meeting":
+			_call_meeting(str(msg.get("playerId", "")))
+		"vote":
+			_cast_vote(str(msg.get("playerId", "")), msg.get("target"), int(msg.get("meetingId", -1)))
 		"input":
+			if phase != "playing" or meeting_state != "idle":
+				return
 			var id := str(msg.get("playerId", ""))
 			if characters.has(id):
 				var p = characters[id]
@@ -148,7 +219,14 @@ func _spawn_player(id: String, number: int) -> void:
 
 func _start_round() -> void:
 	phase = "playing"
+	meeting_state = "idle"
+	meeting_used.clear()
+	eliminated.clear()
 	sabotage_cooldown = 0.0
+	shift_number += 1
+	drinks_by_number.clear()
+	sabotage_count = 0
+	victory.visible = false
 	if customers == null:
 		customers = preload("res://scripts/customer_manager.gd").new()
 		world.add_child(customers)
@@ -177,8 +255,13 @@ func _start_round() -> void:
 		p.position = STARTS[p.player_number - 1]
 	NetworkManager.send_message({"type":"assign_roles", "roles":role_map})
 	announce("Round started! Make drinks. One player is the impostor.")
+	_sync_meeting()
 
 func _process(delta: float) -> void:
+	if meeting_state != "idle":
+		_tick_meeting(delta)
+		queue_redraw()
+		return
 	if phase != "playing":
 		queue_redraw()
 		return
@@ -197,6 +280,107 @@ func _process(delta: float) -> void:
 		p.last_sabotage = p.held_sabotage
 	hud_label.text = "Drinks served: %d   |   Satisfaction: %d%%   |   Time: %ds   |   %s" % [order_manager.served, order_manager.satisfaction, maxi(0, ceili(order_manager.time_left)), event_message if event_timer > 0 else ""]
 	queue_redraw()
+
+func _call_meeting(id: String) -> void:
+	if phase != "playing" or meeting_state != "idle" or not characters.has(id) or meeting_used.has(id):
+		_send_meeting(id)
+		return
+	if characters.size() < 2:
+		return
+	meeting_used[id] = true
+	meeting_id += 1
+	meeting_state = "voting"
+	meeting_left = MEETING_SECONDS
+	meeting_caller = "P%d" % characters[id].player_number
+	meeting_voters.clear()
+	meeting_votes.clear()
+	meeting_won = false
+	for pid in characters:
+		meeting_voters[pid] = characters[pid].player_number
+	_set_meeting_pause(true)
+	meeting_overlay.get_parent().show()
+	_sync_meeting()
+
+func _set_meeting_pause(value: bool) -> void:
+	order_manager.set_paused(value)
+	customers.set_paused(value)
+	for p in characters.values():
+		p.direction = Vector2.ZERO
+		p.velocity = Vector2.ZERO
+		p.held_action = false
+		p.held_sabotage = false
+		p.last_action = false
+		p.last_sabotage = false
+		p.set_physics_process(not value)
+
+func _cast_vote(id: String, target, ballot_id: int) -> void:
+	if meeting_state != "voting" or ballot_id != meeting_id or not meeting_voters.has(id) or meeting_votes.has(id):
+		return
+	if target != null and not meeting_voters.has(str(target)):
+		return
+	meeting_votes[id] = "skip" if target == null else str(target)
+	_sync_meeting()
+	if meeting_votes.size() == meeting_voters.size():
+		_resolve_meeting()
+
+func _resolve_meeting() -> void:
+	var tally: Dictionary = {}
+	for target in meeting_votes.values():
+		tally[target] = int(tally.get(target, 0)) + 1
+	var winner := ""
+	for target in tally:
+		if target != "skip" and int(tally[target]) * 2 > meeting_voters.size():
+			winner = str(target)
+	meeting_result = "No one was voted out."
+	if not winner.is_empty():
+		eliminated[winner] = true
+		meeting_result = "P%d was voted out." % int(meeting_voters[winner])
+		meeting_won = role_map.get(winner) == "impostor"
+		if characters.has(winner):
+			characters[winner].queue_free()
+			characters.erase(winner)
+		if meeting_won:
+			meeting_result += " The impostor was caught!"
+	meeting_state = "result"
+	meeting_left = RESULT_SECONDS
+	_sync_meeting()
+
+func _tick_meeting(delta: float) -> void:
+	meeting_left = maxf(0.0, meeting_left - delta)
+	if meeting_state == "voting":
+		meeting_overlay.text = "EMERGENCY MEETING — %s\n\nDiscuss and vote on your phones\n%d / %d voted    |    %ds" % [meeting_caller, meeting_votes.size(), meeting_voters.size(), ceili(meeting_left)]
+		if meeting_left <= 0.0:
+			_resolve_meeting()
+	else:
+		meeting_overlay.text = "MEETING RESULT\n\n%s\n\n%ds" % [meeting_result, ceili(meeting_left)]
+		if meeting_left <= 0.0:
+			meeting_state = "idle"
+			meeting_overlay.get_parent().hide()
+			if meeting_won:
+				order_manager.running = false
+				_shift_ended(true)
+			else:
+				_set_meeting_pause(false)
+			_sync_meeting()
+	meeting_sync += delta
+	if meeting_sync >= 0.5:
+		meeting_sync = 0.0
+		_sync_meeting()
+
+func _send_meeting(id: String) -> void:
+	var candidates: Array = []
+	for pid in meeting_voters:
+		candidates.append({"id":pid, "number":meeting_voters[pid]})
+	NetworkManager.send_message({"type":"to_player", "playerId":id, "msg":{
+		"type":"meeting_state", "state":meeting_state, "meetingId":meeting_id,
+		"seconds":ceili(meeting_left), "candidates":candidates,
+		"voted":meeting_votes.has(id), "eligible":meeting_voters.has(id) and not eliminated.has(id),
+		"canCall":phase == "playing" and not meeting_used.has(id) and not eliminated.has(id),
+		"eliminated":eliminated.has(id), "finished":phase == "finished", "result":meeting_result}})
+
+func _sync_meeting() -> void:
+	for id in connected_players:
+		_send_meeting(str(id))
 
 func _nearest_station(at: Vector2, carried = null):
 	var best = null
@@ -222,6 +406,7 @@ func _interact(p) -> void:
 ## Called by the SERVE station when a player hands in a drink.
 func serve_drink(p, drink) -> void:
 	if order_manager.serve(drink.recipe):
+		drinks_by_number[p.player_number] = int(drinks_by_number.get(p.player_number, 0)) + 1
 		announce("P%d served a %s! Satisfaction up." % [p.player_number, drink.label])
 	else:
 		announce("P%d served a drink nobody ordered! Satisfaction down." % p.player_number)
@@ -235,6 +420,7 @@ func _sabotage(id: String, p) -> void:
 	if _nearest_station(p.position) == null:
 		return
 	sabotage_cooldown = SABOTAGE_COOLDOWN
+	sabotage_count += 1
 	order_manager.change_satisfaction(-20)
 	_send_cooldown(id)
 	announce("A station was sabotaged! Satisfaction -20.")
@@ -250,10 +436,28 @@ func announce(message: String) -> void:
 
 func _shift_ended(won: bool) -> void:
 	phase = "finished"
+	for p in characters.values():
+		p.direction = Vector2.ZERO
+		p.set_physics_process(false)
 	customers.stop_shift()
+	_sync_meeting()
 	var ending := "BARISTAS WIN" if won else "IMPOSTOR WINS"
-	hud_label.text = "%s — %d drinks served. Restart Godot to create another room." % [ending, order_manager.served]
+	hud_label.text = ""
 	NetworkManager.send_message({"type":"game_event", "event":ending})
+	var players: Array = []
+	for p in characters.values():
+		players.append({"number": p.player_number, "impostor": p.impostor,
+			"stat": sabotage_count if p.impostor else int(drinks_by_number.get(p.player_number, 0))})
+	victory.show_result({"won": won, "shift": shift_number, "length": order_manager.shift_length,
+		"drinks": order_manager.served, "sabotages": sabotage_count, "players": players})
+
+## Results screen (Play Again): everyone back to the ready-up screen
+## in the same room; the next round starts from there like the first one.
+func _back_to_lobby() -> void:
+	NetworkManager.send_message({"type":"end_round"})
+	phase = "lobby"
+	victory.visible = false
+	lobby.return_to_room()
 
 func _draw() -> void:
 	var bg := Color("182c3b")
