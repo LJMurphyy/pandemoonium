@@ -12,17 +12,20 @@ const MAX_PLAYERS = 4;
 const RECONNECT_MS = 30000;
 // How long a room waits for its host (laptop) to come back after a disconnect.
 const HOST_RECONNECT_MS = Number(process.env.HOST_RECONNECT_MS || 30000);
+// Dev testing only: DEV_ROOM_CODE=111111 pins the room code, DEV_SOLO=1 lets one player start.
+const DEV_ROOM_CODE = (process.env.DEV_ROOM_CODE || '').toUpperCase();
+const MIN_PLAYERS = process.env.DEV_SOLO === '1' ? 1 : 2;
 const rooms = new Map();
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.ttf':'font/ttf', '.txt':'text/plain; charset=utf-8' };
 const send = (ws, data) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(data)); };
-function freshCode() { let code; do { code = crypto.randomBytes(3).toString('hex').toUpperCase(); } while (rooms.has(code)); return code; }
+function freshCode() { if (DEV_ROOM_CODE && !rooms.has(DEV_ROOM_CODE)) return DEV_ROOM_CODE; let code; do { code = crypto.randomBytes(3).toString('hex').toUpperCase(); } while (rooms.has(code)); return code; }
 function playerName(value, number) {
   if(typeof value !== 'string') return `Player ${number}`;
   const clean=value.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu,'').replace(/\s+/gu,' ').trim();
   return Array.from(clean).slice(0,16).join('').trim() || `Player ${number}`;
 }
 function members(room) { return [...room.players.values()].sort((a,b)=>a.number-b.number).map(p=>({id:p.id, number:p.number, name:p.name, ready:p.ready, connected:!!p.ws, role:undefined})); }
-function roster(room) { const message = {type:'players', players:members(room), phase:room.phase}; send(room.host,message); for (const p of room.players.values()) send(p.ws,message); }
+function roster(room) { const message = {type:'players', players:members(room), phase:room.phase, minPlayers:MIN_PLAYERS}; send(room.host,message); for (const p of room.players.values()) send(p.ws,message); }
 function toPlayers(room, data) { for (const p of room.players.values()) send(p.ws, data); }
 function destroyRoom(room) { clearTimeout(room.hostTimer); for (const p of room.players.values()) { clearTimeout(p.timer); send(p.ws,{type:'room_closed'}); if(p.ws) p.ws.roomCode=null; } rooms.delete(room.code); }
 function leave(ws, holdSlot=false) {
@@ -107,7 +110,7 @@ function handle(ws,msg) {
   if(ws.kind==='host' && room.host===ws) {
     if(msg.type==='start_game') {
       const ps=[...room.players.values()];
-      if(room.phase!=='lobby' || ps.length<2 || !ps.every(p=>p.ready && p.ws)) return send(ws,{type:'error',message:'Need 2–4 connected, ready players'});
+      if(room.phase!=='lobby' || ps.length<MIN_PLAYERS || !ps.every(p=>p.ready && p.ws)) return send(ws,{type:'error',message:'Need 2–4 connected, ready players'});
       room.phase='playing'; send(ws,{type:'game_started'}); roster(room); return;
     }
     if(msg.type==='assign_roles' && room.phase==='playing') {

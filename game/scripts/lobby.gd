@@ -118,6 +118,7 @@ var error_text := ""
 var error_until := 0.0
 var connect_started := 0.0
 var start_sent := false
+var min_players := 2    # the server says so in each roster message (1 in dev solo mode)
 var cow_textures: Array[Texture2D] = []
 var cow_grey: Array[Texture2D] = []
 var cow_empty: Texture2D
@@ -273,6 +274,7 @@ func _on_message(msg: Dictionary) -> void:
 			_refresh_room()
 		"players":
 			roster = msg.get("players", [])
+			min_players = int(msg.get("minPlayers", 2))
 			_refresh_room()
 		"game_started":
 			visible = false
@@ -365,7 +367,7 @@ func _refresh_room() -> void:
 		_apply_slot(i, state)
 		var entry: Dictionary = by_number.get(n, {})
 		(slots[i]["name_label"] as Label).text = str(entry.get("name", "Player %d" % n))
-	var can_start := roster.size() >= 2 and everyone_ready and not start_sent
+	var can_start := roster.size() >= min_players and everyone_ready and not start_sent
 	start_locked.visible = not can_start
 	start_halo.visible = can_start
 	count_label.visible = roster.size() > 0
@@ -376,7 +378,7 @@ func _refresh_room() -> void:
 		hint_label.text = "Starting…"
 	elif roster.is_empty():
 		hint_label.text = "Waiting for players. You need 2 to 4."
-	elif roster.size() == 1:
+	elif roster.size() < min_players:
 		hint_label.text = "Need at least one more player."
 	elif offline > 0:
 		hint_label.text = "Waiting for a player to reconnect."
