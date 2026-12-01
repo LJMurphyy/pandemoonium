@@ -263,3 +263,8 @@ development. Ask the team for access (it's not written here on purpose).
 ### Where secrets go
 Nothing secret belongs in this repo. Passwords and logins stay with the team, and any future server keys
 go in Render's **Environment** settings, never in a file.
+
+
+### Map emergency bell
+
+The dedicated phone emergency button and remote `call_meeting` requests are retired. Players walk to the bell and press the normal Interact button. The host checks distance (65 px), active round, connected/alive player, one use per player, two uses per shift, 20 seconds of initial gameplay and 30 seconds of gameplay after each meeting. Vote messages and meeting IDs are unchanged.

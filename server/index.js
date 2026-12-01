@@ -149,10 +149,10 @@ function handle(ws,msg) {
   if(msg.type==='ready' && room.phase==='lobby') { p.ready=msg.ready===true; roster(room); return; }
   // Emergency meetings + voting (#22): the server only passes these to the host; the game decides
   // what counts (one vote each, only during a meeting, majority, etc.).
-  if((msg.type==='call_meeting' || msg.type==='vote') && room.phase==='playing') {
+  if(msg.type==='call_meeting') return; // Only host-side map interaction can start meetings.
+  if(msg.type==='vote' && room.phase==='playing') {
     const now=Date.now();
     if(now-p.lastMeeting<250) return; // ignore button mashing
-    if(msg.type==='call_meeting') { p.lastMeeting=now; send(room.host,{type:'call_meeting',playerId:p.id}); return; }
     const target=msg.target==null ? null : String(msg.target);
     if(target!==null && !room.players.has(target)) return; // must be a player in this room, or null = skip
     p.lastMeeting=now;

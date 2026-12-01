@@ -17,6 +17,15 @@ const RECIPES: Array = [
 var lobby: Control
 const MEETING_SECONDS := 30.0
 const RESULT_SECONDS := 5.0
+const BELL_POSITION := Vector2(480, 408) # Matches World.tscn Markers/MeetingBell.
+const BELL_REACH := 65.0
+const MEETING_INITIAL_COOLDOWN := 20.0
+const MEETING_COOLDOWN := 30.0
+const MEETING_LIMIT := 2
+var bell_cooldown := 0.0
+var bell_calls := 0
+var bell_release_required: Dictionary = {}
+var bell_visual: Node2D
 var meeting_state := "idle"
 var meeting_id := 0
 var meeting_left := 0.0
@@ -103,6 +112,9 @@ func _build_world() -> void:
 	counter.add_child(counter_shape)
 	world.add_child(counter)
 	_build_stations()
+	bell_visual = preload("res://scripts/meeting_bell.gd").new()
+	bell_visual.position = BELL_POSITION
+	world.add_child(bell_visual)
 	hud_label = Label.new()
 	hud_label.position = Vector2(20, 660)
 	hud_label.add_theme_font_size_override("font_size", 18)
@@ -147,6 +159,9 @@ func _reset_round() -> void:
 	characters.clear()
 	role_map.clear()
 	meeting_state = "idle"
+	bell_calls = 0
+	bell_cooldown = 0.0
+	bell_release_required.clear()
 	meeting_used.clear()
 	eliminated.clear()
 	connected_players.clear()
@@ -170,6 +185,7 @@ func _network_message(msg: Dictionary) -> void:
 		"player_joined":
 			var id := str(msg.get("playerId", ""))
 			connected_players[id] = int(msg.get("number", 1))
+			bell_release_required[id] = true
 			if not eliminated.has(id):
 				_spawn_player(id, int(msg.get("number", 1)))
 				if characters.has(id):
@@ -188,8 +204,6 @@ func _network_message(msg: Dictionary) -> void:
 				characters.erase(id)
 		"game_started":
 			_start_round()
-		"call_meeting":
-			_call_meeting(str(msg.get("playerId", "")))
 		"vote":
 			_cast_vote(str(msg.get("playerId", "")), msg.get("target"), int(msg.get("meetingId", -1)))
 		"input":
@@ -199,7 +213,10 @@ func _network_message(msg: Dictionary) -> void:
 			if characters.has(id):
 				var p = characters[id]
 				p.direction = Vector2(float(msg.get("x", 0.0)), float(msg.get("y", 0.0))).limit_length(1.0)
-				p.held_action = msg.get("action", false) == true
+				var pressed: bool = msg.get("action", false) == true
+				if not pressed:
+					bell_release_required.erase(id)
+				p.held_action = pressed
 				p.held_sabotage = msg.get("sabotage", false) == true
 
 ## Customers spawn wanting the generic "drink" (customer_manager.gd placeholder).
@@ -220,6 +237,9 @@ func _spawn_player(id: String, number: int) -> void:
 
 func _start_round() -> void:
 	phase = "playing"
+	bell_calls = 0
+	bell_cooldown = MEETING_INITIAL_COOLDOWN
+	bell_release_required.clear()
 	meeting_state = "idle"
 	meeting_used.clear()
 	eliminated.clear()
@@ -254,11 +274,21 @@ func _start_round() -> void:
 		p.impostor = is_impostor
 		p.carried = null
 		p.position = STARTS[p.player_number - 1]
+		p.direction = Vector2.ZERO
+		p.held_action = false
+		p.last_action = false
+		p.held_sabotage = false
+		p.last_sabotage = false
+		p.set_physics_process(true)
+		bell_release_required[id] = true
 	NetworkManager.send_message({"type":"assign_roles", "roles":role_map})
 	announce("Round started! Make drinks. One player is the impostor.")
 	_sync_meeting()
 
 func _process(delta: float) -> void:
+	if is_instance_valid(bell_visual):
+		bell_visual.visible = phase == "playing"
+		bell_visual.call("update_status", bell_cooldown, bell_calls, MEETING_LIMIT, meeting_state != "idle")
 	if meeting_state != "idle":
 		_tick_meeting(delta)
 		queue_redraw()
@@ -266,6 +296,7 @@ func _process(delta: float) -> void:
 	if phase != "playing":
 		queue_redraw()
 		return
+	bell_cooldown = maxf(0.0, bell_cooldown - delta)
 	event_timer = maxf(0.0, event_timer - delta)
 	if not order_manager.paused:
 		sabotage_cooldown = maxf(0.0, sabotage_cooldown - delta)
@@ -274,7 +305,14 @@ func _process(delta: float) -> void:
 	for id in characters.keys():
 		var p = characters[id]
 		if p.held_action and not p.last_action and not order_manager.paused:
-			_interact(p)
+			if p.position.distance_to(BELL_POSITION) <= BELL_REACH:
+				if not bell_release_required.has(id):
+					bell_release_required[id] = true
+					_call_meeting(str(id))
+				if meeting_state != "idle":
+					break
+			else:
+				_interact(p)
 		if p.held_sabotage and not p.last_sabotage and p.impostor and not order_manager.paused:
 			_sabotage(str(id), p)
 		p.last_action = p.held_action
@@ -283,12 +321,14 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _call_meeting(id: String) -> void:
-	if phase != "playing" or meeting_state != "idle" or not characters.has(id) or meeting_used.has(id):
-		_send_meeting(id)
+	if phase != "playing" or meeting_state != "idle" or not characters.has(id) or not connected_players.has(id) or eliminated.has(id):
 		return
-	if characters.size() < 2:
+	if characters[id].position.distance_to(BELL_POSITION) > BELL_REACH:
+		return
+	if meeting_used.has(id) or bell_calls >= MEETING_LIMIT or bell_cooldown > 0.0 or characters.size() < 2:
 		return
 	meeting_used[id] = true
+	bell_calls += 1
 	meeting_id += 1
 	meeting_state = "voting"
 	meeting_left = MEETING_SECONDS
@@ -363,6 +403,9 @@ func _tick_meeting(delta: float) -> void:
 				order_manager.running = false
 				_shift_ended(true)
 			else:
+				bell_cooldown = MEETING_COOLDOWN
+				for id in characters:
+					bell_release_required[id] = true
 				_set_meeting_pause(false)
 			_sync_meeting()
 	meeting_sync += delta
@@ -382,7 +425,7 @@ func _send_meeting(id: String) -> void:
 		"type":"meeting_state", "state":meeting_state, "meetingId":meeting_id,
 		"seconds":ceili(meeting_left), "candidates":candidates,
 		"voted":meeting_votes.has(id), "eligible":meeting_voters.has(id) and not eliminated.has(id),
-		"canCall":phase == "playing" and not meeting_used.has(id) and not eliminated.has(id),
+		"canCall":false, # Meetings are started only through map interaction.
 		"eliminated":eliminated.has(id), "finished":phase == "finished", "result":meeting_result}})
 
 func _sync_meeting() -> void:
