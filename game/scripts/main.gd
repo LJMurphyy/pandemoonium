@@ -171,6 +171,8 @@ func _network_message(msg: Dictionary) -> void:
 			connected_players[id] = int(msg.get("number", 1))
 			if not eliminated.has(id):
 				_spawn_player(id, int(msg.get("number", 1)))
+				if characters.has(id):
+					characters[id].display_name = str(msg.get("name", ""))
 				if phase == "playing" and characters.has(id):
 					characters[id].impostor = role_map.get(id) == "impostor"
 					if meeting_state != "idle":

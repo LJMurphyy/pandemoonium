@@ -363,6 +363,8 @@ func _refresh_room() -> void:
 		elif state != "empty":
 			everyone_ready = false
 		_apply_slot(i, state)
+		var entry: Dictionary = by_number.get(n, {})
+		(slots[i]["name_label"] as Label).text = str(entry.get("name", "Player %d" % n))
 	var can_start := roster.size() >= 2 and everyone_ready and not start_sent
 	start_locked.visible = not can_start
 	start_halo.visible = can_start
