@@ -55,8 +55,11 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--latte);outline-
 .errorBody{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .errorBody h1{margin:28px 0 0;font:400 44px/1.05 'Lilita One',sans-serif}
 .errorBody p{margin:14px 0 0;font-size:20px;line-height:1.4;color:var(--latte)}
-.cows{display:flex;align-items:flex-end;gap:12px}
-.cows img,#cow,#miniCow{image-rendering:pixelated;image-rendering:crisp-edges}
+.cows{display:flex;align-items:flex-end;gap:10px}
+/* The game's cow, recoloured per player in controller.js */
+.cows img{width:68px;height:68px;object-fit:contain}
+#cow{width:108px;height:108px;flex:none;object-fit:contain}
+#miniCow{width:36px;height:36px;object-fit:contain}
 
 /* In the room */
 .room{gap:16px}
