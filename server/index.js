@@ -151,7 +151,7 @@ function handle(ws,msg) {
     const target=msg.target==null ? null : String(msg.target);
     if(target!==null && !room.players.has(target)) return; // must be a player in this room, or null = skip
     p.lastMeeting=now;
-    send(room.host,{type:'vote',playerId:p.id,target});
+    send(room.host,{type:'vote',playerId:p.id,target,...(Number.isSafeInteger(msg.meetingId)?{meetingId:msg.meetingId}:{})});
     return;
   }
   if(msg.type==='input' && room.phase==='playing') {
