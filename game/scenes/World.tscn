@@ -1,0 +1,651 @@
+[gd_scene format=3 uid="uid://da6apjqu6wh48"]
+
+[ext_resource type="Script" uid="uid://bc5rummsy6a0f" path="res://scripts/world.gd" id="1_world"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_960x48"]
+size = Vector2(960, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_48x480"]
+size = Vector2(48, 480)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_864x48"]
+size = Vector2(864, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_576x144"]
+size = Vector2(576, 144)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_48x96"]
+size = Vector2(48, 96)
+
+[node name="World" type="Node2D" unique_id=227590891]
+script = ExtResource("1_world")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=159601849]
+
+[node name="Background" type="ColorRect" parent="Visuals" unique_id=862647727]
+offset_right = 960.0
+offset_bottom = 720.0
+mouse_filter = 2
+color = Color(0.0941, 0.1725, 0.2314, 1)
+
+[node name="Floor" type="ColorRect" parent="Visuals" unique_id=325651176]
+offset_left = 48.0
+offset_top = 96.0
+offset_right = 912.0
+offset_bottom = 528.0
+mouse_filter = 2
+color = Color(0.1333, 0.2196, 0.302, 1)
+
+[node name="BackWall" type="ColorRect" parent="Visuals" unique_id=689571764]
+offset_top = 96.0
+offset_right = 960.0
+offset_bottom = 144.0
+mouse_filter = 2
+color = Color(0.2941, 0.4, 0.5059, 1)
+
+[node name="LeftWall" type="ColorRect" parent="Visuals" unique_id=1073831415]
+offset_top = 96.0
+offset_right = 48.0
+offset_bottom = 576.0
+mouse_filter = 2
+color = Color(0.2941, 0.4, 0.5059, 1)
+
+[node name="RightWall" type="ColorRect" parent="Visuals" unique_id=531350239]
+offset_left = 912.0
+offset_top = 96.0
+offset_right = 960.0
+offset_bottom = 576.0
+mouse_filter = 2
+color = Color(0.2941, 0.4, 0.5059, 1)
+
+[node name="BackBar" type="ColorRect" parent="Visuals" unique_id=313271804]
+offset_left = 48.0
+offset_top = 144.0
+offset_right = 912.0
+offset_bottom = 192.0
+mouse_filter = 2
+color = Color(0.3569, 0.4353, 0.5216, 1)
+
+[node name="Island" type="ColorRect" parent="Visuals" unique_id=1877105829]
+offset_left = 192.0
+offset_top = 288.0
+offset_right = 768.0
+offset_bottom = 432.0
+mouse_filter = 2
+color = Color(0.2941, 0.4, 0.5059, 1)
+
+[node name="IslandLabel" type="Label" parent="Visuals" unique_id=141180732]
+offset_left = 192.0
+offset_top = 288.0
+offset_right = 768.0
+offset_bottom = 432.0
+theme_override_colors/font_color = Color(0.7882, 0.8196, 0.8549, 1)
+theme_override_font_sizes/font_size = 14
+text = "ISLAND (menu tower)"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Counter" type="ColorRect" parent="Visuals" unique_id=1762815349]
+offset_left = 48.0
+offset_top = 528.0
+offset_right = 912.0
+offset_bottom = 576.0
+mouse_filter = 2
+color = Color(0.4275, 0.498, 0.5804, 1)
+
+[node name="FrontWall" type="ColorRect" parent="Visuals" unique_id=2064124248]
+offset_top = 576.0
+offset_right = 960.0
+offset_bottom = 624.0
+mouse_filter = 2
+color = Color(0.2941, 0.4, 0.5059, 1)
+
+[node name="CustomerStrip" type="ColorRect" parent="Visuals" unique_id=1299517872]
+offset_top = 624.0
+offset_right = 960.0
+offset_bottom = 720.0
+mouse_filter = 2
+color = Color(0.1686, 0.2471, 0.3333, 1)
+
+[node name="CowLane" type="Line2D" parent="Visuals" unique_id=605208398]
+points = PackedVector2Array(936, 0, 936, 672, 1008, 672)
+width = 4.0
+default_color = Color(0.9, 0.93, 0.97, 0.6)
+
+[node name="Walls" type="StaticBody2D" parent="." unique_id=2131097485]
+collision_layer = 2
+collision_mask = 0
+
+[node name="BackWallShape" type="CollisionShape2D" parent="Walls" unique_id=1149785989]
+position = Vector2(480, 120)
+shape = SubResource("RectangleShape2D_960x48")
+
+[node name="LeftWallShape" type="CollisionShape2D" parent="Walls" unique_id=563186832]
+position = Vector2(24, 336)
+shape = SubResource("RectangleShape2D_48x480")
+
+[node name="RightWallShape" type="CollisionShape2D" parent="Walls" unique_id=454801951]
+position = Vector2(936, 336)
+shape = SubResource("RectangleShape2D_48x480")
+
+[node name="BackBarShape" type="CollisionShape2D" parent="Walls" unique_id=1849814925]
+position = Vector2(480, 168)
+shape = SubResource("RectangleShape2D_864x48")
+
+[node name="IslandShape" type="CollisionShape2D" parent="Walls" unique_id=1447889458]
+position = Vector2(480, 360)
+shape = SubResource("RectangleShape2D_576x144")
+
+[node name="CounterShape" type="CollisionShape2D" parent="Walls" unique_id=1087786921]
+position = Vector2(480, 552)
+shape = SubResource("RectangleShape2D_864x48")
+
+[node name="FrontWallShape" type="CollisionShape2D" parent="Walls" unique_id=61022994]
+position = Vector2(480, 600)
+shape = SubResource("RectangleShape2D_960x48")
+
+[node name="CupsShape" type="CollisionShape2D" parent="Walls" unique_id=1290657660]
+position = Vector2(72, 288)
+shape = SubResource("RectangleShape2D_48x96")
+
+[node name="BlenderShape" type="CollisionShape2D" parent="Walls" unique_id=317634697]
+position = Vector2(72, 432)
+shape = SubResource("RectangleShape2D_48x96")
+
+[node name="MilkShape" type="CollisionShape2D" parent="Walls" unique_id=1271822960]
+position = Vector2(888, 288)
+shape = SubResource("RectangleShape2D_48x96")
+
+[node name="SteamerShape" type="CollisionShape2D" parent="Walls" unique_id=1126412240]
+position = Vector2(888, 432)
+shape = SubResource("RectangleShape2D_48x96")
+
+[node name="Stations" type="Node2D" parent="." unique_id=1988125845]
+
+[node name="Chai" type="Marker2D" parent="Stations" unique_id=520633607]
+position = Vector2(120, 168)
+
+[node name="Box" type="ColorRect" parent="Stations/Chai" unique_id=1568143046]
+offset_left = -24.0
+offset_top = -24.0
+offset_right = 24.0
+offset_bottom = 24.0
+mouse_filter = 2
+color = Color(0.8941, 0.6392, 0.4118, 1)
+
+[node name="Label" type="Label" parent="Stations/Chai" unique_id=1234342393]
+offset_left = -24.0
+offset_top = -24.0
+offset_right = 24.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 10
+text = "CHAI"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Coffee" type="Marker2D" parent="Stations" unique_id=74692877]
+position = Vector2(168, 168)
+
+[node name="Box" type="ColorRect" parent="Stations/Coffee" unique_id=1515503653]
+offset_left = -24.0
+offset_top = -24.0
+offset_right = 24.0
+offset_bottom = 24.0
+mouse_filter = 2
+color = Color(0.949, 0.7412, 0.4, 1)
+
+[node name="Label" type="Label" parent="Stations/Coffee" unique_id=1044524000]
+offset_left = -24.0
+offset_top = -24.0
+offset_right = 24.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 10
+text = "COFFEE"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Matcha" type="Marker2D" parent="Stations" unique_id=1217663001]
+position = Vector2(216, 168)
+
+[node name="Box" type="ColorRect" parent="Stations/Matcha" unique_id=2078142280]
+offset_left = -24.0
+offset_top = -24.0
+offset_right = 24.0
+offset_bottom = 24.0
+mouse_filter = 2
+color = Color(0.6118, 0.8118, 0.5412, 1)
+
+[node name="Label" type="Label" parent="Stations/Matcha" unique_id=744012154]
+offset_left = -24.0
+offset_top = -24.0
+offset_right = 24.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 10
+text = "MATCHA"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Grinder" type="Marker2D" parent="Stations" unique_id=1510533940]
+position = Vector2(336, 168)
+
+[node name="Box" type="ColorRect" parent="Stations/Grinder" unique_id=365527110]
+offset_left = -48.0
+offset_top = -24.0
+offset_right = 48.0
+offset_bottom = 24.0
+mouse_filter = 2
+color = Color(0.7882, 0.8196, 0.8549, 1)
+
+[node name="Label" type="Label" parent="Stations/Grinder" unique_id=1280019311]
+offset_left = -48.0
+offset_top = -24.0
+offset_right = 48.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 11
+text = "GRINDER"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MixDrink" type="Marker2D" parent="Stations" unique_id=1054140934]
+position = Vector2(480, 312)
+
+[node name="Box" type="ColorRect" parent="Stations/MixDrink" unique_id=1136314902]
+offset_left = -48.0
+offset_top = -24.0
+offset_right = 48.0
+offset_bottom = 24.0
+mouse_filter = 2
+color = Color(0.5059, 0.8196, 0.8549, 1)
+
+[node name="Label" type="Label" parent="Stations/MixDrink" unique_id=1368138324]
+offset_left = -48.0
+offset_top = -24.0
+offset_right = 48.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 11
+text = "MIX DRINK"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Syrups" type="Marker2D" parent="Stations" unique_id=143592563]
+position = Vector2(624, 312)
+
+[node name="Box" type="ColorRect" parent="Stations/Syrups" unique_id=1092043960]
+offset_left = -48.0
+offset_top = -24.0
+offset_right = 48.0
+offset_bottom = 24.0
+mouse_filter = 2
+color = Color(0.7882, 0.8196, 0.8549, 1)
+
+[node name="Label" type="Label" parent="Stations/Syrups" unique_id=1537946504]
+offset_left = -48.0
+offset_top = -24.0
+offset_right = 48.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 11
+text = "SYRUPS"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Ice" type="Marker2D" parent="Stations" unique_id=436449174]
+position = Vector2(624, 408)
+
+[node name="Box" type="ColorRect" parent="Stations/Ice" unique_id=12817348]
+offset_left = -48.0
+offset_top = -24.0
+offset_right = 48.0
+offset_bottom = 24.0
+mouse_filter = 2
+color = Color(0.7882, 0.8196, 0.8549, 1)
+
+[node name="Label" type="Label" parent="Stations/Ice" unique_id=1644541650]
+offset_left = -48.0
+offset_top = -24.0
+offset_right = 48.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 11
+text = "ICE"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Serve" type="Marker2D" parent="Stations" unique_id=828940297]
+position = Vector2(816, 552)
+
+[node name="Box" type="ColorRect" parent="Stations/Serve" unique_id=291332468]
+offset_left = -48.0
+offset_top = -24.0
+offset_right = 48.0
+offset_bottom = 24.0
+mouse_filter = 2
+color = Color(0.7255, 0.6353, 0.9569, 1)
+
+[node name="Label" type="Label" parent="Stations/Serve" unique_id=1958153409]
+offset_left = -48.0
+offset_top = -24.0
+offset_right = 48.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 11
+text = "SERVE"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Register" type="Marker2D" parent="Stations" unique_id=1429440141]
+position = Vector2(96, 552)
+
+[node name="Box" type="ColorRect" parent="Stations/Register" unique_id=306508438]
+offset_left = -48.0
+offset_top = -24.0
+offset_right = 48.0
+offset_bottom = 24.0
+mouse_filter = 2
+color = Color(0.7882, 0.8196, 0.8549, 1)
+
+[node name="Label" type="Label" parent="Stations/Register" unique_id=2077932415]
+offset_left = -48.0
+offset_top = -24.0
+offset_right = 48.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 11
+text = "REGISTER"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Pastry" type="Marker2D" parent="Stations" unique_id=982866430]
+position = Vector2(192, 552)
+
+[node name="Box" type="ColorRect" parent="Stations/Pastry" unique_id=1836297956]
+offset_left = -48.0
+offset_top = -24.0
+offset_right = 48.0
+offset_bottom = 24.0
+mouse_filter = 2
+color = Color(0.7882, 0.8196, 0.8549, 1)
+
+[node name="Label" type="Label" parent="Stations/Pastry" unique_id=1581304364]
+offset_left = -48.0
+offset_top = -24.0
+offset_right = 48.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 11
+text = "PASTRY"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Cups" type="Marker2D" parent="Stations" unique_id=204545082]
+position = Vector2(72, 288)
+
+[node name="Box" type="ColorRect" parent="Stations/Cups" unique_id=109048246]
+offset_left = -24.0
+offset_top = -48.0
+offset_right = 24.0
+offset_bottom = 48.0
+mouse_filter = 2
+color = Color(0.7882, 0.8196, 0.8549, 1)
+
+[node name="Label" type="Label" parent="Stations/Cups" unique_id=1707689662]
+offset_left = -24.0
+offset_top = -48.0
+offset_right = 24.0
+offset_bottom = 48.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 10
+text = "CUPS"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Blender" type="Marker2D" parent="Stations" unique_id=400625215]
+position = Vector2(72, 432)
+
+[node name="Box" type="ColorRect" parent="Stations/Blender" unique_id=264833680]
+offset_left = -24.0
+offset_top = -48.0
+offset_right = 24.0
+offset_bottom = 48.0
+mouse_filter = 2
+color = Color(0.7882, 0.8196, 0.8549, 1)
+
+[node name="Label" type="Label" parent="Stations/Blender" unique_id=1376889862]
+offset_left = -24.0
+offset_top = -48.0
+offset_right = 24.0
+offset_bottom = 48.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 10
+text = "BLEND"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Milk" type="Marker2D" parent="Stations" unique_id=1294938385]
+position = Vector2(888, 288)
+
+[node name="Box" type="ColorRect" parent="Stations/Milk" unique_id=1007572505]
+offset_left = -24.0
+offset_top = -48.0
+offset_right = 24.0
+offset_bottom = 48.0
+mouse_filter = 2
+color = Color(0.7882, 0.8196, 0.8549, 1)
+
+[node name="Label" type="Label" parent="Stations/Milk" unique_id=605955068]
+offset_left = -24.0
+offset_top = -48.0
+offset_right = 24.0
+offset_bottom = 48.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 10
+text = "MILK"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Steamer" type="Marker2D" parent="Stations" unique_id=1849139994]
+position = Vector2(888, 432)
+
+[node name="Box" type="ColorRect" parent="Stations/Steamer" unique_id=232434818]
+offset_left = -24.0
+offset_top = -48.0
+offset_right = 24.0
+offset_bottom = 48.0
+mouse_filter = 2
+color = Color(0.7882, 0.8196, 0.8549, 1)
+
+[node name="Label" type="Label" parent="Stations/Steamer" unique_id=1828976448]
+offset_left = -24.0
+offset_top = -48.0
+offset_right = 24.0
+offset_bottom = 48.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 10
+text = "STEAM"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Markers" type="Node2D" parent="." unique_id=227260846]
+
+[node name="MeetingBell" type="Marker2D" parent="Markers" unique_id=2079045764]
+position = Vector2(480, 408)
+
+[node name="Box" type="ColorRect" parent="Markers/MeetingBell" unique_id=675728774]
+offset_left = -14.0
+offset_top = -14.0
+offset_right = 14.0
+offset_bottom = 14.0
+mouse_filter = 2
+color = Color(0.9098, 0.5294, 0.4196, 1)
+
+[node name="Label" type="Label" parent="Markers/MeetingBell" unique_id=252473982]
+offset_left = -14.0
+offset_top = -14.0
+offset_right = 14.0
+offset_bottom = 14.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 9
+text = "BELL"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="OrderRail" type="Marker2D" parent="Markers" unique_id=104618470]
+position = Vector2(16, 12)
+
+[node name="Box" type="ColorRect" parent="Markers/OrderRail" unique_id=1395471183]
+offset_right = 410.0
+offset_bottom = 72.0
+mouse_filter = 2
+color = Color(0.9098, 0.8824, 0.8157, 1)
+
+[node name="Label" type="Label" parent="Markers/OrderRail" unique_id=833065728]
+offset_right = 410.0
+offset_bottom = 72.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 12
+text = "ORDER TICKETS (HUD)"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CustomerArea" type="Marker2D" parent="Markers" unique_id=1459280897]
+position = Vector2(480, 672)
+
+[node name="Customers" type="Node2D" parent="." unique_id=214733422]
+
+[node name="CowSlot1" type="Marker2D" parent="Customers" unique_id=2127355700]
+position = Vector2(144, 672)
+
+[node name="CowBox" type="ColorRect" parent="Customers/CowSlot1" unique_id=794081824]
+offset_left = -20.0
+offset_top = -16.0
+offset_right = 20.0
+offset_bottom = 16.0
+mouse_filter = 2
+color = Color(0.9529, 0.9373, 0.902, 1)
+
+[node name="CowLabel" type="Label" parent="Customers/CowSlot1" unique_id=874528315]
+offset_left = -20.0
+offset_top = -16.0
+offset_right = 20.0
+offset_bottom = 16.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 10
+text = "COW"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CowSlot2" type="Marker2D" parent="Customers" unique_id=787261662]
+position = Vector2(312, 672)
+
+[node name="CowBox" type="ColorRect" parent="Customers/CowSlot2" unique_id=558558808]
+offset_left = -20.0
+offset_top = -16.0
+offset_right = 20.0
+offset_bottom = 16.0
+mouse_filter = 2
+color = Color(0.9529, 0.9373, 0.902, 1)
+
+[node name="CowLabel" type="Label" parent="Customers/CowSlot2" unique_id=1907417287]
+offset_left = -20.0
+offset_top = -16.0
+offset_right = 20.0
+offset_bottom = 16.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 10
+text = "COW"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CowSlot3" type="Marker2D" parent="Customers" unique_id=499031867]
+position = Vector2(480, 672)
+
+[node name="CowBox" type="ColorRect" parent="Customers/CowSlot3" unique_id=413213476]
+offset_left = -20.0
+offset_top = -16.0
+offset_right = 20.0
+offset_bottom = 16.0
+mouse_filter = 2
+color = Color(0.9529, 0.9373, 0.902, 1)
+
+[node name="CowLabel" type="Label" parent="Customers/CowSlot3" unique_id=1685164847]
+offset_left = -20.0
+offset_top = -16.0
+offset_right = 20.0
+offset_bottom = 16.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 10
+text = "COW"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CowSlot4" type="Marker2D" parent="Customers" unique_id=2021932651]
+position = Vector2(648, 672)
+
+[node name="CowBox" type="ColorRect" parent="Customers/CowSlot4" unique_id=1149490041]
+offset_left = -20.0
+offset_top = -16.0
+offset_right = 20.0
+offset_bottom = 16.0
+mouse_filter = 2
+color = Color(0.9529, 0.9373, 0.902, 1)
+
+[node name="CowLabel" type="Label" parent="Customers/CowSlot4" unique_id=1542099268]
+offset_left = -20.0
+offset_top = -16.0
+offset_right = 20.0
+offset_bottom = 16.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 10
+text = "COW"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CowSlot5" type="Marker2D" parent="Customers" unique_id=1253506859]
+position = Vector2(816, 672)
+
+[node name="CowBox" type="ColorRect" parent="Customers/CowSlot5" unique_id=131864570]
+offset_left = -20.0
+offset_top = -16.0
+offset_right = 20.0
+offset_bottom = 16.0
+mouse_filter = 2
+color = Color(0.9529, 0.9373, 0.902, 1)
+
+[node name="CowLabel" type="Label" parent="Customers/CowSlot5" unique_id=90733726]
+offset_left = -20.0
+offset_top = -16.0
+offset_right = 20.0
+offset_bottom = 16.0
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
+theme_override_font_sizes/font_size = 10
+text = "COW"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CowEntrance" type="Marker2D" parent="Customers" unique_id=981399646]
+position = Vector2(936, -48)
+
+[node name="CowTurn" type="Marker2D" parent="Customers" unique_id=1110886938]
+position = Vector2(936, 672)
+
+[node name="CowExit" type="Marker2D" parent="Customers" unique_id=1226091323]
+position = Vector2(1008, 672)
+
+[node name="PlayerSpawns" type="Node2D" parent="." unique_id=351407636]
+
+[node name="Spawn1" type="Marker2D" parent="PlayerSpawns" unique_id=1637217048]
+position = Vector2(330, 480)
+
+[node name="Spawn2" type="Marker2D" parent="PlayerSpawns" unique_id=326256090]
+position = Vector2(410, 480)
+
+[node name="Spawn3" type="Marker2D" parent="PlayerSpawns" unique_id=1663503753]
+position = Vector2(490, 480)
+
+[node name="Spawn4" type="Marker2D" parent="PlayerSpawns" unique_id=1257629732]
+position = Vector2(570, 480)
