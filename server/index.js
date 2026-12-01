@@ -16,6 +16,11 @@ const rooms = new Map();
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.ttf':'font/ttf', '.txt':'text/plain; charset=utf-8' };
 const send = (ws, data) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(data)); };
 function freshCode() { let code; do { code = crypto.randomBytes(3).toString('hex').toUpperCase(); } while (rooms.has(code)); return code; }
+function playerName(value, number) {
+  if(typeof value !== 'string') return `Player ${number}`;
+  const clean=value.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu,'').replace(/\s+/gu,' ').trim();
+  return Array.from(clean).slice(0,16).join('').trim() || `Player ${number}`;
+}
 function members(room) { return [...room.players.values()].sort((a,b)=>a.number-b.number).map(p=>({id:p.id, number:p.number, name:p.name, ready:p.ready, connected:!!p.ws, role:undefined})); }
 function roster(room) { const message = {type:'players', players:members(room), phase:room.phase}; send(room.host,message); for (const p of room.players.values()) send(p.ws,message); }
 function toPlayers(room, data) { for (const p of room.players.values()) send(p.ws, data); }
@@ -89,11 +94,11 @@ function handle(ws,msg) {
       if(room.players.size>=MAX_PLAYERS) return send(ws,{type:'error',message:'Room full (4 players)'});
       const occupied=new Set([...room.players.values()].map(p=>p.number));
       const number=[1,2,3,4].find(n=>!occupied.has(n));
-      player={id:crypto.randomUUID(), token:crypto.randomBytes(24).toString('hex'), number, name:`Player ${number}`, ready:false, ws:null, timer:null, role:null, lastInput:0, lastAction:false, lastSabotage:false, lastMeeting:0};
+      player={id:crypto.randomUUID(), token:crypto.randomBytes(24).toString('hex'), number, name:playerName(msg.name,number), ready:false, ws:null, timer:null, role:null, lastInput:0, lastAction:false, lastSabotage:false, lastMeeting:0};
       room.players.set(player.id,player);
     }
     player.ws=ws; ws.kind='player'; ws.roomCode=code; ws.playerId=player.id;
-    send(ws,{type:'joined',code,playerId:player.id,number:player.number,token:player.token,phase:room.phase,role:player.role,hostConnected:!!room.host});
+    send(ws,{type:'joined',code,playerId:player.id,number:player.number,name:player.name,token:player.token,phase:room.phase,role:player.role,hostConnected:!!room.host});
     send(room.host,{type:'player_joined',playerId:player.id,number:player.number,name:player.name,ready:player.ready});
     roster(room); return;
   }
@@ -118,6 +123,12 @@ function handle(ws,msg) {
       const payload={type:'game_event',event:String(msg.event||'').slice(0,80)};
       for(const p of room.players.values()) send(p.ws,payload);
       return;
+    }
+    if(msg.type==='end_round' && room.phase==='playing') {
+      // Results screen (Play Again): everyone returns to the ready screen; new players can join again.
+      room.phase='lobby';
+      for(const p of room.players.values()) { p.ready=false; p.role=null; }
+      roster(room); return;
     }
     if(msg.type==='close_room') {
       // Host left the lobby on purpose: close now instead of holding the room for a reconnect.
@@ -145,7 +156,7 @@ function handle(ws,msg) {
     const target=msg.target==null ? null : String(msg.target);
     if(target!==null && !room.players.has(target)) return; // must be a player in this room, or null = skip
     p.lastMeeting=now;
-    send(room.host,{type:'vote',playerId:p.id,target});
+    send(room.host,{type:'vote',playerId:p.id,target,...(Number.isSafeInteger(msg.meetingId)?{meetingId:msg.meetingId}:{})});
     return;
   }
   if(msg.type==='input' && room.phase==='playing') {
