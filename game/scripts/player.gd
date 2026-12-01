@@ -6,8 +6,8 @@ var color := Color.WHITE
 var direction := Vector2.ZERO
 var held_action := false
 var held_sabotage := false
-var last_action := false
-var last_sabotage := false
+var action_pressed := false    # pressed since the last take_action_press()
+var sabotage_pressed := false  # pressed since the last take_sabotage_press()
 var carried = null  # an Item (res://scripts/item.gd) or null
 var impostor := false
 var facing := Vector2.DOWN
@@ -18,23 +18,36 @@ func configure(number: int, is_impostor: bool) -> void:
 	var palette := [Color("ffbd69"), Color("72d6ba"), Color("8eafff"), Color("ff8ab0")]
 	color = palette[clampi(number - 1, 0, 3)]
 
-# save latest input from player's phone
+# save the latest input
+# presses are recorded here, as each message arrives
+# quick tap still counts when "down" and "up" arrive in the same frame
 func apply_input(msg: Dictionary) -> void:
 	direction = Vector2(float(msg.get("x", 0.0)), float(msg.get("y", 0.0))).limit_length(1.0)
-	held_action = msg.get("action", false) == true
-	held_sabotage = msg.get("sabotage", false) == true
+	var action: bool = msg.get("action", false) == true
+	var sabotage: bool = msg.get("sabotage", false) == true
+	if action and not held_action:
+		action_pressed = true
+	if sabotage and not held_sabotage:
+		sabotage_pressed = true
+	held_action = action
+	held_sabotage = sabotage
 
-# true once for each new interact press
+# true if INTERACT was pressed since the last call, several presses count as one
 func take_action_press() -> bool:
-	var pressed := held_action and not last_action
-	last_action = held_action
+	var pressed := action_pressed
+	action_pressed = false
 	return pressed
 
-# true once for each new sabotage press
+# true if SABOTAGE was pressed since the last call, several presses count as one
 func take_sabotage_press() -> bool:
-	var pressed := held_sabotage and not last_sabotage
-	last_sabotage = held_sabotage
+	var pressed := sabotage_pressed
+	sabotage_pressed = false
 	return pressed
+
+# forget unused presses, such as from before the round started
+func clear_presses() -> void:
+	action_pressed = false
+	sabotage_pressed = false
 
 func _ready() -> void:
 	var shape := CircleShape2D.new()

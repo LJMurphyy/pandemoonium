@@ -169,6 +169,7 @@ func _start_round() -> void:
 		role_map[id] = "impostor" if is_impostor else "barista"
 		p.impostor = is_impostor
 		p.carried = null
+		p.clear_presses() # old presses don't go off when round starts
 		p.position = STARTS[p.player_number - 1]
 	NetworkManager.send_message({"type":"assign_roles", "roles":role_map})
 	announce("Round started! Make drinks. One player is the impostor.")
