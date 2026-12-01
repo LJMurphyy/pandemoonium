@@ -119,6 +119,12 @@ function handle(ws,msg) {
       for(const p of room.players.values()) send(p.ws,payload);
       return;
     }
+    if(msg.type==='end_round' && room.phase==='playing') {
+      // Results screen (Play Again): everyone returns to the ready screen; new players can join again.
+      room.phase='lobby';
+      for(const p of room.players.values()) { p.ready=false; p.role=null; }
+      roster(room); return;
+    }
     if(msg.type==='close_room') {
       // Host left the lobby on purpose: close now instead of holding the room for a reconnect.
       destroyRoom(room); ws.roomCode=null; ws.kind=null; return;

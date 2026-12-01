@@ -64,6 +64,7 @@ unless an error is listed below.
 | `{"type":"create_room"}` | Once, right after connecting | Server makes a room and replies `room_created`. |
 | `{"type":"rejoin_room","code":"A1B2C3","hostToken":"…"}` | After a dropped connection | Takes the room back (within 30 s). Replies `room_rejoined`, or error `Cannot rejoin room`. |
 | `{"type":"start_game"}` | Lobby, when everyone is ready | Needs 2–4 players, all connected and ready. Replies `game_started`. |
+| `{"type":"end_round"}` | Playing (results screen) | "Play Again": phase goes back to `lobby`, everyone is un-readied and roles are cleared. New players can join again. |
 | `{"type":"close_room"}` | Any time | Closes the room right away (the lobby's Back button). Phones get `room_closed`; no 30 s reconnect wait. |
 | `{"type":"assign_roles","roles":{"<playerId>":"impostor","<playerId>":"barista"}}` | Playing | Each phone privately gets its own `role`. Anyone not listed as `impostor` becomes `barista`. |
 | `{"type":"game_event","event":"P2 served a drink! +1"}` | Playing | Sent to every phone in the room (cut to 80 characters). |
