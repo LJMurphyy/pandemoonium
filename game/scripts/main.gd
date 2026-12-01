@@ -113,6 +113,8 @@ func _network_message(msg: Dictionary) -> void:
 		"player_joined":
 			var id := str(msg.get("playerId", ""))
 			_spawn_player(id, int(msg.get("number", 1)))
+			if characters.has(id):
+				characters[id].display_name = str(msg.get("name", ""))
 		"player_left":
 			var id := str(msg.get("playerId", ""))
 			if characters.has(id):

@@ -11,6 +11,7 @@ const JOIN_ERRORS={
   'Round started. Only reconnecting players can join.':{art:'artStarted',title:'Round already started',text:['The baristas in ',' are mid-rush. Join once the host is back in the lobby.']},
 };
 let socket=null,code=null,number=0,role=null,phase='lobby',ready=false,retryTimer=null,hostAway=false,hostAwaySince=0,roster=[],joinError=null;
+let displayName='';
 let axes={x:0,y:0},action=false,sabotage=false;
 let cooldownEnd=0,cooldownTotal=18; // sabotage cooldown, sent privately by the game
 let uprightOk=false; // player chose to keep the phone upright for this round
@@ -42,10 +43,10 @@ function ui(){
   $('rotateHint').hidden=!(playing&&portrait.matches&&!uprightOk);
   if(!inRoom)return;
   document.documentElement.style.setProperty('--me',COLORS[number-1]||COLORS[0]);
-  $('playerLabel').textContent=`Player ${number}`;
+  $('playerLabel').textContent=displayName||`Player ${number}`;
   $('roomLabel').textContent=code;
   for(const id of ['cow','miniCow'])setCow($(id),COLORS[number-1]||COLORS[0]);
-  $('miniLabel').textContent=`P${number}`;
+  $('miniLabel').textContent=displayName||`P${number}`;
   $('controller').classList.toggle('dimmed',hostAway);
   $('hostPanel').hidden=!hostAway;
   $('readyPanel').hidden=hostAway||phase!=='lobby';
@@ -71,7 +72,9 @@ function renderRoster(){
     el.style.setProperty('--c',COLORS[n-1]);
     el.setAttribute('role','listitem');
     el.setAttribute('aria-label',`Player ${n}${n===number?' (you)':''}, ${{ready:'ready',joined:'not ready',empty:'open seat',disc:'reconnecting'}[st]}`);
-    el.innerHTML=`<span>P${n}</span>${st==='ready'?CHECK:st==='joined'?CLOCK:''}`;
+    el.innerHTML=`<span></span>${st==='ready'?CHECK:st==='joined'?CLOCK:''}`;
+    el.querySelector('span').textContent=p?.name||`P${n}`;
+    if(p)el.setAttribute('aria-label',`${p.name}, Player ${n}, ${st}`);
     return el;
   }));
 }
@@ -130,11 +133,11 @@ function openRoom(room){
   if(socket){socket.onclose=null;socket.close();}
   $('joinStatus').textContent='Connecting…';
   socket=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws`);
-  socket.onopen=()=>send({type:'join_room',code:room,token:store.get(key(room))});
+  socket.onopen=()=>send({type:'join_room',code:room,token:store.get(key(room)),name:$('playerName').value.trim()});
   socket.onmessage=event=>{
     const m=JSON.parse(event.data);
-    if(m.type==='joined') {setHostAway(m.hostConnected===false);joinError=null;code=m.code;number=m.number;role=m.role||null;phase=m.phase||'lobby';store.set(key(code),m.token);store.set('pandemoonium:last',code);forgetOtherRooms(code);$('roomCode').value=code;$('joinStatus').textContent='';$('status').textContent='';ui();input();}
-    else if(m.type==='players') {phase=m.phase||phase;roster=m.players||[];const me=roster.find(p=>p.number===number);if(me)ready=me.ready;ui();}
+    if(m.type==='joined') {setHostAway(m.hostConnected===false);joinError=null;code=m.code;number=m.number;displayName=m.name||`Player ${number}`;store.set('pm:playerName',$('playerName').value.trim());role=m.role||null;phase=m.phase||'lobby';store.set(key(code),m.token);store.set('pandemoonium:last',code);forgetOtherRooms(code);$('roomCode').value=code;$('joinStatus').textContent='';$('status').textContent='';ui();input();}
+    else if(m.type==='players') {phase=m.phase||phase;roster=m.players||[];const me=roster.find(p=>p.number===number);if(me){ready=me.ready;displayName=me.name||displayName;}ui();}
     else if(m.type==='role'){role=m.role;cooldownEnd=0;ui();}
     else if(m.type==='game_event'){if(phase!=='playing')$('status').textContent=m.event;} // no text hints during a round
     else if(m.type==='sabotage_cooldown'){cooldownTotal=Math.max(1,Number(m.total)||18);cooldownEnd=Date.now()+Math.max(0,Number(m.seconds)||0)*1000;sabotage=false;$('sabotageBtn').classList.remove('pressed');tickCooldown();}
@@ -154,6 +157,7 @@ function forget(room){if(!room)return;store.del(key(room));if(store.get('pandemo
 function disconnect(message){hostAway=false;uprightOk=false;cooldownEnd=0;const old=socket;socket=null;clearTimeout(retryTimer);release();code=null;role=null;phase='lobby';ready=false;roster=[];ui();$('joinStatus').textContent=message;if(old){old.onclose=null;old.close();}}
 
 // --- Join form -----------------------------------------------------------------
+$('playerName').value=store.get('pm:playerName');
 const validCode=v=>/^[A-F0-9]{6}$/.test(v);
 $('roomCode').addEventListener('input',()=>{const v=$('roomCode').value.toUpperCase().replace(/[^A-F0-9]/g,'').slice(0,6);if(v!==$('roomCode').value)$('roomCode').value=v;$('joinBtn').disabled=!validCode(v);});
 $('joinForm').addEventListener('submit',e=>{e.preventDefault();const room=$('roomCode').value.trim().toUpperCase();if(!validCode(room)){$('joinStatus').textContent='Enter the six-character room code.';return;}openRoom(room);});
