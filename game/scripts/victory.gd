@@ -23,6 +23,7 @@ const CONFETTI_COLORS := [Color("ffbd69"), Color("72d6ba"), Color("8eafff"), Col
 const COW_FRAMES := ["cow_walk_1", "cow_walk_2"] # the winners' dance
 const COW_DIR := "res://assets/sprites/player/default/"
 const COW_SIZE := Vector2(123, 141)
+const CARD_WIDTH := 212.0 # four cards fill the 960 px base width exactly
 const CROWN_SVG := """<svg xmlns="http://www.w3.org/2000/svg" width="58" height="40" viewBox="0 0 58 40"><path d="M5 34 L3 9 L17 20 L29 4 L41 20 L55 9 L53 34 Z" fill="#FFC531" stroke="#3A2300" stroke-width="3.5" stroke-linejoin="round"/><circle cx="29" cy="24" r="4" fill="#FF8AB0"/><rect x="5" y="31" width="48" height="6" rx="3" fill="#C98F00"/></svg>"""
 
 var ui # lobby.gd instance: fonts and _label/_box/_button helpers
@@ -105,7 +106,8 @@ func show_result(result: Dictionary) -> void:
 	add_child(bg)
 	var rays := Rays.new()
 	rays.color = t["ray"]
-	rays.position = Vector2(480, 180)
+	rays.position = Vector2(size.x / 2.0, 180) # centred behind the title, at any window width
+	resized.connect(func(): if is_instance_valid(rays): rays.position.x = size.x / 2.0)
 	rays.modulate.a = 0.0
 	add_child(rays)
 	_tween(rays, "modulate:a", 1.0, 1.0, 0.0)
@@ -146,10 +148,15 @@ func show_result(result: Dictionary) -> void:
 	var subtitle: Label = ui._centered(ui._label(("The espresso machines never stood a chance. " if impostor_won else "The CoHo survived the rush. ") + who, ui.f_semi, 22, CREAM))
 	col.add_child(subtitle)
 
-	# Player cards
+	# Player cards: fixed width, centred, so 2-4 players look the same at any window width.
+	# The top margin leaves room for the MVP crown above the cards.
+	var cards_margin := MarginContainer.new()
+	cards_margin.add_theme_constant_override("margin_top", 30)
+	cards_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(cards_margin)
 	var cards: HBoxContainer = ui._hbox(16)
-	cards.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(cards)
+	cards.alignment = BoxContainer.ALIGNMENT_CENTER
+	cards_margin.add_child(cards)
 	var card_list: Array[Control] = []
 	for p in players:
 		card_list.append(_card(cards, p, impostor_won, int(p["number"]) == mvp, t))
@@ -198,7 +205,7 @@ func _card(parent: Control, p: Dictionary, impostor_won: bool, is_mvp: bool, t: 
 	var winner := is_imp == impostor_won
 	# Holder (sized by the row) > slide (what animates) > panel + crown + stamp.
 	var holder := Control.new()
-	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	holder.custom_minimum_size.x = CARD_WIDTH
 	parent.add_child(holder)
 	var slide := Control.new()
 	slide.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -216,7 +223,7 @@ func _card(parent: Control, p: Dictionary, impostor_won: bool, is_mvp: bool, t: 
 	panel.add_theme_stylebox_override("panel", style)
 	slide.add_child(panel)
 	var body: VBoxContainer = ui._vbox(8)
-	body.alignment = BoxContainer.ALIGNMENT_END
+	body.alignment = BoxContainer.ALIGNMENT_CENTER
 	panel.add_child(body)
 
 	# Cow: winners dance (walk frames + hop), losers stand still; baristas go grey when the impostor wins.
