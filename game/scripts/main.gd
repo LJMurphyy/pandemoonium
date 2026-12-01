@@ -25,6 +25,7 @@ var characters: Dictionary = {}
 var role_map: Dictionary = {}
 var phase := "lobby"
 var stations: Array = []
+var station_starters: Dictionary = {} # mixer/steamer -> player id who started it (gets the "ready" buzz)
 var order_manager: Node
 const SABOTAGE_COOLDOWN := 18.0
 var sabotage_cooldown := 0.0
@@ -146,6 +147,7 @@ func _spawn_player(id: String, number: int) -> void:
 
 func _start_round() -> void:
 	phase = "playing"
+	station_starters.clear()
 	sabotage_cooldown = 0.0
 	if customers == null:
 		customers = preload("res://scripts/customer_manager.gd").new()
@@ -184,11 +186,14 @@ func _process(delta: float) -> void:
 	if not order_manager.paused:
 		sabotage_cooldown = maxf(0.0, sabotage_cooldown - delta)
 		for st in stations:
+			var was: int = st.state
 			st.tick(delta)
+			if was == WORKSTATION_SCRIPT.State.WORKING and st.state == WORKSTATION_SCRIPT.State.DONE:
+				_haptic(station_starters.get(st, ""), "ready")
 	for id in characters.keys():
 		var p = characters[id]
 		if p.held_action and not p.last_action and not order_manager.paused:
-			_interact(p)
+			_interact(str(id), p)
 		if p.held_sabotage and not p.last_sabotage and p.impostor and not order_manager.paused:
 			_sabotage(str(id), p)
 		p.last_action = p.held_action
@@ -210,12 +215,33 @@ func _nearest_station(at: Vector2, carried = null):
 			distance = d
 	return best
 
-func _interact(p) -> void:
+func _interact(id: String, p) -> void:
 	var station = _nearest_station(p.position, p.carried)
 	if station == null:
 		announce("P%d: Move closer to a station." % p.player_number)
+		_haptic(id, "nope")
 		return
+	var carried_before = p.carried
+	var state_before: int = station.state
+	var served_before: int = order_manager.served
 	station.interact(p, self)
+	_haptic(id, _interact_feel(id, station, carried_before, p.carried, state_before, served_before))
+
+## What the phone should feel after an INTERACT press.
+func _interact_feel(id: String, station, before, after, state_before: int, served_before: int) -> String:
+	var S = WORKSTATION_SCRIPT.State
+	if state_before != S.WORKING and station.state == S.WORKING:
+		station_starters[station] = id
+		return "start"
+	if station.kind == WORKSTATION_SCRIPT.Kind.SERVE and before != null and after == null:
+		return "serve" if order_manager.served > served_before else "wrong"
+	if before == null and after != null:
+		return "pickup"
+	if before != null and after == null:
+		return "drop"
+	if station.state != state_before:
+		return "drop"
+	return "nope"
 
 ## Called by the SERVE station when a player hands in a drink.
 func serve_drink(p, drink) -> void:
@@ -233,9 +259,17 @@ func _sabotage(id: String, p) -> void:
 	if _nearest_station(p.position) == null:
 		return
 	sabotage_cooldown = SABOTAGE_COOLDOWN
+	_haptic(id, "sabotage")
 	order_manager.change_satisfaction(-20)
 	_send_cooldown(id)
 	announce("A station was sabotaged! Satisfaction -20.")
+
+## Short vibration on one phone (pickup, drop, mixer started, drink ready, ...).
+## The phone maps `kind` to a pattern; see haptic() in server/public/controller.js.
+func _haptic(id: String, kind: String) -> void:
+	if id.is_empty() or not characters.has(id):
+		return
+	NetworkManager.send_message({"type":"to_player", "playerId":id, "msg":{"type":"haptic", "kind":kind}})
 
 func _send_cooldown(id: String) -> void:
 	NetworkManager.send_message({"type":"to_player", "playerId":id,

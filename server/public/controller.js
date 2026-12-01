@@ -138,6 +138,7 @@ function openRoom(room){
     else if(m.type==='role'){role=m.role;cooldownEnd=0;ui();}
     else if(m.type==='game_event'){if(phase!=='playing')$('status').textContent=m.event;} // no text hints during a round
     else if(m.type==='sabotage_cooldown'){cooldownTotal=Math.max(1,Number(m.total)||18);cooldownEnd=Date.now()+Math.max(0,Number(m.seconds)||0)*1000;sabotage=false;$('sabotageBtn').classList.remove('pressed');tickCooldown();}
+    else if(m.type==='haptic'){haptic(m.kind);}
     else if(m.type==='room_closed'){forget(code);disconnect('Host closed the room.');}
     else if(m.type==='host_disconnected'){setHostAway(true);release();ui();}
     else if(m.type==='host_reconnected'){setHostAway(false);ui();}
@@ -192,6 +193,15 @@ function bindPress(id,set){const b=$(id);b.onpointerdown=e=>{e.preventDefault();
 bindPress('actionBtn',v=>action=v);bindPress('sabotageBtn',v=>sabotage=v);
 window.addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{if(document.hidden)release();});document.addEventListener('contextmenu',e=>e.preventDefault());
 // Sabotage button: faded with a shrinking clock sweep until it is available again.
+// Haptics, sent privately by the game (to_player {type:'haptic', kind}). Patterns are on/off ms like navigator.vibrate.
+const HAPTICS={pickup:[18],drop:[10],start:[14,40,14,40,14],ready:[40,70,40],serve:[25,50,60],wrong:[90],nope:[8,50,8],sabotage:[60]};
+// iPhone Safari has no navigator.vibrate; toggling a hidden <input switch> gives a light tick on iOS 18+.
+let iosSwitch=null;
+function iosTick(){if(!iosSwitch){const l=document.createElement('label');l.setAttribute('aria-hidden','true');l.style.cssText='position:fixed;left:-100px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden';const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;l.append(i);document.body.append(l);iosSwitch=l;}iosSwitch.click();}
+function haptic(kind){const p=HAPTICS[kind];if(!p||phase!=='playing')return;
+  if(typeof navigator.vibrate==='function'){try{navigator.vibrate(p);}catch{}return;}
+  let t=0;for(let i=0;i<p.length;i+=2){setTimeout(iosTick,t);t+=p[i]+(p[i+1]||0);}}
+
 function tickCooldown(){const left=Math.max(0,cooldownEnd-Date.now());const b=$('sabotageBtn');b.classList.toggle('cooling',left>0);b.style.setProperty('--cool',(left/(cooldownTotal*1000)).toFixed(3));}
 setInterval(input,100);setInterval(tickHost,250);setInterval(tickCooldown,100);ui();
 // Stop double-tap and pinch zoom. CSS touch-action covers most browsers; older iOS Safari
