@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://bjbvc8jn5eji0"]
+
+[ext_resource type="PackedScene" uid="uid://bi0jl7nrtt5pe" path="res://scenes/stations/Station.tscn" id="1_cvgbd"]
+[ext_resource type="Texture2D" uid="uid://nriswyj7ld73" path="res://assets/sprites/stations/mixer.png" id="2_divqo"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_jn08k"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_divqo")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 5.0
+}]
+
+[node name="ServeStation" unique_id=748498907 instance=ExtResource("1_cvgbd")]
+station_name = "Serve"
+accepts = "drink"
+produces = ""
+work_time = 0.0
+
+[node name="Art" parent="." index="0" unique_id=1936759417]
+modulate = Color(0, 1, 1, 1)
+position = Vector2(0, -6)
+sprite_frames = SubResource("SpriteFrames_jn08k")
+animation = &"idle"

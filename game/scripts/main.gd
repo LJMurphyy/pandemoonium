@@ -1,43 +1,52 @@
 extends Control
-## Milestone 2: lobby, 2-4 local phone controllers, movement and playable drink loop.
+## Milestone 2: 2-4 local phone controllers, movement and playable drink loop.
+## The lobby screens (create room, roster, start) live in lobby.gd; this script runs the round.
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
-## Relay server addresses. The web build (itch.io) uses the online server on Render;
-## running from the Godot editor uses a local server (`npm start` in server/).
-const ONLINE_SERVER := "wss://pandemoonium.onrender.com/ws"
-const LOCAL_SERVER := "ws://127.0.0.1:3000/ws"
+const LOBBY_SCRIPT = preload("res://scripts/lobby.gd")
 const STARTS := [Vector2(330, 400), Vector2(410, 400), Vector2(490, 400), Vector2(570, 400)]
-const STATIONS := [
-	{"name":"INGREDIENTS", "pos":Vector2(145, 305), "color":Color("f2bd66")},
-	{"name":"MIX DRINK", "pos":Vector2(480, 305), "color":Color("81d1da")},
-	{"name":"SERVE", "pos":Vector2(805, 305), "color":Color("b9a2f4")}
+const WORKSTATION_SCRIPT = preload("res://scripts/workstation.gd")
+const ItemScript = preload("res://scripts/item.gd")
+const ORDER_MANAGER_SCRIPT = preload("res://scripts/order_manager.gd")
+const RECIPES: Array = [
+	preload("res://resources/recipes/latte.tres"),
+	preload("res://resources/recipes/chai_latte.tres"),
+	preload("res://resources/recipes/matcha_latte.tres"),
+	preload("res://resources/recipes/vanilla_coffee.tres"),
 ]
-var lobby: VBoxContainer
-var address: LineEdit
-var status_label: Label
-var room_label: Label
-var roster_label: Label
-var start_button: Button
+var lobby: Control
+const TABLES := [
+	{"name":"INGREDIENTS", "rect":Rect2(40, 268, 250, 74)},
+	{"name":"SYRUPS", "rect":Rect2(50, 433, 160, 74)},
+]
+const REACH := 100.0
 var hud_label: Label
 var world: Node2D
 var characters: Dictionary = {}
-var roster: Array = []
 var role_map: Dictionary = {}
-var room := ""
 var phase := "lobby"
-var score := 0
-var satisfaction := 100
-var seconds_left := 180.0
+var stations: Array = []
+var order_manager: Node
+const SABOTAGE_COOLDOWN := 18.0
 var sabotage_cooldown := 0.0
 var event_message := ""
 var event_timer := 0.0
+var customers: Node2D # customer_manager.gd (#27), created when the first round starts
 
 func _ready() -> void:
 	NetworkManager.message_received.connect(_network_message)
-	NetworkManager.disconnected.connect(_disconnected)
-	_build_ui()
+	NetworkManager.disconnected.connect(_reset_round)
+	_build_world()
+	lobby = LOBBY_SCRIPT.new()
+	lobby.connect("create_requested", _reset_round)
+	add_child(lobby)
+	order_manager = ORDER_MANAGER_SCRIPT.new()
+	add_child(order_manager)
+	order_manager.shift_ended.connect(_shift_ended)
+	for r in RECIPES:
+		order_manager.menu.append(r.display_name)
 	set_process(true)
 
-func _build_ui() -> void:
+func _build_world() -> void:
 	world = Node2D.new()
 	add_child(world)
 	# Collision demo: a solid service counter between the stations and walking area.
@@ -51,86 +60,56 @@ func _build_ui() -> void:
 	counter_shape.shape = counter_rect
 	counter.add_child(counter_shape)
 	world.add_child(counter)
-	var header := PanelContainer.new()
-	header.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	header.custom_minimum_size.y = 205
-	add_child(header)
-	lobby = VBoxContainer.new()
-	lobby.add_theme_constant_override("separation", 7)
-	header.add_child(lobby)
-	var title := Label.new()
-	title.text = "PandeMOOnium | Multiplayer prototype"
-	title.add_theme_font_size_override("font_size", 23)
-	lobby.add_child(title)
-	var row := HBoxContainer.new()
-	lobby.add_child(row)
-	address = LineEdit.new()
-	address.text = ONLINE_SERVER if OS.has_feature("web") else LOCAL_SERVER
-	address.custom_minimum_size.x = 285
-	row.add_child(address)
-	var create := Button.new()
-	create.text = "Create Room"
-	create.pressed.connect(_create_room)
-	row.add_child(create)
-	status_label = Label.new()
-	status_label.text = "Click Create Room to start." if OS.has_feature("web") else "Run npm start in server/, then Create Room."
-	lobby.add_child(status_label)
-	room_label = Label.new()
-	room_label.text = "ROOM: ------"
-	room_label.add_theme_font_size_override("font_size", 23)
-	lobby.add_child(room_label)
-	roster_label = Label.new()
-	roster_label.text = "Waiting for players (2-4 required)."
-	lobby.add_child(roster_label)
-	start_button = Button.new()
-	start_button.text = "Start Game (everyone must be ready)"
-	start_button.disabled = true
-	start_button.pressed.connect(func(): NetworkManager.send_message({"type":"start_game"}))
-	lobby.add_child(start_button)
+	_build_stations()
 	hud_label = Label.new()
 	hud_label.position = Vector2(20, 660)
 	hud_label.add_theme_font_size_override("font_size", 18)
 	hud_label.text = ""
 	add_child(hud_label)
 
-func _create_room() -> void:
-	for player in characters.values():
-		player.queue_free()
-	characters.clear()
-	roster.clear()
-	role_map.clear()
-	room = ""
-	phase = "lobby"
-	status_label.text = "Connecting to relay..."
-	if not _phone_url().begins_with("http://YOUR-PC-IP"):
-		# Free Render server sleeps when idle; the first connection can take a while.
-		status_label.text = "Connecting... (if the server was asleep this can take up to a minute)"
-	var err := NetworkManager.connect_to_server(address.text.strip_edges())
-	if err != OK:
-		status_label.text = "Connection error: %s" % error_string(err)
+func _add_station(kind: int, label: String, pos: Vector2, size: Vector2, tint: Color, extra: String = "") -> void:
+	var st := Node2D.new()
+	st.set_script(WORKSTATION_SCRIPT)
+	st.call("setup", kind, label, pos, size, tint)
+	if kind == WORKSTATION_SCRIPT.Kind.SUPPLY:
+		st.supply_id = extra
+	if kind == WORKSTATION_SCRIPT.Kind.MIX:
+		st.recipes = RECIPES
+	world.add_child(st)
+	stations.append(st)
 
-func _disconnected() -> void:
-	status_label.text = "Disconnected. Check server and create a new room."
-	room_label.text = "ROOM: ------"
-	room = ""
-	start_button.disabled = true
+## Layout placeholder; move to Grace's World.tscn spots (#23) when ready.
+func _build_stations() -> void:
+	var K = WORKSTATION_SCRIPT.Kind
+	var dot := Vector2(56, 56)
+	# Ingredients table (see TABLES): coffee, matcha, milk
+	_add_station(K.SUPPLY, "COFFEE", Vector2(85, 305), dot, Color("a9744f"), "coffee")
+	_add_station(K.SUPPLY, "MATCHA", Vector2(165, 305), dot, Color("8fbf6a"), "matcha")
+	_add_station(K.SUPPLY, "MILK", Vector2(245, 305), dot, Color("e8eef2"), "milk")
+	# Syrups table: chai, vanilla
+	_add_station(K.SUPPLY, "CHAI", Vector2(90, 470), dot, Color("c98a4b"), "chai")
+	_add_station(K.SUPPLY, "VANILLA", Vector2(170, 470), dot, Color("f3e5ab"), "vanilla")
+	# The two mixers sit side by side
+	_add_station(K.MIX, "MIX DRINK", Vector2(400, 305), Vector2(130, 80), Color("81d1da"))
+	_add_station(K.MIX, "MIX DRINK", Vector2(535, 305), Vector2(130, 80), Color("81d1da"))
+	_add_station(K.COUNTER, "COUNTER", Vector2(700, 305), Vector2(110, 80), Color("8a9bb0"))
+	_add_station(K.SERVE, "SERVE", Vector2(825, 305), Vector2(90, 80), Color("b9a2f4"))
+	_add_station(K.TRASH, "TRASH", Vector2(905, 305), Vector2(56, 80), Color("6b6f76"))
+	_add_station(K.STEAM, "STEAMER", Vector2(300, 470), Vector2(110, 80), Color("f0c9a0"))
+	_add_station(K.COUNTER, "COUNTER", Vector2(700, 570), Vector2(120, 70), Color("8a9bb0"))
+
+## A new room is being made, or the connection is gone: clear the old round.
+func _reset_round() -> void:
 	for player in characters.values():
 		player.queue_free()
 	characters.clear()
-	roster.clear()
 	role_map.clear()
 	phase = "lobby"
+	hud_label.text = ""
 	queue_redraw()
 
 func _network_message(msg: Dictionary) -> void:
 	match str(msg.get("type", "")):
-		"room_created":
-			room = str(msg.get("code", ""))
-			room_label.text = "ROOM: " + room + "   | Phone: " + _phone_url()
-			status_label.text = "Room created. Have players join and tap Ready."
-		"players":
-			roster = msg.get("players", [])
-			_update_roster()
 		"player_joined":
 			var id := str(msg.get("playerId", ""))
 			_spawn_player(id, int(msg.get("number", 1)))
@@ -148,29 +127,12 @@ func _network_message(msg: Dictionary) -> void:
 				p.direction = Vector2(float(msg.get("x", 0.0)), float(msg.get("y", 0.0))).limit_length(1.0)
 				p.held_action = msg.get("action", false) == true
 				p.held_sabotage = msg.get("sabotage", false) == true
-		"error":
-			status_label.text = "Server: " + str(msg.get("message", "Unknown error"))
 
-## Where phones should go, based on the server the game connected to.
-## wss://host/ws -> host (https), ws://127.0.0.1:3000/ws -> laptop IP hint.
-func _phone_url() -> String:
-	var url := address.text.strip_edges()
-	var host := url.get_slice("://", 1).get_slice("/", 0)
-	if host.begins_with("127.0.0.1") or host.begins_with("localhost"):
-		return "http://YOUR-PC-IP:" + (host.get_slice(":", 1) if ":" in host else "3000")
-	return host if url.begins_with("wss://") else "http://" + host
-
-func _update_roster() -> void:
-	var parts: Array[String] = []
-	var ready_count := 0
-	for entry in roster:
-		var connected: bool = entry.get("connected", false)
-		var ready: bool = entry.get("ready", false)
-		if ready and connected:
-			ready_count += 1
-		parts.append("P%d %s %s" % [int(entry.get("number", 0)), "ONLINE" if connected else "OFFLINE", "READY" if ready else "WAITING"])
-	roster_label.text = "  |  ".join(parts) if not parts.is_empty() else "Waiting for players (2-4 required)."
-	start_button.disabled = phase != "lobby" or roster.size() < 2 or ready_count != roster.size()
+## Customers spawn wanting the generic "drink" (customer_manager.gd placeholder).
+## Give each one a real menu item right away so its speech bubble never says "drink".
+func _on_customer_spawned(customer: Node) -> void:
+	if "recipe" in customer and not order_manager.menu.is_empty():
+		customer.recipe = order_manager.menu.pick_random()
 
 func _spawn_player(id: String, number: int) -> void:
 	if id.is_empty() or number < 1 or number > 4 or characters.has(id):
@@ -184,10 +146,21 @@ func _spawn_player(id: String, number: int) -> void:
 
 func _start_round() -> void:
 	phase = "playing"
-	score = 0
-	satisfaction = 100
-	seconds_left = 180.0
 	sabotage_cooldown = 0.0
+	if customers == null:
+		customers = preload("res://scripts/customer_manager.gd").new()
+		world.add_child(customers)
+		world.move_child(customers, 0) # draw customers under the players
+		customers.child_entered_tree.connect(_on_customer_spawned)
+	order_manager.start_shift(180.0)
+	for st in stations:
+		st.state = WORKSTATION_SCRIPT.State.IDLE
+		st.contents.clear()
+		st.recipe = null
+		st.held = null
+		st.items.clear()
+	customers.order_manager = order_manager
+	customers.start_shift(order_manager.shift_length)
 	var ids: Array = characters.keys()
 	if ids.is_empty():
 		return
@@ -198,94 +171,114 @@ func _start_round() -> void:
 		var is_impostor: bool = str(id) == impostor_id
 		role_map[id] = "impostor" if is_impostor else "barista"
 		p.impostor = is_impostor
-		p.carried = ""
+		p.carried = null
 		p.position = STARTS[p.player_number - 1]
 	NetworkManager.send_message({"type":"assign_roles", "roles":role_map})
-	lobby.visible = false
-	status_label.text = "Playing"
-	_announce("Round started! Make drinks. One player is the impostor.")
+	announce("Round started! Make drinks. One player is the impostor.")
 
 func _process(delta: float) -> void:
 	if phase != "playing":
 		queue_redraw()
 		return
-	seconds_left -= delta
-	sabotage_cooldown = maxf(0.0, sabotage_cooldown - delta)
 	event_timer = maxf(0.0, event_timer - delta)
+	if not order_manager.paused:
+		sabotage_cooldown = maxf(0.0, sabotage_cooldown - delta)
+		for st in stations:
+			st.tick(delta)
 	for id in characters.keys():
 		var p = characters[id]
-		if p.held_action and not p.last_action:
+		if p.held_action and not p.last_action and not order_manager.paused:
 			_interact(p)
-		if p.held_sabotage and not p.last_sabotage and p.impostor:
-			_sabotage(p)
+		if p.held_sabotage and not p.last_sabotage and p.impostor and not order_manager.paused:
+			_sabotage(str(id), p)
 		p.last_action = p.held_action
 		p.last_sabotage = p.held_sabotage
-	hud_label.text = "Drinks served: %d   |   Satisfaction: %d%%   |   Time: %ds   |   %s" % [score, satisfaction, maxi(0, ceili(seconds_left)), event_message if event_timer > 0 else ""]
-	if seconds_left <= 0.0 or satisfaction <= 0:
-		_finish_round()
+	hud_label.text = "Drinks served: %d   |   Satisfaction: %d%%   |   Time: %ds   |   %s" % [order_manager.served, order_manager.satisfaction, maxi(0, ceili(order_manager.time_left)), event_message if event_timer > 0 else ""]
 	queue_redraw()
 
-func _nearest_station(at: Vector2) -> int:
-	var best := -1
-	var distance := 100.0
-	for i in range(STATIONS.size()):
-		var d: float = at.distance_to(STATIONS[i]["pos"])
+func _nearest_station(at: Vector2, carried = null):
+	var best = null
+	var distance := REACH
+	for st in stations:
+		var d: float = at.distance_to(st.position)
+		# Holding a drink next to SERVE: serving beats a closer TRASH.
+		if carried != null and carried.kind == ItemScript.Kind.DRINK \
+				and st.kind == WORKSTATION_SCRIPT.Kind.SERVE and d < REACH:
+			return st
 		if d < distance:
-			best = i
+			best = st
 			distance = d
 	return best
 
 func _interact(p) -> void:
-	var station := _nearest_station(p.position)
-	if station == -1:
-		_announce("P%d: Move closer to a station." % p.player_number)
+	var station = _nearest_station(p.position, p.carried)
+	if station == null:
+		announce("P%d: Move closer to a station." % p.player_number)
 		return
-	match station:
-		0:
-			if p.carried.is_empty():
-				p.carried = "ingredient"
-				_announce("P%d picked up ingredients." % p.player_number)
-		1:
-			if p.carried == "ingredient":
-				p.carried = "drink"
-				_announce("P%d mixed a drink!" % p.player_number)
-		2:
-			if p.carried == "drink":
-				p.carried = ""
-				score += 1
-				satisfaction = mini(100, satisfaction + 4)
-				_announce("P%d served a drink! +1" % p.player_number)
+	station.interact(p, self)
 
-func _sabotage(p) -> void:
+## Called by the SERVE station when a player hands in a drink.
+func serve_drink(p, drink) -> void:
+	if order_manager.serve(drink.recipe):
+		announce("P%d served a %s! Satisfaction up." % [p.player_number, drink.label])
+	else:
+		announce("P%d served a drink nobody ordered! Satisfaction down." % p.player_number)
+
+## Impostor-only feedback stays private (no public "recharging" hint that would give them away):
+## the impostor's phone gets the cooldown and shows it on the Sabotage button.
+func _sabotage(id: String, p) -> void:
 	if sabotage_cooldown > 0.0:
-		_announce("Sabotage recharging: %ds" % ceili(sabotage_cooldown))
+		_send_cooldown(id)
 		return
-	if _nearest_station(p.position) == -1:
-		_announce("Impostor: get near a station to sabotage.")
+	if _nearest_station(p.position) == null:
 		return
-	sabotage_cooldown = 18.0
-	satisfaction = maxi(0, satisfaction - 20)
-	_announce("A station was sabotaged! Satisfaction -20.")
+	sabotage_cooldown = SABOTAGE_COOLDOWN
+	order_manager.change_satisfaction(-20)
+	_send_cooldown(id)
+	announce("A station was sabotaged! Satisfaction -20.")
 
-func _announce(message: String) -> void:
+func _send_cooldown(id: String) -> void:
+	NetworkManager.send_message({"type":"to_player", "playerId":id,
+		"msg":{"type":"sabotage_cooldown", "seconds":sabotage_cooldown, "total":SABOTAGE_COOLDOWN}})
+
+func announce(message: String) -> void:
 	event_message = message
 	event_timer = 4.0
 	NetworkManager.send_message({"type":"game_event", "event":message})
 
-func _finish_round() -> void:
+func _shift_ended(won: bool) -> void:
 	phase = "finished"
-	var ending := "IMPOSTOR WINS" if satisfaction <= 0 else "BARISTAS WIN"
-	hud_label.text = "%s — %d drinks served. Restart Godot to create another room." % [ending, score]
+	customers.stop_shift()
+	var ending := "BARISTAS WIN" if won else "IMPOSTOR WINS"
+	hud_label.text = "%s — %d drinks served. Restart Godot to create another room." % [ending, order_manager.served]
 	NetworkManager.send_message({"type":"game_event", "event":ending})
 
 func _draw() -> void:
 	var bg := Color("182c3b")
 	draw_rect(Rect2(0, 205, 960, 440), bg)
 	draw_rect(Rect2(380, 506, 200, 38), Color("4b6681"))
-	for s in STATIONS:
-		var pos: Vector2 = s["pos"]
-		var rect := Rect2(pos - Vector2(74, 45), Vector2(148, 90))
-		draw_rect(rect, s["color"])
-		draw_rect(rect, Color("203144"), false, 3.0)
-		draw_string(ThemeDB.fallback_font, pos + Vector2(-64, 5), str(s["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("1c2636"))
-	draw_string(ThemeDB.fallback_font, Vector2(25, 625), "Move: joystick   |   Interact near a station: ingredients -> mix -> serve", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+	for t in TABLES:
+		draw_rect(t["rect"], Color("6a4f3a"))
+		draw_rect(t["rect"], Color("2f2118"), false, 3.0)
+		draw_string(ThemeDB.fallback_font, t["rect"].position + Vector2(6, -6), t["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+	_draw_orders()
+	_draw_satisfaction_bar()
+	draw_string(ThemeDB.fallback_font, Vector2(25, 625), "Move: joystick   |   Interact: combine 2 ingredients in the mixer -> serve the ticket", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+
+func _draw_satisfaction_bar() -> void:
+	var f := clampf(order_manager.satisfaction / 100.0, 0.0, 1.0)
+	var bar := Rect2(20, 692, 300, 16)
+	draw_rect(bar, Color("0f1a24"))
+	draw_rect(Rect2(bar.position + Vector2(2, 2), Vector2((bar.size.x - 4) * f, bar.size.y - 4)), Color("e06666").lerp(Color("7bd389"), f))
+	draw_rect(bar, Color("203144"), false, 2.0)
+	draw_string(ThemeDB.fallback_font, bar.position + Vector2(bar.size.x + 10, 13), "SATISFACTION %d%%" % order_manager.satisfaction, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+
+func _draw_orders() -> void:
+	var x := 20.0
+	for order in order_manager.orders:
+		var frac: float = clampf(order["left"] / order["patience"], 0.0, 1.0)
+		var rect := Rect2(x, 215, 110, 46)
+		draw_rect(rect, Color("f4ecd8"))
+		draw_rect(Rect2(x, 255, 110.0 * frac, 6), Color("e0524d") if frac < 0.3 else Color("5bbf6a"))
+		draw_string(ThemeDB.fallback_font, Vector2(x + 8, 240), str(order["recipe"]), HORIZONTAL_ALIGNMENT_LEFT, 96, 16, Color("1c2636"))
+		x += 118.0

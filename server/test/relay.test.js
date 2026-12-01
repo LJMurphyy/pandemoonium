@@ -58,3 +58,15 @@ test('room, ready checks, secret role, input validation, and reconnect', async (
     for(const room of relay.rooms.values()) for(const player of room.players.values()) clearTimeout(player.timer);
   }
 });
+test('host close_room closes the room for everyone right away', () => {
+  const host = instance.connect();
+  host.emitMessage({type:'create_room'});
+  const code = host.last('room_created').code;
+  const phone = instance.connect();
+  phone.emitMessage({type:'join_room',code});
+  host.emitMessage({type:'close_room'});
+  assert.equal(phone.last('room_closed').type,'room_closed');
+  assert.equal(relay.rooms.has(code),false);
+  host.emit('close'); // the socket closing afterwards must not error or recreate anything
+  assert.equal(relay.rooms.has(code),false);
+});

@@ -1,0 +1,36 @@
+[gd_scene format=3 uid="uid://osv8ee6ac75y"]
+
+[ext_resource type="PackedScene" uid="uid://bd414vlp1cf8e" path="res://scenes/Kitchen.tscn" id="1_880vg"]
+[ext_resource type="Script" uid="uid://du542e2o60oao" path="res://scripts/tests/test_mover.gd" id="2_lvyx7"]
+[ext_resource type="PackedScene" uid="uid://cl0yyqd3s32ij" path="res://scenes/PlayerVisual.tscn" id="3_ik8pb"]
+[ext_resource type="Shader" uid="uid://c2vhbl4sca0uy" path="res://shaders/player_recolor.gdshader" id="4_2da4r"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_qh76g"]
+radius = 7.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_880vg"]
+resource_local_to_scene = true
+shader = ExtResource("4_2da4r")
+shader_parameter/key_color = Color(1, 0.953, 0.89, 1)
+shader_parameter/tint = Color(1, 0.953, 0.89, 1)
+shader_parameter/ink_color = Color(0.165, 0.141, 0.125, 1)
+shader_parameter/grayscale = 0.0
+
+[node name="KitchenTest" type="Node2D" unique_id=1046698927]
+y_sort_enabled = true
+
+[node name="Kitchen" parent="." unique_id=2117413398 instance=ExtResource("1_880vg")]
+
+[node name="TestMover" type="CharacterBody2D" parent="." unique_id=1614822375]
+position = Vector2(480, 450)
+collision_mask = 3
+script = ExtResource("2_lvyx7")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TestMover" unique_id=2066926595]
+position = Vector2(0, -10)
+rotation = 1.5707964
+shape = SubResource("CapsuleShape2D_qh76g")
+
+[node name="PlayerVisual" parent="TestMover" unique_id=1058750477 instance=ExtResource("3_ik8pb")]
+material = SubResource("ShaderMaterial_880vg")
+scale = Vector2(0.25, 0.25)

@@ -1,0 +1,22 @@
+[gd_resource type="TileSet" format=3 uid="uid://b4r4a6qqwbqhn"]
+
+[ext_resource type="Texture2D" uid="uid://cikgrkj8uh0nm" path="res://assets/sprites/tiles/floor_tile.png" id="1_amkgp"]
+[ext_resource type="Texture2D" uid="uid://dd313nv8w7j40" path="res://assets/sprites/tiles/counter_back_tile.png" id="2_x0gf1"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_grrko"]
+texture = ExtResource("1_amkgp")
+texture_region_size = Vector2i(192, 192)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_40o7p"]
+texture = ExtResource("2_x0gf1")
+texture_region_size = Vector2i(192, 192)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-96, -96, 96, -96, 96, 96, -96, 96)
+
+[resource]
+tile_size = Vector2i(192, 192)
+physics_layer_0/collision_layer = 2
+physics_layer_0/collision_mask = 0
+sources/0 = SubResource("TileSetAtlasSource_grrko")
+sources/1 = SubResource("TileSetAtlasSource_40o7p")
