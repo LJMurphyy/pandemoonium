@@ -105,8 +105,24 @@ func _reset_round() -> void:
 	characters.clear()
 	role_map.clear()
 	phase = "lobby"
+	order_manager.running = false
+	order_manager.orders.clear()
+	if customers != null: # only created when the first round starts
+		customers.clear()
+	_reset_stations()
+	sabotage_cooldown = 0.0
 	hud_label.text = ""
 	queue_redraw()
+
+# every station back to empty and ready.
+func _reset_stations() -> void:
+	for st in stations:
+		st.state = WORKSTATION_SCRIPT.State.IDLE
+		st.contents.clear()
+		st.recipe = null
+		st.held = null
+		st.items.clear()
+		st.queue_redraw()
 
 func _network_message(msg: Dictionary) -> void:
 	match str(msg.get("type", "")):
@@ -150,12 +166,7 @@ func _start_round() -> void:
 		world.move_child(customers, 0) # draw customers under the players
 		customers.child_entered_tree.connect(_on_customer_spawned)
 	order_manager.start_shift(180.0)
-	for st in stations:
-		st.state = WORKSTATION_SCRIPT.State.IDLE
-		st.contents.clear()
-		st.recipe = null
-		st.held = null
-		st.items.clear()
+	_reset_stations()
 	customers.order_manager = order_manager
 	customers.start_shift(order_manager.shift_length)
 	var ids: Array = characters.keys()
