@@ -12,6 +12,8 @@ const LOCAL_SERVER := "ws://127.0.0.1:3000/ws"
 ## The server holds a dropped phone's slot this long (RECONNECT_MS in server/index.js).
 const RECONNECT_SECS := 30.0
 const MUSIC_DB := -6.0
+## Height of the cow in each player slot.
+const COW_HEIGHT := 100.0
 
 # Palette from the design's style sheet.
 const BG := Color("24150E")
@@ -143,6 +145,8 @@ var count_label: Label
 var start_locked: Button
 var start_halo: Control
 var reconnect_pill: Control
+var back_button: Button
+var close_armed := false
 # Lost connection
 var lost_heading: Label
 var lost_text: Label
@@ -218,6 +222,27 @@ func _create_room() -> void:
 
 func _cancel_connect() -> void:
 	NetworkManager.leave()
+	_show("title")
+
+
+## Back from the room screen. If players have joined, the first click only asks
+## "Close room?" for 3 s, so a stray click can't kick everyone out.
+func _close_room() -> void:
+	if not roster.is_empty() and not close_armed:
+		close_armed = true
+		back_button.text = "Close room?"
+		get_tree().create_timer(3.0).timeout.connect(func():
+			close_armed = false
+			back_button.text = "Back")
+		return
+	close_armed = false
+	back_button.text = "Back"
+	NetworkManager.send_message({"type": "close_room"}) # phones get room_closed straight away
+	NetworkManager.leave()
+	got_room = false
+	roster = []
+	disc_since.clear()
+	create_requested.emit() # Main clears the old room's players
 	_show("title")
 
 
@@ -383,12 +408,12 @@ func _apply_slot(i: int, state: String) -> void:
 	var mat := cow.material as ShaderMaterial
 	var offline := state == "empty" or state == "disc"
 	cow.texture = cow_idle
-	cow.custom_minimum_size = Vector2(150, 150)
+	# Cropped to the cow itself (see _load_assets), so name + status pill fit inside the card.
+	cow.custom_minimum_size = cow_idle.get_size() * (COW_HEIGHT / cow_idle.get_size().y)
 	cow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mat.set_shader_parameter("tint", c)
 	mat.set_shader_parameter("grayscale", 1.0 if offline else 0.0)
 	cow.modulate = Color(0.6, 0.6, 0.6, 0.75) if offline else Color.WHITE
-	(s["empty_label"] as Label).visible = state == "empty"
 	var name_label: Label = s["name_label"]
 	name_label.visible = state != "empty"
 	name_label.add_theme_color_override("font_color", BG if state == "ready" else MUTED if state == "disc" else CREAM)
@@ -563,9 +588,13 @@ func _build_room() -> void:
 	header.custom_minimum_size.y = 52
 	col.add_child(header)
 	header.add_child(_logo())
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(spacer)
+	# Status hint ("Waiting for players…") on the right of the header.
+	hint_label = _label("", f_semi, 19, LATTE)
+	hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hint_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	header.add_child(hint_label)
 	reconnect_pill = PanelContainer.new()
 	reconnect_pill.add_theme_stylebox_override("panel", _pad(_box(PANEL, 18), 16, 6))
 	reconnect_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -621,11 +650,13 @@ func _build_room() -> void:
 	var footer := _hbox(24)
 	footer.custom_minimum_size.y = 112
 	col.add_child(footer)
-	hint_label = _label("", f_semi, 19, LATTE)
-	hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hint_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	footer.add_child(hint_label)
+	back_button = _button("Back", f_semi, 22, CREAM, _pad(_bordered(_box(Color.TRANSPARENT, 20), 4, LINE), 28, 0), Vector2(0, 64))
+	back_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	back_button.pressed.connect(_close_room)
+	footer.add_child(back_button)
+	var footer_gap := Control.new()
+	footer_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(footer_gap)
 	count_label = _label("", f_title, 38, CREAM)
 	count_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	footer.add_child(count_label)
@@ -667,9 +698,6 @@ func _make_slot(parent: Control, i: int) -> Dictionary:
 	cow.material = mat
 	cow.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	body.add_child(cow)
-	var empty_label := _centered(_label("Waiting for player…", f_semi, 19, MUTED))
-	empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_child(empty_label)
 	var name_label := _centered(_label("Player %d" % (i + 1), f_bold, 28, CREAM))
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	body.add_child(name_label)
@@ -695,7 +723,7 @@ func _make_slot(parent: Control, i: int) -> Dictionary:
 	badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	badge.add_child(badge_label)
-	return {"panel": panel, "badge": badge, "badge_label": badge_label, "cow": cow, "empty_label": empty_label,
+	return {"panel": panel, "badge": badge, "badge_label": badge_label, "cow": cow,
 		"name_label": name_label, "pill": pill, "pill_icon": pill_icon, "pill_label": pill_label, "bar": bar}
 
 
@@ -755,7 +783,13 @@ func _load_assets() -> void:
 				img.set_pixel(x, y, Color(l, l, l, c.a))
 		cow_grey.append(ImageTexture.create_from_image(img))
 	cow_empty = load("res://assets/sprites/lobby/cow_empty.png")
-	cow_idle = load("res://assets/sprites/player/default/cow_idle.png")
+	# Crop the cow's transparent margin; the mask stays aligned because the shader's UV
+	# still refers to the full 320x320 image.
+	var cow_full: Texture2D = load("res://assets/sprites/player/default/cow_idle.png")
+	var cow_crop := AtlasTexture.new()
+	cow_crop.atlas = cow_full
+	cow_crop.region = Rect2(cow_full.get_image().get_used_rect())
+	cow_idle = cow_crop
 	recolor_shader = load("res://shaders/player_recolor.gdshader")
 	cow_idle_mask = load("res://assets/sprites/player/default/cow_idle_mask.png")
 	theme = Theme.new()

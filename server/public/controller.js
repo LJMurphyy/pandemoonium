@@ -44,8 +44,7 @@ function ui(){
   document.documentElement.style.setProperty('--me',COLORS[number-1]||COLORS[0]);
   $('playerLabel').textContent=`Player ${number}`;
   $('roomLabel').textContent=code;
-  const cow=`/img/cow_p${number}.png`;
-  for(const id of ['cow','miniCow'])if(!$(id).src.endsWith(cow))$(id).src=cow;
+  for(const id of ['cow','miniCow'])setCow($(id),COLORS[number-1]||COLORS[0]);
   $('miniLabel').textContent=`P${number}`;
   $('controller').classList.toggle('dimmed',hostAway);
   $('hostPanel').hidden=!hostAway;
@@ -93,12 +92,38 @@ function showJoinError(message,room){
   $('errorText').replaceChildren(e.text[0],c,e.text[1]);
   ui();
 }
-// Show each cow sprite at exactly 3x its pixel size so the pixel art stays crisp.
-for(const img of document.querySelectorAll('#cow,#miniCow,.cows img')){
-  const scale=img.id==='cow'?3:img.id==='miniCow'?1:2;
-  const size=()=>{if(img.naturalWidth){img.width=img.naturalWidth*scale;img.height=img.naturalHeight*scale;}};
-  img.addEventListener('load',size);size();
+// Cows: the game's cow sprite recoloured to each player's colour with its mask, using the same
+// maths as game/shaders/player_recolor.gdshader (the phone can't run Godot shaders).
+// Until it's ready, the plain cream cow shows.
+const COW_KEY=[1,0.953,0.890],COW_INK=[0.165,0.141,0.125],LUM=[0.2126,0.7152,0.0722];
+const lum=c=>c[0]*LUM[0]+c[1]*LUM[1]+c[2]*LUM[2];
+let cowPixels=null;const cowTints={}; // player colour -> image data URL
+function recolorCow(hex){
+  if(cowTints[hex])return cowTints[hex];
+  const {w,h,src,mask}=cowPixels,out=new ImageData(w,h),d=out.data;
+  const tint=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),lKey=lum(COW_KEY),lInk=lum(COW_INK);
+  for(let p=0;p<d.length;p+=4){
+    let px=[src[p]/255,src[p+1]/255,src[p+2]/255];const m=mask[p]/255;
+    if(m>0){
+      // Keep each pixel's brightness but move it onto the tint: darker fades to the outline, lighter to white.
+      const l=lum(px);let rc;
+      if(l<=lKey){const t=Math.min(1,Math.max(0,(l-lInk)/(lKey-lInk)));rc=COW_INK.map((v,k)=>v+(tint[k]-v)*t);}
+      else{const u=Math.min(1,Math.max(0,(l-lKey)/(1-lKey)));rc=tint.map(v=>v+(1-v)*u);}
+      px=px.map((v,k)=>v+(rc[k]-v)*m);
+    }
+    d[p]=px[0]*255;d[p+1]=px[1]*255;d[p+2]=px[2]*255;d[p+3]=src[p+3];
+  }
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(out,0,0);
+  return cowTints[hex]=c.toDataURL();
 }
+function setCow(img,hex){if(cowPixels&&img.dataset.tint!==hex){img.src=recolorCow(hex);img.dataset.tint=hex;}}
+function loadImage(url){return new Promise((ok,fail)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=fail;i.src=url;});}
+function readPixels(img){const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const g=c.getContext('2d');g.drawImage(img,0,0);return g.getImageData(0,0,c.width,c.height).data;}
+Promise.all([loadImage('/img/cow_idle.png'),loadImage('/img/cow_idle_mask.png')]).then(([cow,mask])=>{
+  cowPixels={w:cow.naturalWidth,h:cow.naturalHeight,src:readPixels(cow),mask:readPixels(mask)};
+  document.querySelectorAll('.cows img').forEach((img,i)=>setCow(img,COLORS[i]));
+  ui();
+}).catch(()=>{}); // keep the cream cow if anything fails
 
 // --- Connection --------------------------------------------------------------
 function openRoom(room){
