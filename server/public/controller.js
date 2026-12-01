@@ -60,7 +60,7 @@ function renderMeeting(){
  for(const p of [...(meeting.candidates||[])].sort((a,b)=>a.number-b.number)){
  const card=meetingEl('button','meetingCard');card.type='button';card.disabled=!canVote;card.style.setProperty('--playerTint',COLORS[p.number-1]||COLORS[0]);
  const avatar=meetingEl('div','meetingAvatar');const img=meetingEl('img');img.alt='';img.src='/img/cow_idle.png';setCow(img,COLORS[p.number-1]||COLORS[0]);avatar.append(img);
- const meta=meetingEl('div','meetingMeta');meta.append(meetingEl('strong','',`Player ${p.number}${p.number===number?' (you)':''}`),meetingEl('small','',selectedVote===p.id&&locked?'Your selection':`P${p.number} · Café crew`));
+ const meta=meetingEl('div','meetingMeta');meta.append(meetingEl('strong','',`${p.name||roster.find(r=>r.number===p.number)?.name||`Player ${p.number}`}${p.number===number?' (you)':''}`),meetingEl('small','',selectedVote===p.id&&locked?'Your selection':`P${p.number} · Café crew`));
  card.append(avatar,meta,meetingEl('span','meetingChoice',selectedVote===p.id&&locked?'✓':'›'));card.onclick=()=>submitMeetingVote(p.id);grid.append(card);
  }
  panel.append(grid);
