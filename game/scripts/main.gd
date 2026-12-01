@@ -123,10 +123,7 @@ func _network_message(msg: Dictionary) -> void:
 		"input":
 			var id := str(msg.get("playerId", ""))
 			if characters.has(id):
-				var p = characters[id]
-				p.direction = Vector2(float(msg.get("x", 0.0)), float(msg.get("y", 0.0))).limit_length(1.0)
-				p.held_action = msg.get("action", false) == true
-				p.held_sabotage = msg.get("sabotage", false) == true
+				characters[id].apply_input(msg)
 
 ## Customers spawn wanting the generic "drink" (customer_manager.gd placeholder).
 ## Give each one a real menu item right away so its speech bubble never says "drink".
@@ -187,12 +184,15 @@ func _process(delta: float) -> void:
 			st.tick(delta)
 	for id in characters.keys():
 		var p = characters[id]
-		if p.held_action and not p.last_action and not order_manager.paused:
+		# take both presses every frame so none are saved for later
+		var action_pressed: bool = p.take_action_press()
+		var sabotage_pressed: bool = p.take_sabotage_press()
+		if order_manager.paused:
+			continue
+		if action_pressed:
 			_interact(p)
-		if p.held_sabotage and not p.last_sabotage and p.impostor and not order_manager.paused:
+		if sabotage_pressed and p.impostor:
 			_sabotage(str(id), p)
-		p.last_action = p.held_action
-		p.last_sabotage = p.held_sabotage
 	hud_label.text = "Drinks served: %d   |   Satisfaction: %d%%   |   Time: %ds   |   %s" % [order_manager.served, order_manager.satisfaction, maxi(0, ceili(order_manager.time_left)), event_message if event_timer > 0 else ""]
 	queue_redraw()
 

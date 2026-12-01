@@ -18,6 +18,24 @@ func configure(number: int, is_impostor: bool) -> void:
 	var palette := [Color("ffbd69"), Color("72d6ba"), Color("8eafff"), Color("ff8ab0")]
 	color = palette[clampi(number - 1, 0, 3)]
 
+# save latest input from player's phone
+func apply_input(msg: Dictionary) -> void:
+	direction = Vector2(float(msg.get("x", 0.0)), float(msg.get("y", 0.0))).limit_length(1.0)
+	held_action = msg.get("action", false) == true
+	held_sabotage = msg.get("sabotage", false) == true
+
+# true once for each new interact press
+func take_action_press() -> bool:
+	var pressed := held_action and not last_action
+	last_action = held_action
+	return pressed
+
+# true once for each new sabotage press
+func take_sabotage_press() -> bool:
+	var pressed := held_sabotage and not last_sabotage
+	last_sabotage = held_sabotage
+	return pressed
+
 func _ready() -> void:
 	var shape := CircleShape2D.new()
 	shape.radius = 19.0
