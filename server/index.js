@@ -119,6 +119,19 @@ function handle(ws,msg) {
       for(const p of room.players.values()) send(p.ws,payload);
       return;
     }
+    if(msg.type==='restart_game' && room.phase==='playing') {
+      // "Play Again" on the results screen: same players, new round. Roles are reassigned by the host.
+      const connected=[...room.players.values()].filter(p=>p.ws);
+      if(connected.length<2) return send(ws,{type:'error',message:'Need 2–4 connected players'});
+      for(const p of room.players.values()) p.role=null;
+      send(ws,{type:'game_started'}); roster(room); return;
+    }
+    if(msg.type==='end_round' && room.phase==='playing') {
+      // "Back to lobby": everyone returns to the ready screen; new players can join again.
+      room.phase='lobby';
+      for(const p of room.players.values()) { p.ready=false; p.role=null; }
+      roster(room); return;
+    }
     if(msg.type==='close_room') {
       // Host left the lobby on purpose: close now instead of holding the room for a reconnect.
       destroyRoom(room); ws.roomCode=null; ws.kind=null; return;

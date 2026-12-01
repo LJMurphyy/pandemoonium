@@ -3,6 +3,7 @@ extends Control
 ## The lobby screens (create room, roster, start) live in lobby.gd; this script runs the round.
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const LOBBY_SCRIPT = preload("res://scripts/lobby.gd")
+const VICTORY_SCRIPT = preload("res://scripts/victory.gd")
 const STARTS := [Vector2(330, 400), Vector2(410, 400), Vector2(490, 400), Vector2(570, 400)]
 const WORKSTATION_SCRIPT = preload("res://scripts/workstation.gd")
 const ItemScript = preload("res://scripts/item.gd")
@@ -30,6 +31,10 @@ const SABOTAGE_COOLDOWN := 18.0
 var sabotage_cooldown := 0.0
 var event_message := ""
 var event_timer := 0.0
+var victory: Control # victory.gd: results screen at the end of a shift
+var shift_number := 0
+var drinks_by_number: Dictionary = {} # player number -> drinks served this shift
+var sabotage_count := 0
 var customers: Node2D # customer_manager.gd (#27), created when the first round starts
 
 func _ready() -> void:
@@ -39,6 +44,11 @@ func _ready() -> void:
 	lobby = LOBBY_SCRIPT.new()
 	lobby.connect("create_requested", _reset_round)
 	add_child(lobby)
+	victory = VICTORY_SCRIPT.new()
+	victory.ui = lobby # shares the lobby's fonts and widget helpers
+	victory.connect("play_again", _play_again)
+	victory.connect("back_to_lobby", _back_to_lobby)
+	add_child(victory)
 	order_manager = ORDER_MANAGER_SCRIPT.new()
 	add_child(order_manager)
 	order_manager.shift_ended.connect(_shift_ended)
@@ -105,6 +115,8 @@ func _reset_round() -> void:
 	characters.clear()
 	role_map.clear()
 	phase = "lobby"
+	shift_number = 0
+	victory.visible = false
 	hud_label.text = ""
 	queue_redraw()
 
@@ -147,6 +159,10 @@ func _spawn_player(id: String, number: int) -> void:
 func _start_round() -> void:
 	phase = "playing"
 	sabotage_cooldown = 0.0
+	shift_number += 1
+	drinks_by_number.clear()
+	sabotage_count = 0
+	victory.visible = false
 	if customers == null:
 		customers = preload("res://scripts/customer_manager.gd").new()
 		world.add_child(customers)
@@ -220,6 +236,7 @@ func _interact(p) -> void:
 ## Called by the SERVE station when a player hands in a drink.
 func serve_drink(p, drink) -> void:
 	if order_manager.serve(drink.recipe):
+		drinks_by_number[p.player_number] = int(drinks_by_number.get(p.player_number, 0)) + 1
 		announce("P%d served a %s! Satisfaction up." % [p.player_number, drink.label])
 	else:
 		announce("P%d served a drink nobody ordered! Satisfaction down." % p.player_number)
@@ -233,6 +250,7 @@ func _sabotage(id: String, p) -> void:
 	if _nearest_station(p.position) == null:
 		return
 	sabotage_cooldown = SABOTAGE_COOLDOWN
+	sabotage_count += 1
 	order_manager.change_satisfaction(-20)
 	_send_cooldown(id)
 	announce("A station was sabotaged! Satisfaction -20.")
@@ -250,8 +268,25 @@ func _shift_ended(won: bool) -> void:
 	phase = "finished"
 	customers.stop_shift()
 	var ending := "BARISTAS WIN" if won else "IMPOSTOR WINS"
-	hud_label.text = "%s — %d drinks served. Restart Godot to create another room." % [ending, order_manager.served]
+	hud_label.text = ""
 	NetworkManager.send_message({"type":"game_event", "event":ending})
+	var players: Array = []
+	for p in characters.values():
+		players.append({"number": p.player_number, "impostor": p.impostor,
+			"stat": sabotage_count if p.impostor else int(drinks_by_number.get(p.player_number, 0))})
+	victory.show_result({"won": won, "shift": shift_number, "length": order_manager.shift_length,
+		"drinks": order_manager.served, "sabotages": sabotage_count, "players": players})
+
+## Results screen: same players, new round (the server replies game_started -> _start_round).
+func _play_again() -> void:
+	NetworkManager.send_message({"type":"restart_game"})
+
+## Results screen: everyone back to the ready screen in the same room.
+func _back_to_lobby() -> void:
+	NetworkManager.send_message({"type":"end_round"})
+	phase = "lobby"
+	victory.visible = false
+	lobby.return_to_room()
 
 func _draw() -> void:
 	var bg := Color("182c3b")
