@@ -20,10 +20,13 @@ func configure(number: int, is_impostor: bool) -> void:
 	color = palette[clampi(number - 1, 0, 3)]
 
 func _ready() -> void:
-	var shape := CircleShape2D.new()
-	shape.radius = 19.0
+	var shape := CapsuleShape2D.new()
+	shape.radius = 7.0
+	shape.height = 30.0
 	var collider := CollisionShape2D.new()
 	collider.shape = shape
+	collider.position = Vector2(0, -10)
+	collider.rotation = PI / 2.0
 	add_child(collider)
 	collision_layer = 1
 	collision_mask = 2
@@ -38,7 +41,7 @@ func _physics_process(_delta: float) -> void:
 	if direction.length_squared() > 0.02:
 		facing = direction.normalized()
 	move_and_slide()
-	position = position.clamp(Vector2(28, 225), Vector2(930, 635))
+	position = position.clamp(Vector2(28, 200), Vector2(932, 700))
 	queue_redraw()
 
 func _draw() -> void:
