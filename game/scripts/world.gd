@@ -36,6 +36,12 @@ const ISLAND_ROW := 4
 const ISLAND_COLS := 12
 const ISLAND_ROWS := 3
 
+## Cows are taller than one tile, so a cow's head reaches over whatever is behind it. These
+## extend the south edge of the shapes a cow walks up to from below, so it stops a little
+## farther back. 0 = exact tile edges. Try 8-24; Debug > Visible Collision Shapes shows the result.
+const HEAD_CLEARANCE := 16.0
+const HEAD_CLEARANCE_SHAPES := ["BackBarShape", "IslandShape", "CupsShape", "MilkShape", "SteamerShape"]
+
 ## Tile indices in the generated atlas (same order as TILE_COLORS).
 enum T { FLOOR_A, FLOOR_B, WALL, BAR, COUNTER, CUSTOMER_A, CUSTOMER_B }
 const TILE_COLORS: Array[Color] = [
@@ -59,7 +65,12 @@ const COUNTER_ART: Texture2D = preload("res://assets/sprites/tiles/counter_back_
 var test_player: CharacterBody2D = null
 
 func _ready() -> void:
+	# Draw by Y: a cow standing behind a tall station (the mixer art) is hidden by it, and a cow
+	# standing in front of one covers it. Stations and players are added by main.gd, and each
+	# is sorted by its own position (Node2D has no y_sort_origin, only tile maps do).
+	y_sort_enabled = true
 	_sync_island()
+	_add_head_clearance()
 	if use_tiles:
 		_build_tiles()
 	# Pressing F6 on World.tscn runs it alone: drop in a keyboard-controlled test player.
@@ -78,10 +89,19 @@ func _sync_island() -> void:
 	shape.size = r.size
 	body.shape = shape
 	body.position = r.get_center()
-	for node_name in ["Island", "IslandLabel"]:
-		var c := $Visuals.get_node(node_name) as Control
-		c.position = r.position
-		c.size = r.size
+	var island_box := $Visuals.get_node("Island") as Control
+	island_box.position = r.position
+	island_box.size = r.size
+
+func _add_head_clearance() -> void:
+	for shape_name in HEAD_CLEARANCE_SHAPES:
+		var node := $Walls.get_node_or_null(shape_name) as CollisionShape2D
+		if node == null or not (node.shape is RectangleShape2D):
+			continue
+		var grown := RectangleShape2D.new()
+		grown.size = (node.shape as RectangleShape2D).size + Vector2(0, HEAD_CLEARANCE)
+		node.shape = grown
+		node.position.y += HEAD_CLEARANCE / 2.0
 
 ## Spawn point for player 1-4.
 func get_spawn_position(player_number: int) -> Vector2:
@@ -174,14 +194,8 @@ func _build_tiles() -> void:
 	colors.texture_region_size = Vector2i(ART_TILE, ART_TILE)
 	for i in TILE_COLORS.size():
 		colors.create_tile(Vector2i(i, 0))
-	var floor_src := TileSetAtlasSource.new()
-	floor_src.texture = FLOOR_ART
-	floor_src.texture_region_size = Vector2i(ART_TILE, ART_TILE)
-	floor_src.create_tile(Vector2i.ZERO)
-	var counter_src := TileSetAtlasSource.new()
-	counter_src.texture = COUNTER_ART
-	counter_src.texture_region_size = Vector2i(ART_TILE, ART_TILE)
-	counter_src.create_tile(Vector2i.ZERO)
+	var floor_src := _art_source(FLOOR_ART)
+	var counter_src := _art_source(COUNTER_ART)
 	var tile_set := TileSet.new()
 	tile_set.tile_size = Vector2i(ART_TILE, ART_TILE)
 	tile_set.add_source(colors, 0)
@@ -214,6 +228,22 @@ func _build_tiles() -> void:
 	for child in $Visuals.get_children():
 		if child is ColorRect and child.name != "Background":
 			child.visible = false
+
+## One-tile atlas from a PNG. A square PNG of any size is scaled to ART_TILE, so a 48 px,
+## 96 px or 192 px tile all land exactly on the grid.
+func _art_source(tex: Texture2D) -> TileSetAtlasSource:
+	var src := TileSetAtlasSource.new()
+	src.texture = tex
+	# Only touch the pixels when the PNG is not already the right size (reading pixels back
+	# can fail on compressed textures in exported builds, so the normal 192 px case skips it).
+	if tex.get_width() != ART_TILE or tex.get_height() != ART_TILE:
+		var img: Image = tex.get_image()
+		if img != null:
+			img.resize(ART_TILE, ART_TILE, Image.INTERPOLATE_LANCZOS)
+			src.texture = ImageTexture.create_from_image(img)
+	src.texture_region_size = Vector2i(ART_TILE, ART_TILE)
+	src.create_tile(Vector2i.ZERO)
+	return src
 
 func _tile_for(c: int, r: int) -> int:
 	var checker := posmod(c + r, 2)
