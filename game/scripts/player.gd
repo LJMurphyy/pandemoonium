@@ -72,17 +72,7 @@ func _physics_process(_delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	# Simple animated character with eyes, feet and carried item. Replace with sprites later.
-	var bob := sin(Time.get_ticks_msec() / 110.0) * 2.5 if velocity.length() > 3.0 else 0.0
-	'''
-	draw_circle(Vector2(-9, 17), 7, Color("253343"))
-	draw_circle(Vector2(9, 17), 7, Color("253343"))
-	draw_circle(Vector2(0, bob), 20, color)
-	draw_circle(Vector2(-7, bob - 4), 4, Color.WHITE)
-	draw_circle(Vector2(7, bob - 4), 4, Color.WHITE)
-	draw_circle(Vector2(-7, bob - 3) + facing * 1.5, 1.7, Color("182c3b"))
-	draw_circle(Vector2(7, bob - 3) + facing * 1.5, 1.7, Color("182c3b"))
-	'''
+	# The cow sprite is PlayerVisual, this only draws the label and the carried item
 	draw_string(ThemeDB.fallback_font, Vector2(-12, -27), "P%d" % player_number, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 	if carried != null:
 		draw_circle(Vector2(20, -20), 9, carried.color)
