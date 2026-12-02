@@ -268,6 +268,11 @@ func _start_round() -> void:
 		p.impostor = is_impostor
 		p.carried = null
 		p.clear_presses() # old presses don't go off when round starts
+		p.direction = Vector2.ZERO
+		p.velocity = Vector2.ZERO
+		p.held_action = false
+		p.held_sabotage = false
+		p.set_physics_process(true) # _shift_ended turned it off
 		p.position = world.get_spawn_position(p.player_number)
 	NetworkManager.send_message({"type":"assign_roles", "roles":role_map})
 	announce("Round started! Make drinks. One player is the impostor.")
