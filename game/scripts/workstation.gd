@@ -32,7 +32,7 @@ func tick(delta: float) -> void:
 		if work_left <= 0.0:
 			state = State.DONE
 			if kind == Kind.STEAM:
-				held = ItemScript.ingredient("steamed_milk", "Steamed Milk", Color("fff1d6"))
+				held = ItemScript.from_id("steamed_milk")
 			else:
 				held = ItemScript.drink(recipe)
 	queue_redraw()
@@ -42,7 +42,7 @@ func interact(player, game) -> void:
 	match kind:
 		Kind.SUPPLY:
 			if player.carried == null:
-				player.carried = ItemScript.ingredient(supply_id, station_name.capitalize(), tint)
+				player.carried = ItemScript.from_id(supply_id)
 				game.announce("P%d grabbed %s." % [player.player_number, station_name.to_lower()])
 			else:
 				game.announce("P%d: hands full." % player.player_number)
@@ -109,6 +109,10 @@ func _interact_mix(player, game) -> void:
 			if c == null:
 				if contents.is_empty():
 					game.announce("P%d: the mixer is empty. Add an ingredient." % player.player_number)
+				else:
+					# Take the last ingredient back out, so a wrong one can't block the mixer.
+					player.carried = ItemScript.from_id(contents.pop_back())
+					game.announce("P%d took the %s back out." % [player.player_number, player.carried.label.to_lower()])
 				return
 			if c.kind != ItemScript.Kind.INGREDIENT:
 				game.announce("P%d: drinks can't go in the mixer." % player.player_number)

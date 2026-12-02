@@ -78,17 +78,21 @@ func _add_station(kind: int, label: String, pos: Vector2, size: Vector2, tint: C
 	world.add_child(st)
 	stations.append(st)
 
+# an ingredient pot, its name and colour come from the table in item.gd
+func _add_supply(id: String, pos: Vector2) -> void:
+	var info: Dictionary = ItemScript.INGREDIENTS[id]
+	_add_station(WORKSTATION_SCRIPT.Kind.SUPPLY, str(info["label"]).to_upper(), pos, Vector2(56, 56), info["color"], id)
+
 ## Layout placeholder; move to Grace's World.tscn spots (#23) when ready.
 func _build_stations() -> void:
 	var K = WORKSTATION_SCRIPT.Kind
-	var dot := Vector2(56, 56)
 	# Ingredients table (see TABLES): coffee, matcha, milk
-	_add_station(K.SUPPLY, "COFFEE", Vector2(85, 305), dot, Color("a9744f"), "coffee")
-	_add_station(K.SUPPLY, "MATCHA", Vector2(165, 305), dot, Color("8fbf6a"), "matcha")
-	_add_station(K.SUPPLY, "MILK", Vector2(245, 305), dot, Color("e8eef2"), "milk")
+	_add_supply("coffee", Vector2(85, 305))
+	_add_supply("matcha", Vector2(165, 305))
+	_add_supply("milk", Vector2(245, 305))
 	# Syrups table: chai, vanilla
-	_add_station(K.SUPPLY, "CHAI", Vector2(90, 470), dot, Color("c98a4b"), "chai")
-	_add_station(K.SUPPLY, "VANILLA", Vector2(170, 470), dot, Color("f3e5ab"), "vanilla")
+	_add_supply("chai", Vector2(90, 470))
+	_add_supply("vanilla", Vector2(170, 470))
 	# The two mixers sit side by side
 	_add_station(K.MIX, "MIX DRINK", Vector2(400, 305), Vector2(130, 80), Color("81d1da"))
 	_add_station(K.MIX, "MIX DRINK", Vector2(535, 305), Vector2(130, 80), Color("81d1da"))
