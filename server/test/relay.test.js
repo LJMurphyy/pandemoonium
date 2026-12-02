@@ -58,6 +58,30 @@ test('room, ready checks, secret role, input validation, and reconnect', async (
     for(const room of relay.rooms.values()) for(const player of room.players.values()) clearTimeout(player.timer);
   }
 });
+test('results screen: end_round returns everyone to the lobby, un-readied, without roles', () => {
+  const host = instance.connect();
+  host.emitMessage({type:'create_room'});
+  const code = host.last('room_created').code;
+  const p1 = instance.connect(), p2 = instance.connect();
+  p1.emitMessage({type:'join_room',code}); p2.emitMessage({type:'join_room',code});
+  p1.emitMessage({type:'ready',ready:true}); p2.emitMessage({type:'ready',ready:true});
+  host.emitMessage({type:'start_game'});
+  const id1 = p1.last('joined').playerId;
+  host.emitMessage({type:'assign_roles',roles:{[id1]:'impostor'}});
+  host.emitMessage({type:'end_round'});
+  const roster = host.last('players');
+  assert.equal(roster.phase,'lobby');
+  assert.ok(roster.players.every(p=>p.ready===false));
+  const late = instance.connect();
+  late.emitMessage({type:'join_room',code});
+  assert.equal(late.last('joined').number,3); // lobby again, so new players can join
+  p1.emitMessage({type:'ready',ready:true}); p2.emitMessage({type:'ready',ready:true}); late.emitMessage({type:'ready',ready:true});
+  host.emitMessage({type:'start_game'});
+  assert.equal(host.last('game_started').type,'game_started'); // next round starts like the first
+  p1.emitMessage({type:'input',x:0,y:0,action:false,sabotage:true});
+  assert.equal(host.last('input').sabotage,false); // old role was cleared
+  host.emitMessage({type:'close_room'});
+});
 test('host close_room closes the room for everyone right away', () => {
   const host = instance.connect();
   host.emitMessage({type:'create_room'});

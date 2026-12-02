@@ -246,6 +246,15 @@ func _close_room() -> void:
 	_show("title")
 
 
+## Back from the results screen to this room's ready screen.
+func return_to_room() -> void:
+	visible = true
+	start_sent = false
+	_fade_music(true)
+	_show("room")
+	_refresh_room()
+
+
 func _start_game() -> void:
 	start_sent = true
 	NetworkManager.send_message({"type": "start_game"})
@@ -354,6 +363,8 @@ func _refresh_room() -> void:
 		elif state != "empty":
 			everyone_ready = false
 		_apply_slot(i, state)
+		var entry: Dictionary = by_number.get(n, {})
+		(slots[i]["name_label"] as Label).text = str(entry.get("name", "Player %d" % n))
 	var can_start := roster.size() >= 2 and everyone_ready and not start_sent
 	start_locked.visible = not can_start
 	start_halo.visible = can_start

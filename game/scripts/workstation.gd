@@ -18,6 +18,7 @@ var held = null                  # MIX/STEAM: the finished output waiting to be 
 var items: Array = []            # COUNTER: everything set down here
 var capacity := 3                # COUNTER: how many items fit
 var work_left := 0.0
+var art: Texture2D = null        # optional sprite (192x288, see docs/STYLE_GUIDE.md); replaces the tinted box
 
 func setup(p_kind: int, p_name: String, pos: Vector2, p_size: Vector2, p_tint: Color) -> void:
 	kind = p_kind
@@ -25,6 +26,13 @@ func setup(p_kind: int, p_name: String, pos: Vector2, p_size: Vector2, p_tint: C
 	position = pos
 	size = p_size
 	tint = p_tint
+
+## Draw this sprite instead of the tinted box. Art is drawn at 4x and shown at 0.25 scale,
+## with the counter tile it sits on centered on the station.
+func set_art(texture: Texture2D) -> void:
+	art = texture
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	queue_redraw()
 
 func tick(delta: float) -> void:
 	if state == State.WORKING:
@@ -168,11 +176,19 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, size.x / 2.0 - 4, 0, TAU, 24, Color("203144"), 2.0)
 		draw_string(ThemeDB.fallback_font, Vector2(-size.x / 2.0, 4), station_name, HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, Color("1c2636"))
 		return
+	var has_art := art != null
 	var rect := Rect2(-size / 2.0, size)
-	draw_rect(rect, tint)
-	draw_rect(rect, Color("203144"), false, 3.0)
+	if has_art:
+		draw_texture_rect(art, Rect2(-24, -48, 48, 72), false)
+	else:
+		draw_rect(rect, tint)
+		draw_rect(rect, Color("203144"), false, 3.0)
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(-size.x / 2.0 + 6, -size.y / 2.0 - 6), station_name, HORIZONTAL_ALIGNMENT_LEFT, size.x, 14, Color.WHITE)
+	var label_y := -54.0 if has_art else -size.y / 2.0 - 6.0
+	var status_y := 38.0 if has_art else 5.0
+	var bar_y := 42.0 if has_art else size.y / 2.0 - 16.0
+	var status_px := 16 if size.x >= 90.0 else 10 # narrow stations (the steamer) get smaller text
+	draw_string(font, Vector2(-size.x / 2.0 + 6, label_y), station_name, HORIZONTAL_ALIGNMENT_LEFT, size.x, 14, Color.WHITE)
 	var status := ""
 	match kind:
 		Kind.MIX:
@@ -181,16 +197,16 @@ func _draw() -> void:
 				status = "+".join(contents) if not contents.is_empty() else "EMPTY"
 			if state == State.WORKING and recipe:
 				var frac := float(1.0 - work_left / recipe.work_seconds)
-				draw_rect(Rect2(-size.x / 2.0 + 8, size.y / 2.0 - 16, (size.x - 16) * frac, 8), Color("203144"))
+				draw_rect(Rect2(-size.x / 2.0 + 8, bar_y, (size.x - 16) * frac, 8), Color("203144"))
 		Kind.STEAM:
 			status = ["READY", "STEAMING", "DONE!", "BROKEN"][state]
 			if state == State.WORKING:
-				draw_rect(Rect2(-size.x / 2.0 + 8, size.y / 2.0 - 16, (size.x - 16) * (1.0 - work_left / 3.0), 8), Color("203144"))
+				draw_rect(Rect2(-size.x / 2.0 + 8, bar_y, (size.x - 16) * (1.0 - work_left / 3.0), 8), Color("203144"))
 		Kind.COUNTER:
 			for i in range(items.size()):
 				draw_circle(Vector2(-size.x / 2.0 + 18 + i * 26, 0), 10, items[i].color)
 				draw_string(font, Vector2(-size.x / 2.0 + 10 + i * 26, 4), items[i].label.left(2), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.BLACK)
 	if not status.is_empty():
-		draw_string(font, Vector2(-size.x / 2.0 + 8, 5), status, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12, 16, Color("1c2636"))
+		draw_string(font, Vector2(-size.x / 2.0 + 8, status_y), status, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12, status_px, Color("1c2636") if not has_art else Color.WHITE)
 	if held != null:
 		draw_circle(Vector2(size.x / 2.0 - 16, 0), 10, held.color)

@@ -2,6 +2,7 @@ extends CharacterBody2D
 ## Host-authoritative physics player. Network sends normalized direction only.
 const WALK_SPEED := 210.0
 var player_number := 1
+var display_name := ""
 var color := Color.WHITE
 var direction := Vector2.ZERO
 var held_action := false
@@ -50,10 +51,13 @@ func clear_presses() -> void:
 	sabotage_pressed = false
 
 func _ready() -> void:
-	var shape := CircleShape2D.new()
-	shape.radius = 19.0
+	var shape := CapsuleShape2D.new()
+	shape.radius = 7.0
+	shape.height = 30.0
 	var collider := CollisionShape2D.new()
 	collider.shape = shape
+	collider.position = Vector2(0, -10)
+	collider.rotation = PI / 2.0
 	add_child(collider)
 	collision_layer = 1
 	collision_mask = 2
@@ -68,12 +72,16 @@ func _physics_process(_delta: float) -> void:
 	if direction.length_squared() > 0.02:
 		facing = direction.normalized()
 	move_and_slide()
-	position = position.clamp(Vector2(28, 225), Vector2(930, 635))
+	position = position.clamp(Vector2(28, 200), Vector2(932, 700))
 	queue_redraw()
 
 func _draw() -> void:
 	# The cow sprite is PlayerVisual, this only draws the label and the carried item
-	draw_string(ThemeDB.fallback_font, Vector2(-12, -27), "P%d" % player_number, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+	var tag := display_name if not display_name.is_empty() else "P%d" % player_number
+	var font := ThemeDB.fallback_font
+	var width := minf(160.0, font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
+	draw_rect(Rect2(-width / 2.0 - 4.0, -44, width + 8.0, 21), Color(0.1, 0.06, 0.04, 0.85))
+	draw_string(font, Vector2(-width / 2.0, -28), tag, HORIZONTAL_ALIGNMENT_LEFT, width, 16, Color.WHITE)
 	if carried != null:
 		draw_circle(Vector2(20, -20), 9, carried.color)
 		draw_string(ThemeDB.fallback_font, Vector2(15, -16), carried.label.left(2), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.BLACK)
