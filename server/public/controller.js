@@ -73,7 +73,7 @@ function renderMeeting(){
 
 // Haptics. In the iOS app (ios/PandeMOOnium) the page talks to native haptics through
 // window.webkit.messageHandlers.haptic; kinds: light, medium, heavy, select, success, warning, error,
-// click (a crisp tap: pickups etc.), rumble (soft ticks for `seconds` while the mixer runs),
+// click (a firm tap: pickups, put-downs), rumble (mixer running, for `seconds`), rumble_soft (steamer),
 // rumble_stop and done (stop + success).
 // Android browsers fall back to vibrate; iPhone Safari has nothing.
 const nativeHaptic=window.webkit?.messageHandlers?.haptic;
@@ -83,8 +83,9 @@ function buzz(kind,seconds=0){
   if(nativeHaptic){try{nativeHaptic.postMessage({kind,seconds});}catch{}return;}
   if(typeof navigator.vibrate!=='function')return;
   try{
-    if(kind==='rumble'){const p=[];for(let t=0;t<seconds*1000;t+=250)p.push(8,242);navigator.vibrate(p);}
-    else if(kind==='click')navigator.vibrate(8);
+    if(kind==='rumble')navigator.vibrate(Math.round(seconds*1000));
+    else if(kind==='rumble_soft'){const p=[];for(let t=0;t<seconds*1000;t+=120)p.push(40,80);navigator.vibrate(p);}
+    else if(kind==='click')navigator.vibrate(20);
     else if(kind==='rumble_stop')navigator.vibrate(0);
     else if(kind==='done')navigator.vibrate([0,40,60,40]);
     else navigator.vibrate(kind==='heavy'||kind==='warning'?30:12);
@@ -92,8 +93,8 @@ function buzz(kind,seconds=0){
 }
 let lastPhase='lobby';
 // "Try the controls": the in-round controller with no room, server or game. Presses fake the
-// game's replies so the look and haptics can be checked: tap Interact = pickup click,
-// hold Interact = mixer ticking then done, Sabotage = its cooldown.
+// game's replies so the look and haptics can be checked: tap Interact = pickup tap,
+// hold Interact = mixer rumble, hold Sabotage = steamer rumble.
 let sandbox=false,sandboxHold=null;
 function startSandbox(){
   sandbox=true;code='TEST';number=1;role='impostor';phase='playing';ready=true;hostAway=false;joinError=null;
@@ -106,9 +107,10 @@ const sandboxDown={};
 function sandboxPress(kind,down){
   if(!sandbox||sandboxDown[kind]===down)return; // pointerup and lostpointercapture both fire: act once
   sandboxDown[kind]=down;
-  if(kind==='action'&&down){clearTimeout(sandboxHold);sandboxHold=setTimeout(()=>{sandboxHold='mixing';buzz('rumble',3);setTimeout(()=>buzz('done'),3000);},450);}
-  if(kind==='action'&&!down){if(sandboxHold!=='mixing'){clearTimeout(sandboxHold);setTimeout(()=>buzz('click'),90);}sandboxHold=null;}
-  if(kind==='sabotage'&&down&&Date.now()>=cooldownEnd){cooldownTotal=18;cooldownEnd=Date.now()+18000;setTimeout(()=>{sabotage=false;$('sabotageBtn').classList.remove('pressed');},150);}
+  // Hold (0.45 s) = start a machine: Interact = mixer, Sabotage = steamer. Tap Interact = pickup.
+  if(down){clearTimeout(sandboxHold);sandboxHold=setTimeout(()=>{sandboxHold='machine';buzz(kind==='action'?'rumble':'rumble_soft',3);setTimeout(()=>buzz('done'),3000);},450);return;}
+  if(sandboxHold!=='machine'){clearTimeout(sandboxHold);if(kind==='action')buzz('click');}
+  sandboxHold=null;
 }
 let cooldownEnd=0,cooldownTotal=18; // sabotage cooldown, sent privately by the game
 let uprightOk=false; // player chose to keep the phone upright for this round
@@ -156,7 +158,7 @@ function ui(){
   $('readyBtn').setAttribute('aria-pressed',String(ready));
   $('readyTitle').textContent=ready?'Ready!':"I'm Ready";
   $('readySub').textContent=ready?'Tap to undo':"Tap when you're set";
-  $('roleLabel').textContent=sandbox?'TEST · tap or hold Interact':role==='impostor'?'IMPOSTOR · Sabotage secretly':role==='barista'?'BARISTA · Make drinks':'ROUND STARTING';
+  $('roleLabel').textContent=sandbox?'TEST · Hold to run a machine':role==='impostor'?'IMPOSTOR · Sabotage secretly':role==='barista'?'BARISTA · Make drinks':'ROUND STARTING';
   $('roleLabel').classList.toggle('impostor',role==='impostor');
   renderRoster();
   tickHost();
@@ -294,7 +296,7 @@ zone.onpointerdown=e=>{
 zone.onpointermove=e=>{if(e.pointerId===activePointer)movePointer(e);};
 function stopPad(e){if(e.pointerId!==activePointer)return;activePointer=null;resetBase();axes={x:0,y:0};stick.style.transform='translate(-50%,-50%)';input();}
 zone.onpointerup=stopPad;zone.onpointercancel=stopPad;zone.onlostpointercapture=stopPad;
-function bindPress(id,set){const b=$(id);b.onpointerdown=e=>{if(meeting.state!=='idle'||meeting.eliminated||meeting.finished)return;e.preventDefault();b.setPointerCapture(e.pointerId);set(true);b.classList.add('pressed');buzz(b.dataset.haptic||'medium');input();};const up=()=>{set(false);b.classList.remove('pressed');input();};b.onpointerup=up;b.onpointercancel=up;b.onlostpointercapture=up;}
+function bindPress(id,set){const b=$(id);b.onpointerdown=e=>{if(meeting.state!=='idle'||meeting.eliminated||meeting.finished)return;e.preventDefault();b.setPointerCapture(e.pointerId);set(true);b.classList.add('pressed');if(b.dataset.haptic!=='none')buzz(b.dataset.haptic||'medium');input();};const up=()=>{set(false);b.classList.remove('pressed');input();};b.onpointerup=up;b.onpointercancel=up;b.onlostpointercapture=up;}
 bindPress('actionBtn',v=>{action=v;sandboxPress('action',v);});bindPress('sabotageBtn',v=>{sabotage=v;sandboxPress('sabotage',v);});
 $('tryBtn').onclick=startSandbox;
 window.addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{if(document.hidden)release();});document.addEventListener('contextmenu',e=>e.preventDefault());

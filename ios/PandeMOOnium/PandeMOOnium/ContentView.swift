@@ -182,27 +182,50 @@ final class Haptics {
         engine?.resetHandler = { [weak self] in try? self?.engine?.start() }
     }
 
-    /// While the mixer or steamer runs: a small, crisp tick every 0.25 s for `seconds`
-    /// (like a dial clicking), instead of a buzz. Replaces any ticking already playing.
-    private func rumble(_ seconds: Double) {
+    /// A machine running, for `seconds`: one continuous rumble with a slight wobble (like a motor).
+    /// The mixer uses the full strength, the steamer a softer, duller one. Replaces any rumble playing.
+    private func rumble(_ seconds: Double, strength: Float) {
         stopRumble()
         guard let engine, seconds > 0 else { return }
-        var events: [CHHapticEvent] = []
+        let duration = min(seconds, 30)
+        let event = CHHapticEvent(eventType: .hapticContinuous, parameters: [
+            CHHapticEventParameter(parameterID: .hapticIntensity, value: strength),
+            CHHapticEventParameter(parameterID: .hapticSharpness, value: strength * 0.4),
+        ], relativeTime: 0, duration: duration)
+        var points: [CHHapticParameterCurve.ControlPoint] = []
         var t = 0.0
-        while t < min(seconds, 30) {
-            events.append(CHHapticEvent(eventType: .hapticTransient, parameters: [
-                CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.5),
-                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.9),
-            ], relativeTime: t))
-            t += 0.25
+        while t <= duration && points.count < 16 { // a curve holds at most 16 points; repeat curves past that
+            points.append(.init(relativeTime: t, value: points.count % 2 == 0 ? 1.0 : 0.75))
+            t += 0.12
+        }
+        var curves: [CHHapticParameterCurve] = []
+        var start = 0.0
+        while start < duration {
+            curves.append(CHHapticParameterCurve(parameterID: .hapticIntensityControl, controlPoints: points, relativeTime: start))
+            start += 0.12 * Double(points.count)
         }
         do {
             try engine.start()
-            let player = try engine.makePlayer(with: CHHapticPattern(events: events, parameters: []))
+            let player = try engine.makePlayer(with: CHHapticPattern(events: [event], parameterCurves: curves))
             try player.start(atTime: CHHapticTimeImmediate)
             rumblePlayer = player
         } catch {
-            rigid.impactOccurred(intensity: 0.6)
+            heavy.impactOccurred()
+        }
+    }
+
+    /// A firm single tap (pickups, put-downs). Core Haptics at full intensity, so it isn't lost.
+    private func tap() {
+        guard let engine else { heavy.impactOccurred(); heavy.prepare(); return }
+        let event = CHHapticEvent(eventType: .hapticTransient, parameters: [
+            CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
+            CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.55),
+        ], relativeTime: 0)
+        do {
+            try engine.start()
+            try engine.makePlayer(with: CHHapticPattern(events: [event], parameters: [])).start(atTime: CHHapticTimeImmediate)
+        } catch {
+            heavy.impactOccurred(); heavy.prepare()
         }
     }
 
@@ -213,8 +236,9 @@ final class Haptics {
 
     func play(_ kind: String, seconds: Double) {
         switch kind {
-        case "click": rigid.impactOccurred(intensity: 0.7); rigid.prepare() // a crisp little dot
-        case "rumble": rumble(seconds)
+        case "click": tap()
+        case "rumble": rumble(seconds, strength: 0.85)       // mixer
+        case "rumble_soft": rumble(seconds, strength: 0.4)   // steamer
         case "rumble_stop": stopRumble()
         case "done": stopRumble(); notify.notificationOccurred(.success)
         case "light": light.impactOccurred(); light.prepare()
