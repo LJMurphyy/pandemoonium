@@ -37,6 +37,9 @@ var meeting_caller := ""
 var meeting_won := false
 var meeting_overlay: Label
 var meeting_sync := 0.0
+## Solo test mode (debug builds only): see _input(). TEMPORARY dev tool, remove before release.
+const SOLO_ID := "solo"
+var solo := false
 var hud_label: Label
 var hud: Control # order tickets + satisfaction bar (hud.gd), drawn above the world
 var world: Node2D # the World.tscn scene: map, collision, spawns, markers
@@ -159,6 +162,7 @@ func _reset_round() -> void:
 	meeting_used.clear()
 	eliminated.clear()
 	connected_players.clear()
+	solo = false
 	_clear_targets()
 	meeting_votes.clear()
 	meeting_voters.clear()
@@ -289,6 +293,8 @@ func _process(delta: float) -> void:
 		return
 	if phase != "playing":
 		return
+	if solo:
+		_read_solo_keys()
 	event_timer = maxf(0.0, event_timer - delta)
 	if not order_manager.paused:
 		sabotage_cooldown = maxf(0.0, sabotage_cooldown - delta)
@@ -438,6 +444,61 @@ func _clear_targets() -> void:
 	for p in characters.values():
 		p.target = null
 
+## Solo test mode: a TEMPORARY dev tool so one person can test without phones, the server or a
+## second player. Remove it before the release build.
+## Only works in debug builds (running from the Godot editor); release exports ignore F9.
+## Press F9 in the lobby to start a round with one keyboard player:
+## arrows/WASD move, Space = INTERACT, Q = sabotage (the only player is always the impostor).
+## Press F9 again to stop and go back to the lobby.
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F9):
+		return
+	if not OS.is_debug_build():
+		return
+	if solo:
+		_end_solo()
+	elif phase == "lobby":
+		_start_solo()
+
+func _start_solo() -> void:
+	solo = true
+	lobby.visible = false
+	lobby._fade_music(false)
+	_spawn_player(SOLO_ID, 1)
+	_start_round()
+	announce("Solo test: arrows/WASD move, Space = interact, Q = sabotage, F9 = quit.")
+
+func _end_solo() -> void:
+	solo = false
+	order_manager.running = false
+	order_manager.orders.clear()
+	if is_instance_valid(customers):
+		customers.clear()
+	_reset_stations()
+	_clear_targets()
+	if characters.has(SOLO_ID):
+		characters[SOLO_ID].queue_free()
+		characters.erase(SOLO_ID)
+	phase = "lobby"
+	victory.visible = false
+	hud_label.text = ""
+	lobby.visible = true
+	lobby._fade_music(true)
+
+## Keyboard -> the same input a phone sends, so presses go through apply_input()
+## (quick taps, the input buffer and targeting all behave exactly like on a phone).
+func _read_solo_keys() -> void:
+	var p = characters.get(SOLO_ID)
+	if p == null:
+		return
+	var right := float(Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D))
+	var left := float(Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A))
+	var down := float(Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S))
+	var up := float(Input.is_physical_key_pressed(KEY_UP) or Input.is_physical_key_pressed(KEY_W))
+	p.apply_input({"x": right - left, "y": down - up,
+		"action": Input.is_physical_key_pressed(KEY_SPACE),
+		"sabotage": Input.is_physical_key_pressed(KEY_Q)})
+
 func _interact(p) -> void:
 	var station = p.target
 	if station == null:
@@ -497,6 +558,9 @@ func _shift_ended(won: bool) -> void:
 ## Results screen (Play Again): everyone back to the ready-up screen
 ## in the same room; the next round starts from there like the first one.
 func _back_to_lobby() -> void:
+	if solo:
+		_end_solo()
+		return
 	NetworkManager.send_message({"type":"end_round"})
 	phase = "lobby"
 	victory.visible = false
