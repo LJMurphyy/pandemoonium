@@ -10,6 +10,7 @@ const VICTORY_SCRIPT = preload("res://scripts/victory.gd")
 const WORKSTATION_SCRIPT = preload("res://scripts/workstation.gd")
 const ItemScript = preload("res://scripts/item.gd")
 const ORDER_MANAGER_SCRIPT = preload("res://scripts/order_manager.gd")
+const TARGETING = preload("res://scripts/targeting.gd")
 const RECIPES: Array = [
 	preload("res://resources/recipes/latte.tres"),
 	preload("res://resources/recipes/chai_latte.tres"),
@@ -33,7 +34,6 @@ var meeting_caller := ""
 var meeting_won := false
 var meeting_overlay: Label
 var meeting_sync := 0.0
-const REACH := 100.0
 var hud_label: Label
 var hud: Control # order tickets + satisfaction bar (hud.gd), drawn above the world
 var world: Node2D # the World.tscn scene: map, collision, spawns, markers
@@ -157,6 +157,7 @@ func _reset_round() -> void:
 	meeting_used.clear()
 	eliminated.clear()
 	connected_players.clear()
+	_clear_targets()
 	meeting_votes.clear()
 	meeting_voters.clear()
 	if is_instance_valid(meeting_overlay):
@@ -284,6 +285,7 @@ func _process(delta: float) -> void:
 			if was == WORKSTATION_SCRIPT.State.WORKING and st.state != was:
 				_haptic(station_users.get(st, ""), "done") # stop the rumble, little success tap
 				station_users.erase(st)
+	_update_targets()
 	for id in characters.keys():
 		var p = characters[id]
 		if p.held_action and not p.last_action and not order_manager.paused:
@@ -402,22 +404,22 @@ func _sync_meeting() -> void:
 	for id in connected_players:
 		_send_meeting(str(id))
 
-func _nearest_station(at: Vector2, carried = null):
-	var best = null
-	var distance := REACH
-	for st in stations:
-		var d: float = at.distance_to(st.position)
-		# Holding a drink next to SERVE: serving beats a closer TRASH.
-		if carried != null and carried.kind == ItemScript.Kind.DRINK \
-				and st.kind == WORKSTATION_SCRIPT.Kind.SERVE and d < REACH:
-			return st
-		if d < distance:
-			best = st
-			distance = d
-	return best
+## Pick each player's target station (targeting.gd).
+## Runs before presses are handled, so a press always goes to the current target.
+func _update_targets() -> void:
+	for p in characters.values():
+		# Holding a drink: SERVE wins whenever it's in range (so you never trash a finished drink).
+		var preferred: Array = []
+		if p.carried != null and p.carried.kind == ItemScript.Kind.DRINK:
+			preferred = stations.filter(func(st): return st.kind == WORKSTATION_SCRIPT.Kind.SERVE)
+		p.target = TARGETING.pick_target(p.position, p.facing, stations, p.target, preferred)
+
+func _clear_targets() -> void:
+	for p in characters.values():
+		p.target = null
 
 func _interact(id: String, p) -> void:
-	var station = _nearest_station(p.position, p.carried)
+	var station = p.target
 	if station == null:
 		announce("P%d: Move closer to a station." % p.player_number)
 		return
@@ -463,7 +465,7 @@ func _sabotage(id: String, p) -> void:
 	if sabotage_cooldown > 0.0:
 		_send_cooldown(id)
 		return
-	if _nearest_station(p.position) == null:
+	if p.target == null:
 		return
 	sabotage_cooldown = SABOTAGE_COOLDOWN
 	sabotage_count += 1
@@ -484,6 +486,7 @@ func _shift_ended(won: bool) -> void:
 	phase = "finished"
 	_pause_rumbles(true)
 	station_users.clear()
+	_clear_targets()
 	for p in characters.values():
 		p.direction = Vector2.ZERO
 		p.set_physics_process(false)
