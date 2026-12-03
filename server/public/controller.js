@@ -299,7 +299,7 @@ function stopPad(e){if(e.pointerId!==activePointer)return;activePointer=null;res
 zone.onpointerup=stopPad;zone.onpointercancel=stopPad;zone.onlostpointercapture=stopPad;
 function bindPress(id,set){const b=$(id);b.onpointerdown=e=>{if(meeting.state!=='idle'||meeting.eliminated||meeting.finished)return;e.preventDefault();b.setPointerCapture(e.pointerId);set(true);b.classList.add('pressed');if(b.dataset.haptic!=='none')buzz(b.dataset.haptic||'medium');input();};const up=()=>{set(false);b.classList.remove('pressed');input();};b.onpointerup=up;b.onpointercancel=up;b.onlostpointercapture=up;}
 bindPress('actionBtn',v=>{action=v;sandboxPress('action',v);});bindPress('sabotageBtn',v=>{sabotage=v;sandboxPress('sabotage',v);});
-$('tryBtn').onclick=startSandbox;
+if(location.hash==='#try')startSandbox(); // open /#try to test the controls without a room
 window.addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{if(document.hidden)release();});document.addEventListener('contextmenu',e=>e.preventDefault());
 // Sabotage button: faded with a shrinking clock sweep until it is available again.
 function tickCooldown(){const left=Math.max(0,cooldownEnd-Date.now());const b=$('sabotageBtn');b.classList.toggle('cooling',left>0);b.style.setProperty('--cool',(left/(cooldownTotal*1000)).toFixed(3));}

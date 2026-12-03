@@ -125,7 +125,7 @@ struct ControllerWebView: UIViewRepresentable {
             // `-tryControls YES`: open the controller test mode straight away.
             if UserDefaults.standard.bool(forKey: "tryControls"), !autoJoined {
                 autoJoined = true
-                webView.evaluateJavaScript("tryBtn.click()")
+                webView.evaluateJavaScript("startSandbox()")
             }
             #endif
         }
