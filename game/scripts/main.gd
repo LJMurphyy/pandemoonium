@@ -11,6 +11,9 @@ const WORKSTATION_SCRIPT = preload("res://scripts/workstation.gd")
 const ItemScript = preload("res://scripts/item.gd")
 const ORDER_MANAGER_SCRIPT = preload("res://scripts/order_manager.gd")
 const TARGETING = preload("res://scripts/targeting.gd")
+## How long a press with no station in range is remembered. Keep it short (under ~0.25 s),
+## or presses go off after the player has changed their mind.
+const BUFFER_SECONDS := 0.15
 const RECIPES: Array = [
 	preload("res://resources/recipes/latte.tres"),
 	preload("res://resources/recipes/chai_latte.tres"),
@@ -34,6 +37,9 @@ var meeting_caller := ""
 var meeting_won := false
 var meeting_overlay: Label
 var meeting_sync := 0.0
+## Solo test mode (debug builds only): see _input(). TEMPORARY dev tool, remove before release.
+const SOLO_ID := "solo"
+var solo := false
 var hud_label: Label
 var hud: Control # order tickets + satisfaction bar (hud.gd), drawn above the world
 var world: Node2D # the World.tscn scene: map, collision, spawns, markers
@@ -157,6 +163,7 @@ func _reset_round() -> void:
 	meeting_used.clear()
 	eliminated.clear()
 	connected_players.clear()
+	solo = false
 	_clear_targets()
 	meeting_votes.clear()
 	meeting_voters.clear()
@@ -168,9 +175,23 @@ func _reset_round() -> void:
 	if is_instance_valid(customers):
 		customers.clear()
 	phase = "lobby"
+	if is_instance_valid(order_manager):
+		order_manager.orders.clear()
+	_reset_stations()
+	sabotage_cooldown = 0.0
 	shift_number = 0
 	victory.visible = false
 	hud_label.text = ""
+
+# every station back to empty and ready.
+func _reset_stations() -> void:
+	for st in stations:
+		st.state = WORKSTATION_SCRIPT.State.IDLE
+		st.contents.clear()
+		st.recipe = null
+		st.held = null
+		st.items.clear()
+		st.queue_redraw()
 
 func _network_message(msg: Dictionary) -> void:
 	match str(msg.get("type", "")):
@@ -204,10 +225,7 @@ func _network_message(msg: Dictionary) -> void:
 				return
 			var id := str(msg.get("playerId", ""))
 			if characters.has(id):
-				var p = characters[id]
-				p.direction = Vector2(float(msg.get("x", 0.0)), float(msg.get("y", 0.0))).limit_length(1.0)
-				p.held_action = msg.get("action", false) == true
-				p.held_sabotage = msg.get("sabotage", false) == true
+				characters[id].apply_input(msg)
 
 ## Customers spawn wanting the generic "drink" (customer_manager.gd placeholder).
 ## Give each one a real menu item right away so its speech bubble never says "drink".
@@ -245,12 +263,7 @@ func _start_round() -> void:
 		world.move_child(customers, world.get_node("Visuals").get_index() + 1)
 		customers.child_entered_tree.connect(_on_customer_spawned)
 	order_manager.start_shift(180.0)
-	for st in stations:
-		st.state = WORKSTATION_SCRIPT.State.IDLE
-		st.contents.clear()
-		st.recipe = null
-		st.held = null
-		st.items.clear()
+	_reset_stations()
 	customers.order_manager = order_manager
 	customers.start_shift(order_manager.shift_length)
 	var ids: Array = characters.keys()
@@ -264,6 +277,12 @@ func _start_round() -> void:
 		role_map[id] = "impostor" if is_impostor else "barista"
 		p.impostor = is_impostor
 		p.carried = null
+		p.clear_presses() # old presses don't go off when round starts
+		p.direction = Vector2.ZERO
+		p.velocity = Vector2.ZERO
+		p.held_action = false
+		p.held_sabotage = false
+		p.set_physics_process(true) # _shift_ended turned it off
 		p.position = world.get_spawn_position(p.player_number)
 	NetworkManager.send_message({"type":"assign_roles", "roles":role_map})
 	announce("Round started! Make drinks. One player is the impostor.")
@@ -276,6 +295,8 @@ func _process(delta: float) -> void:
 		return
 	if phase != "playing":
 		return
+	if solo:
+		_read_solo_keys()
 	event_timer = maxf(0.0, event_timer - delta)
 	if not order_manager.paused:
 		sabotage_cooldown = maxf(0.0, sabotage_cooldown - delta)
@@ -288,12 +309,25 @@ func _process(delta: float) -> void:
 	_update_targets()
 	for id in characters.keys():
 		var p = characters[id]
-		if p.held_action and not p.last_action and not order_manager.paused:
-			_interact(str(id), p)
-		if p.held_sabotage and not p.last_sabotage and p.impostor and not order_manager.paused:
+		# take both presses every frame so none are saved for later
+		var action_pressed: bool = p.take_action_press()
+		var sabotage_pressed: bool = p.take_sabotage_press()
+		if order_manager.paused:
+			continue
+		# Input buffer: a press with no target is remembered for BUFFER_SECONDS instead of
+		# thrown away, and happens as soon as a station comes in range (Celeste's jump buffering).
+		if action_pressed:
+			if p.target != null:
+				_interact(str(id), p)
+			else:
+				p.buffer_press(BUFFER_SECONDS)
+		match p.tick_buffer(delta, p.target != null):
+			"fire":
+				_interact(str(id), p)
+			"expired":
+				announce("P%d: Move closer to a station." % p.player_number)
+		if sabotage_pressed and p.impostor:
 			_sabotage(str(id), p)
-		p.last_action = p.held_action
-		p.last_sabotage = p.held_sabotage
 	hud_label.text = "Drinks served: %d   |   Satisfaction: %d%%   |   Time: %ds   |   %s" % [order_manager.served, order_manager.satisfaction, maxi(0, ceili(order_manager.time_left)), event_message if event_timer > 0 else ""]
 
 func _call_meeting(id: String) -> void:
@@ -327,8 +361,7 @@ func _set_meeting_pause(value: bool) -> void:
 		p.velocity = Vector2.ZERO
 		p.held_action = false
 		p.held_sabotage = false
-		p.last_action = false
-		p.last_sabotage = false
+		p.clear_presses()
 		p.set_physics_process(not value)
 
 func _cast_vote(id: String, target, ballot_id: int) -> void:
@@ -418,6 +451,61 @@ func _clear_targets() -> void:
 	for p in characters.values():
 		p.target = null
 
+## Solo test mode: a TEMPORARY dev tool so one person can test without phones, the server or a
+## second player. Remove it before the release build.
+## Only works in debug builds (running from the Godot editor); release exports ignore F9.
+## Press F9 in the lobby to start a round with one keyboard player:
+## arrows/WASD move, Space = INTERACT, Q = sabotage (the only player is always the impostor).
+## Press F9 again to stop and go back to the lobby.
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F9):
+		return
+	if not OS.is_debug_build():
+		return
+	if solo:
+		_end_solo()
+	elif phase == "lobby":
+		_start_solo()
+
+func _start_solo() -> void:
+	solo = true
+	lobby.visible = false
+	lobby._fade_music(false)
+	_spawn_player(SOLO_ID, 1)
+	_start_round()
+	announce("Solo test: arrows/WASD move, Space = interact, Q = sabotage, F9 = quit.")
+
+func _end_solo() -> void:
+	solo = false
+	order_manager.running = false
+	order_manager.orders.clear()
+	if is_instance_valid(customers):
+		customers.clear()
+	_reset_stations()
+	_clear_targets()
+	if characters.has(SOLO_ID):
+		characters[SOLO_ID].queue_free()
+		characters.erase(SOLO_ID)
+	phase = "lobby"
+	victory.visible = false
+	hud_label.text = ""
+	lobby.visible = true
+	lobby._fade_music(true)
+
+## Keyboard -> the same input a phone sends, so presses go through apply_input()
+## (quick taps, the input buffer and targeting all behave exactly like on a phone).
+func _read_solo_keys() -> void:
+	var p = characters.get(SOLO_ID)
+	if p == null:
+		return
+	var right := float(Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D))
+	var left := float(Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A))
+	var down := float(Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S))
+	var up := float(Input.is_physical_key_pressed(KEY_UP) or Input.is_physical_key_pressed(KEY_W))
+	p.apply_input({"x": right - left, "y": down - up,
+		"action": Input.is_physical_key_pressed(KEY_SPACE),
+		"sabotage": Input.is_physical_key_pressed(KEY_Q)})
+
 func _interact(id: String, p) -> void:
 	var station = p.target
 	if station == null:
@@ -506,6 +594,9 @@ func _shift_ended(won: bool) -> void:
 ## Results screen (Play Again): everyone back to the ready-up screen
 ## in the same room; the next round starts from there like the first one.
 func _back_to_lobby() -> void:
+	if solo:
+		_end_solo()
+		return
 	NetworkManager.send_message({"type":"end_round"})
 	phase = "lobby"
 	victory.visible = false
