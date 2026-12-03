@@ -11,6 +11,9 @@ const WORKSTATION_SCRIPT = preload("res://scripts/workstation.gd")
 const ItemScript = preload("res://scripts/item.gd")
 const ORDER_MANAGER_SCRIPT = preload("res://scripts/order_manager.gd")
 const TARGETING = preload("res://scripts/targeting.gd")
+## How long a press with no station in range is remembered. Keep it short (under ~0.25 s),
+## or presses go off after the player has changed their mind.
+const BUFFER_SECONDS := 0.15
 const RECIPES: Array = [
 	preload("res://resources/recipes/latte.tres"),
 	preload("res://resources/recipes/chai_latte.tres"),
@@ -262,6 +265,7 @@ func _start_round() -> void:
 		role_map[id] = "impostor" if is_impostor else "barista"
 		p.impostor = is_impostor
 		p.carried = null
+		p.buffer_left = 0.0
 		p.position = world.get_spawn_position(p.player_number)
 	NetworkManager.send_message({"type":"assign_roles", "roles":role_map})
 	announce("Round started! Make drinks. One player is the impostor.")
@@ -282,8 +286,19 @@ func _process(delta: float) -> void:
 	_update_targets()
 	for id in characters.keys():
 		var p = characters[id]
-		if p.held_action and not p.last_action and not order_manager.paused:
-			_interact(p)
+		if not order_manager.paused:
+			# Input buffer: a press with no target is remembered for BUFFER_SECONDS instead of
+			# thrown away, and happens as soon as a station comes in range (Celeste's jump buffering).
+			if p.held_action and not p.last_action:
+				if p.target != null:
+					_interact(p)
+				else:
+					p.buffer_press(BUFFER_SECONDS)
+			match p.tick_buffer(delta, p.target != null):
+				"fire":
+					_interact(p)
+				"expired":
+					announce("P%d: Move closer to a station." % p.player_number)
 		if p.held_sabotage and not p.last_sabotage and p.impostor and not order_manager.paused:
 			_sabotage(str(id), p)
 		p.last_action = p.held_action
@@ -322,6 +337,7 @@ func _set_meeting_pause(value: bool) -> void:
 		p.held_sabotage = false
 		p.last_action = false
 		p.last_sabotage = false
+		p.buffer_left = 0.0
 		p.set_physics_process(not value)
 
 func _cast_vote(id: String, target, ballot_id: int) -> void:
