@@ -13,6 +13,25 @@ var carried = null  # an Item (res://scripts/item.gd) or null
 var impostor := false
 var facing := Vector2.DOWN
 var target = null # the station this player's INTERACT goes to; main.gd updates it each frame (targeting.gd)
+var buffer_left := 0.0 # seconds a press with no target is still remembered (input buffer)
+
+## Input buffer (like Celeste's jump buffering): main.gd calls this when a press has no target.
+func buffer_press(seconds: float) -> void:
+	buffer_left = seconds
+
+## Call once per frame. Returns "fire" if a target showed up while the press was remembered,
+## "expired" if time ran out with no target, otherwise "". Each press fires or expires once.
+func tick_buffer(delta: float, has_target: bool) -> String:
+	if buffer_left <= 0.0:
+		return ""
+	if has_target:
+		buffer_left = 0.0
+		return "fire"
+	buffer_left -= delta
+	if buffer_left <= 0.0:
+		buffer_left = 0.0
+		return "expired"
+	return ""
 
 func configure(number: int, is_impostor: bool) -> void:
 	player_number = number
