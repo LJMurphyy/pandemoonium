@@ -15,16 +15,7 @@ let displayName='';
 let axes={x:0,y:0},action=false,sabotage=false;
 let meeting={state:'idle',canCall:false};
 let pendingVote=null;
-const emergency=document.createElement('button');
-emergency.type='button'; emergency.id='emergencyControl'; emergency.hidden=true;
-emergency.innerHTML='<span class="emergencyIcon" aria-hidden="true">!</span><span>EMERGENCY<small>Call meeting</small></span>';
-$('buttonZone').append(emergency);
-let callPending=false, selectedVote=undefined;
-emergency.onclick=()=>{
- if(!meeting.canCall||meeting.state!=='idle'||callPending||hostAway||socket?.readyState!==WebSocket.OPEN)return;
- callPending=true; emergency.disabled=true; send({type:'call_meeting'});
- setTimeout(()=>{callPending=false;renderMeeting();},900);
-};
+let selectedVote=undefined;
 const ballot=document.createElement('section');
 ballot.id='meetingBallot';ballot.hidden=true;ballot.setAttribute('aria-label','Emergency meeting');
 document.body.append(ballot);
@@ -37,8 +28,6 @@ function submitMeetingVote(target){
 }
 function renderMeeting(){
  const playing=!!code&&!hostAway&&phase==='playing';
- emergency.hidden=!playing||meeting.state!=='idle'||!meeting.canCall||meeting.eliminated||meeting.finished;
- emergency.disabled=callPending;
  ballot.hidden=!playing||(meeting.state==='idle'&&!meeting.eliminated&&!meeting.finished);
  if(ballot.hidden)return;
  const voting=meeting.state==='voting';
@@ -240,7 +229,7 @@ function openRoom(room){
     const m=JSON.parse(event.data);
     if(m.type==='joined') {setHostAway(m.hostConnected===false);joinError=null;code=m.code;number=m.number;displayName=m.name||`Player ${number}`;store.set('pm:playerName',$('playerName').value.trim());role=m.role||null;phase=m.phase||'lobby';store.set(key(code),m.token);store.set('pandemoonium:last',code);forgetOtherRooms(code);$('roomCode').value=code;$('joinStatus').textContent='';$('status').textContent='';ui();input();}
     else if(m.type==='players') {phase=m.phase||phase;roster=m.players||[];const me=roster.find(p=>p.number===number);if(me){ready=me.ready;displayName=me.name||displayName;}ui();}
-    else if(m.type==='meeting_state'){if(m.meetingId!==meeting.meetingId){pendingVote=null;selectedVote=undefined;if(m.state==='voting')buzz('warning');}callPending=false;meeting=m;if(m.state!=='idle'||m.eliminated||m.finished)release();renderMeeting();}
+    else if(m.type==='meeting_state'){if(m.meetingId!==meeting.meetingId){pendingVote=null;selectedVote=undefined;if(m.state==='voting')buzz('warning');}meeting=m;if(m.state!=='idle'||m.eliminated||m.finished)release();renderMeeting();}
     else if(m.type==='role'){role=m.role;cooldownEnd=0;ui();}
     else if(m.type==='game_event'){if(phase!=='playing')$('status').textContent=m.event;} // no text hints during a round
     else if(m.type==='sabotage_cooldown'){cooldownTotal=Math.max(1,Number(m.total)||18);cooldownEnd=Date.now()+Math.max(0,Number(m.seconds)||0)*1000;sabotage=false;$('sabotageBtn').classList.remove('pressed');tickCooldown();}
@@ -258,7 +247,7 @@ function openRoom(room){
   socket.onerror=()=>{$('joinStatus').textContent='Could not reach the server.';};
 }
 function forget(room){if(!room)return;store.del(key(room));if(store.get('pandemoonium:last')===room)store.del('pandemoonium:last');}
-function disconnect(message){buzz('rumble_stop');sandbox=false;clearTimeout(sandboxHold);sandboxHold=null;meeting={state:'idle',canCall:false};pendingVote=null;selectedVote=undefined;callPending=false;hostAway=false;uprightOk=false;cooldownEnd=0;const old=socket;socket=null;clearTimeout(retryTimer);release();code=null;role=null;phase='lobby';ready=false;roster=[];ui();$('joinStatus').textContent=message;if(old){old.onclose=null;old.close();}}
+function disconnect(message){buzz('rumble_stop');sandbox=false;clearTimeout(sandboxHold);sandboxHold=null;meeting={state:'idle',canCall:false};pendingVote=null;selectedVote=undefined;hostAway=false;uprightOk=false;cooldownEnd=0;const old=socket;socket=null;clearTimeout(retryTimer);release();code=null;role=null;phase='lobby';ready=false;roster=[];ui();$('joinStatus').textContent=message;if(old){old.onclose=null;old.close();}}
 
 // --- Join form -----------------------------------------------------------------
 $('playerName').value=store.get('pm:playerName');
