@@ -117,11 +117,18 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--latte);outline-
 
 /* Controls: left half moves, right half acts */
 .controls{flex:1;display:flex;gap:12px;min-height:0}
-.stickZone{flex:1 1 0;min-width:0;position:relative;border-radius:28px;background:rgba(255,246,232,.035);border:2px dashed rgba(184,154,130,.25);touch-action:none;overflow:hidden}
-.joystick{--size:min(54vh,42vw,220px);position:absolute;left:50%;top:55%;width:var(--size);height:var(--size);transform:translate(-50%,-50%);
-  border-radius:50%;background:var(--panel);border:4px solid var(--line);opacity:.5;pointer-events:none;transition:opacity .2s,left .2s,top .2s}
+.stickZone{flex:1 1 0;min-width:0;position:relative;touch-action:none;overflow:hidden}
+.joystick{--size:min(58vh,42vw,240px);position:absolute;left:50%;top:55%;width:var(--size);height:var(--size);transform:translate(-50%,-50%);
+  border-radius:50%;pointer-events:none;opacity:.6;transition:opacity .2s,left .2s,top .2s;
+  /* a shallow bowl: dark centre, lit lower rim, soft shadow outside */
+  background:radial-gradient(circle at 50% 40%,#1c1714 0%,#14100d 55%,#0d0a08 100%);
+  box-shadow:inset 0 10px 22px rgba(0,0,0,.75),inset 0 -3px 0 rgba(255,246,232,.08),0 0 0 2px rgba(255,246,232,.06),0 14px 30px rgba(0,0,0,.6)}
 .joystick.active{opacity:1;transition:none}
-#stick{width:40%;height:40%;border-radius:50%;background:var(--me);border:4px solid var(--ink);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+/* the thumb knob: a domed cap in this player's colour */
+#stick{width:44%;height:44%;border-radius:50%;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;
+  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 42%),
+    radial-gradient(circle at 50% 50%,var(--me) 0%,var(--me) 55%,color-mix(in srgb,var(--me) 60%,#000) 100%);
+  box-shadow:inset 0 -6px 10px rgba(0,0,0,.35),inset 0 3px 4px rgba(255,255,255,.35),0 10px 18px rgba(0,0,0,.6),0 3px 0 color-mix(in srgb,var(--me) 45%,#000)}
 /* Sabotage and Interact: same-size circles side by side, half a button apart.
    The tap areas fill their columns, so they are much bigger than the circles you see. */
 .buttonZone{--btn:min(36vh,17vw,150px);flex:1 1 0;min-width:0;display:grid;grid-template-columns:1fr calc(var(--btn) / 2) 1.3fr;position:relative}
@@ -130,8 +137,13 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--latte);outline-
 .actionHit{grid-column:3;align-items:flex-end;padding-bottom:4vh}
 .buttonZone.noSabotage .actionHit{grid-column:1 / -1;align-items:center;justify-content:flex-end;padding:0 5vw 0 0}
 .actionFace,.sabotageFace{display:flex;align-items:center;justify-content:center;width:var(--btn);aspect-ratio:1;border-radius:50%;color:var(--bg);font:400 20px 'Lilita One',sans-serif}
-.actionFace{background:var(--cream);box-shadow:0 8px 0 var(--ledge)}
-.sabotageFace{position:relative;overflow:hidden;background:var(--red);box-shadow:0 8px 0 var(--ink);transition:opacity .2s}
+/* Domed buttons: top-left shine, darker lower edge, a thick base underneath and a soft drop shadow */
+.actionFace,.sabotageFace{position:relative;transition:transform .06s,box-shadow .06s,opacity .2s;text-shadow:0 1px 0 rgba(255,255,255,.4)}
+.actionFace{background:radial-gradient(circle at 34% 26%,#fff 0%,rgba(255,255,255,0) 45%),radial-gradient(circle at 50% 45%,var(--cream) 0%,#f1e2c9 62%,#d9bf98 100%);
+  box-shadow:inset 0 -8px 14px rgba(120,84,50,.35),inset 0 4px 6px rgba(255,255,255,.9),0 9px 0 #a8875f,0 20px 28px rgba(0,0,0,.65)}
+.sabotageFace{overflow:hidden;color:#2a0d08;text-shadow:0 1px 0 rgba(255,255,255,.3);
+  background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.6) 0%,rgba(255,255,255,0) 45%),radial-gradient(circle at 50% 45%,#ff7a6b 0%,var(--red) 60%,#c9443a 100%);
+  box-shadow:inset 0 -8px 14px rgba(90,10,5,.4),inset 0 4px 6px rgba(255,255,255,.5),0 9px 0 #8a2a22,0 20px 28px rgba(0,0,0,.65)}
 /* Recharging: faded, with a clock-style shade that sweeps away as it becomes available. */
 .sabotageHit.cooling{pointer-events:none}
 .sabotageHit.cooling .sabotageFace{opacity:.45;box-shadow:none}
@@ -144,7 +156,14 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--latte);outline-
   .buttonZone.noSabotage .actionHit{grid-row:1 / -1;justify-content:center;padding:0}
   .actionFace,.sabotageFace{font-size:17px}
 }
-.actionHit.pressed .actionFace,.sabotageHit.pressed .sabotageFace{transform:translateY(6px);box-shadow:none}
+.actionHit.pressed .actionFace,.sabotageHit.pressed .sabotageFace{transform:translateY(7px)}
+.actionHit.pressed .actionFace{box-shadow:inset 0 -4px 10px rgba(120,84,50,.4),inset 0 6px 10px rgba(120,84,50,.25),0 2px 0 #a8875f,0 6px 10px rgba(0,0,0,.6)}
+.sabotageHit.pressed .sabotageFace{box-shadow:inset 0 -4px 10px rgba(90,10,5,.45),inset 0 6px 10px rgba(90,10,5,.3),0 2px 0 #8a2a22,0 6px 10px rgba(0,0,0,.6)}
+
+/* During a round: near-black backdrop (like a console controller app), no blobs */
+body.playing{background:radial-gradient(ellipse at 50% 30%,#1a1411 0%,#0b0907 70%)}
+body.playing .blob{display:none}
+html:has(body.playing){background:#0b0907}
 
 /* Sideways phone: only the round goes horizontal; the lobby keeps its upright layout. */
 @media (orientation:landscape){

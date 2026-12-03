@@ -41,6 +41,7 @@ var characters: Dictionary = {}
 var role_map: Dictionary = {}
 var phase := "lobby"
 var stations: Array = []
+var station_users: Dictionary = {} # mixer/steamer -> id of the player who started it (their phone rumbles)
 var order_manager: Node
 const SABOTAGE_COOLDOWN := 18.0
 var sabotage_cooldown := 0.0
@@ -225,6 +226,7 @@ func _spawn_player(id: String, number: int) -> void:
 
 func _start_round() -> void:
 	phase = "playing"
+	station_users.clear()
 	meeting_state = "idle"
 	meeting_used.clear()
 	eliminated.clear()
@@ -277,11 +279,15 @@ func _process(delta: float) -> void:
 	if not order_manager.paused:
 		sabotage_cooldown = maxf(0.0, sabotage_cooldown - delta)
 		for st in stations:
+			var was: int = st.state
 			st.tick(delta)
+			if was == WORKSTATION_SCRIPT.State.WORKING and st.state != was:
+				_haptic(station_users.get(st, ""), "done") # stop the rumble, little success tap
+				station_users.erase(st)
 	for id in characters.keys():
 		var p = characters[id]
 		if p.held_action and not p.last_action and not order_manager.paused:
-			_interact(p)
+			_interact(str(id), p)
 		if p.held_sabotage and not p.last_sabotage and p.impostor and not order_manager.paused:
 			_sabotage(str(id), p)
 		p.last_action = p.held_action
@@ -311,6 +317,7 @@ func _call_meeting(id: String) -> void:
 	_sync_meeting()
 
 func _set_meeting_pause(value: bool) -> void:
+	_pause_rumbles(value)
 	order_manager.set_paused(value)
 	customers.set_paused(value)
 	for p in characters.values():
@@ -409,12 +416,38 @@ func _nearest_station(at: Vector2, carried = null):
 			distance = d
 	return best
 
-func _interact(p) -> void:
+func _interact(id: String, p) -> void:
 	var station = _nearest_station(p.position, p.carried)
 	if station == null:
 		announce("P%d: Move closer to a station." % p.player_number)
 		return
+	var machine: bool = station.kind == WORKSTATION_SCRIPT.Kind.MIX or station.kind == WORKSTATION_SCRIPT.Kind.STEAM
+	var before := [p.carried, station.state, station.contents.size()]
 	station.interact(p, self)
+	if not machine or before == [p.carried, station.state, station.contents.size()]:
+		return
+	if station.state == WORKSTATION_SCRIPT.State.WORKING:
+		# Started mixing/steaming: this phone rumbles until it's done.
+		station_users[station] = id
+		_haptic(id, "rumble", station.work_left)
+	else:
+		_haptic(id, "rumble", 0.25) # added an ingredient / took the drink
+
+## A haptic on one phone. The phone page maps `kind` (rumble, done, rumble_stop, light, medium,
+## heavy, success, warning, ...) to native haptics in the iOS app, or a vibrate on Android.
+## `seconds` is how long a rumble lasts.
+func _haptic(id: String, kind: String, seconds := 0.0) -> void:
+	if id.is_empty():
+		return
+	NetworkManager.send_message({"type":"to_player", "playerId":id, "msg":{"type":"haptic", "kind":kind, "seconds":seconds}})
+
+## Meetings freeze the machines: stop their rumbles, and pick them back up after.
+func _pause_rumbles(paused: bool) -> void:
+	for st in station_users.keys():
+		if paused:
+			_haptic(station_users[st], "rumble_stop")
+		elif st.state == WORKSTATION_SCRIPT.State.WORKING:
+			_haptic(station_users[st], "rumble", st.work_left)
 
 ## Called by the SERVE station when a player hands in a drink.
 func serve_drink(p, drink) -> void:
@@ -449,6 +482,8 @@ func announce(message: String) -> void:
 
 func _shift_ended(won: bool) -> void:
 	phase = "finished"
+	_pause_rumbles(true)
+	station_users.clear()
 	for p in characters.values():
 		p.direction = Vector2.ZERO
 		p.set_physics_process(false)
