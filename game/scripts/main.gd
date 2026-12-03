@@ -167,9 +167,23 @@ func _reset_round() -> void:
 	if is_instance_valid(customers):
 		customers.clear()
 	phase = "lobby"
+	if is_instance_valid(order_manager):
+		order_manager.orders.clear()
+	_reset_stations()
+	sabotage_cooldown = 0.0
 	shift_number = 0
 	victory.visible = false
 	hud_label.text = ""
+
+# every station back to empty and ready.
+func _reset_stations() -> void:
+	for st in stations:
+		st.state = WORKSTATION_SCRIPT.State.IDLE
+		st.contents.clear()
+		st.recipe = null
+		st.held = null
+		st.items.clear()
+		st.queue_redraw()
 
 func _network_message(msg: Dictionary) -> void:
 	match str(msg.get("type", "")):
@@ -203,10 +217,7 @@ func _network_message(msg: Dictionary) -> void:
 				return
 			var id := str(msg.get("playerId", ""))
 			if characters.has(id):
-				var p = characters[id]
-				p.direction = Vector2(float(msg.get("x", 0.0)), float(msg.get("y", 0.0))).limit_length(1.0)
-				p.held_action = msg.get("action", false) == true
-				p.held_sabotage = msg.get("sabotage", false) == true
+				characters[id].apply_input(msg)
 
 ## Customers spawn wanting the generic "drink" (customer_manager.gd placeholder).
 ## Give each one a real menu item right away so its speech bubble never says "drink".
@@ -243,12 +254,7 @@ func _start_round() -> void:
 		world.move_child(customers, world.get_node("Visuals").get_index() + 1)
 		customers.child_entered_tree.connect(_on_customer_spawned)
 	order_manager.start_shift(180.0)
-	for st in stations:
-		st.state = WORKSTATION_SCRIPT.State.IDLE
-		st.contents.clear()
-		st.recipe = null
-		st.held = null
-		st.items.clear()
+	_reset_stations()
 	customers.order_manager = order_manager
 	customers.start_shift(order_manager.shift_length)
 	var ids: Array = characters.keys()
@@ -262,6 +268,12 @@ func _start_round() -> void:
 		role_map[id] = "impostor" if is_impostor else "barista"
 		p.impostor = is_impostor
 		p.carried = null
+		p.clear_presses() # old presses don't go off when round starts
+		p.direction = Vector2.ZERO
+		p.velocity = Vector2.ZERO
+		p.held_action = false
+		p.held_sabotage = false
+		p.set_physics_process(true) # _shift_ended turned it off
 		p.position = world.get_spawn_position(p.player_number)
 	NetworkManager.send_message({"type":"assign_roles", "roles":role_map})
 	announce("Round started! Make drinks. One player is the impostor.")
@@ -282,12 +294,15 @@ func _process(delta: float) -> void:
 	_update_targets()
 	for id in characters.keys():
 		var p = characters[id]
-		if p.held_action and not p.last_action and not order_manager.paused:
+		# take both presses every frame so none are saved for later
+		var action_pressed: bool = p.take_action_press()
+		var sabotage_pressed: bool = p.take_sabotage_press()
+		if order_manager.paused:
+			continue
+		if action_pressed:
 			_interact(p)
-		if p.held_sabotage and not p.last_sabotage and p.impostor and not order_manager.paused:
+		if sabotage_pressed and p.impostor:
 			_sabotage(str(id), p)
-		p.last_action = p.held_action
-		p.last_sabotage = p.held_sabotage
 	hud_label.text = "Drinks served: %d   |   Satisfaction: %d%%   |   Time: %ds   |   %s" % [order_manager.served, order_manager.satisfaction, maxi(0, ceili(order_manager.time_left)), event_message if event_timer > 0 else ""]
 
 func _call_meeting(id: String) -> void:
@@ -320,8 +335,7 @@ func _set_meeting_pause(value: bool) -> void:
 		p.velocity = Vector2.ZERO
 		p.held_action = false
 		p.held_sabotage = false
-		p.last_action = false
-		p.last_sabotage = false
+		p.clear_presses()
 		p.set_physics_process(not value)
 
 func _cast_vote(id: String, target, ballot_id: int) -> void:

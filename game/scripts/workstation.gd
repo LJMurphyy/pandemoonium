@@ -40,7 +40,7 @@ func tick(delta: float) -> void:
 		if work_left <= 0.0:
 			state = State.DONE
 			if kind == Kind.STEAM:
-				held = ItemScript.ingredient("steamed_milk", "Steamed Milk", Color("fff1d6"))
+				held = ItemScript.from_id("steamed_milk")
 			else:
 				held = ItemScript.drink(recipe)
 	queue_redraw()
@@ -50,7 +50,7 @@ func interact(player, game) -> void:
 	match kind:
 		Kind.SUPPLY:
 			if player.carried == null:
-				player.carried = ItemScript.ingredient(supply_id, station_name.capitalize(), tint)
+				player.carried = ItemScript.from_id(supply_id)
 				game.announce("P%d grabbed %s." % [player.player_number, station_name.to_lower()])
 			else:
 				game.announce("P%d: hands full." % player.player_number)
@@ -62,10 +62,14 @@ func interact(player, game) -> void:
 				player.carried = items.pop_back()
 			elif player.carried != null:
 				game.announce("P%d: counter is full." % player.player_number)
+			else:
+				game.announce("P%d: the counter is empty." % player.player_number)
 		Kind.TRASH:
 			if player.carried != null:
 				game.announce("P%d trashed %s." % [player.player_number, player.carried.label])
 				player.carried = null
+			else:
+				game.announce("P%d: nothing to throw away." % player.player_number)
 		Kind.MIX:
 			_interact_mix(player, game)
 		Kind.STEAM:
@@ -77,6 +81,8 @@ func interact(player, game) -> void:
 				game.serve_drink(player, drink)
 			elif player.carried != null:
 				game.announce("P%d: that's not a drink." % player.player_number)
+			else:
+				game.announce("P%d: nothing to serve." % player.player_number)
 	queue_redraw()
 
 func _interact_steam(player, game) -> void:
@@ -89,11 +95,17 @@ func _interact_steam(player, game) -> void:
 				game.announce("Steaming milk...")
 			elif player.carried != null:
 				game.announce("P%d: the steamer only takes milk." % player.player_number)
+			else:
+				game.announce("P%d: the steamer needs milk." % player.player_number)
+		State.WORKING:
+			game.announce("P%d: the steamer is still working." % player.player_number)
 		State.DONE:
 			if player.carried == null:
 				player.carried = held
 				held = null
 				state = State.IDLE
+			else:
+				game.announce("P%d: hands full. Put that down first." % player.player_number)
 		State.SABOTAGED:
 			state = State.IDLE
 			held = null
@@ -102,10 +114,22 @@ func _interact_mix(player, game) -> void:
 	match state:
 		State.IDLE:
 			var c = player.carried
-			if c == null or c.kind != ItemScript.Kind.INGREDIENT:
+			if c == null:
+				if contents.is_empty():
+					game.announce("P%d: the mixer is empty. Add an ingredient." % player.player_number)
+				else:
+					# Take the last ingredient back out, so a wrong one can't block the mixer.
+					player.carried = ItemScript.from_id(contents.pop_back())
+					game.announce("P%d took the %s back out." % [player.player_number, player.carried.label.to_lower()])
+				return
+			if c.kind != ItemScript.Kind.INGREDIENT:
+				game.announce("P%d: drinks can't go in the mixer." % player.player_number)
 				return
 			if contents.has(c.id) or _matching_recipe(contents + [c.id], false) == null:
-				game.announce("P%d: that doesn't go in any recipe with what's in the mixer." % player.player_number)
+				if c.id == "milk":
+					game.announce("P%d: Steam the milk first!" % player.player_number)
+				else:
+					game.announce("P%d: that doesn't go in any recipe with what's in the mixer." % player.player_number)
 				return
 			contents.append(c.id)
 			player.carried = null
@@ -114,6 +138,8 @@ func _interact_mix(player, game) -> void:
 				state = State.WORKING
 				work_left = recipe.work_seconds
 				game.announce("Mixing a %s..." % recipe.display_name)
+		State.WORKING:
+			game.announce("P%d: the mixer is still working." % player.player_number)
 		State.DONE:
 			if player.carried == null:
 				player.carried = held
@@ -122,6 +148,8 @@ func _interact_mix(player, game) -> void:
 				state = State.IDLE
 				recipe = null
 				game.announce("P%d took the %s." % [player.player_number, player.carried.label])
+			else:
+				game.announce("P%d: hands full. Put that down first." % player.player_number)
 		State.SABOTAGED:
 			state = State.IDLE
 			contents.clear()
