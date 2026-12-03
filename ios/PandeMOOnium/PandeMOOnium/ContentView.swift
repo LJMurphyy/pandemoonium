@@ -122,6 +122,11 @@ struct ControllerWebView: UIViewRepresentable {
                     + "setTimeout(()=>readyBtn.click(),1200);"
                 webView.evaluateJavaScript(js)
             }
+            // `-tryControls YES`: open the controller test mode straight away.
+            if UserDefaults.standard.bool(forKey: "tryControls"), !autoJoined {
+                autoJoined = true
+                webView.evaluateJavaScript("tryBtn.click()")
+            }
             #endif
         }
         private var autoJoined = false

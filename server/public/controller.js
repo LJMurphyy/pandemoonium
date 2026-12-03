@@ -91,6 +91,25 @@ function buzz(kind,seconds=0){
   }catch{}
 }
 let lastPhase='lobby';
+// "Try the controls": the in-round controller with no room, server or game. Presses fake the
+// game's replies so the look and haptics can be checked: tap Interact = pickup click,
+// hold Interact = mixer ticking then done, Sabotage = its cooldown.
+let sandbox=false,sandboxHold=null;
+function startSandbox(){
+  sandbox=true;code='TEST';number=1;role='impostor';phase='playing';ready=true;hostAway=false;joinError=null;
+  displayName=$('playerName').value.trim()||'You';
+  roster=[{number:1,name:displayName,ready:true,connected:true}];
+  meeting={state:'idle',canCall:false};
+  ui();
+}
+const sandboxDown={};
+function sandboxPress(kind,down){
+  if(!sandbox||sandboxDown[kind]===down)return; // pointerup and lostpointercapture both fire: act once
+  sandboxDown[kind]=down;
+  if(kind==='action'&&down){clearTimeout(sandboxHold);sandboxHold=setTimeout(()=>{sandboxHold='mixing';buzz('rumble',3);setTimeout(()=>buzz('done'),3000);},450);}
+  if(kind==='action'&&!down){if(sandboxHold!=='mixing'){clearTimeout(sandboxHold);setTimeout(()=>buzz('click'),90);}sandboxHold=null;}
+  if(kind==='sabotage'&&down&&Date.now()>=cooldownEnd){cooldownTotal=18;cooldownEnd=Date.now()+18000;setTimeout(()=>{sabotage=false;$('sabotageBtn').classList.remove('pressed');},150);}
+}
 let cooldownEnd=0,cooldownTotal=18; // sabotage cooldown, sent privately by the game
 let uprightOk=false; // player chose to keep the phone upright for this round
 const portrait=window.matchMedia('(orientation: portrait)');
@@ -137,7 +156,7 @@ function ui(){
   $('readyBtn').setAttribute('aria-pressed',String(ready));
   $('readyTitle').textContent=ready?'Ready!':"I'm Ready";
   $('readySub').textContent=ready?'Tap to undo':"Tap when you're set";
-  $('roleLabel').textContent=role==='impostor'?'IMPOSTOR · Sabotage secretly':role==='barista'?'BARISTA · Make drinks':'ROUND STARTING';
+  $('roleLabel').textContent=sandbox?'TEST · tap or hold Interact':role==='impostor'?'IMPOSTOR · Sabotage secretly':role==='barista'?'BARISTA · Make drinks':'ROUND STARTING';
   $('roleLabel').classList.toggle('impostor',role==='impostor');
   renderRoster();
   tickHost();
@@ -236,7 +255,7 @@ function openRoom(room){
   socket.onerror=()=>{$('joinStatus').textContent='Could not reach the server.';};
 }
 function forget(room){if(!room)return;store.del(key(room));if(store.get('pandemoonium:last')===room)store.del('pandemoonium:last');}
-function disconnect(message){buzz('rumble_stop');meeting={state:'idle',canCall:false};pendingVote=null;selectedVote=undefined;callPending=false;hostAway=false;uprightOk=false;cooldownEnd=0;const old=socket;socket=null;clearTimeout(retryTimer);release();code=null;role=null;phase='lobby';ready=false;roster=[];ui();$('joinStatus').textContent=message;if(old){old.onclose=null;old.close();}}
+function disconnect(message){buzz('rumble_stop');sandbox=false;clearTimeout(sandboxHold);sandboxHold=null;meeting={state:'idle',canCall:false};pendingVote=null;selectedVote=undefined;callPending=false;hostAway=false;uprightOk=false;cooldownEnd=0;const old=socket;socket=null;clearTimeout(retryTimer);release();code=null;role=null;phase='lobby';ready=false;roster=[];ui();$('joinStatus').textContent=message;if(old){old.onclose=null;old.close();}}
 
 // --- Join form -----------------------------------------------------------------
 $('playerName').value=store.get('pm:playerName');
@@ -247,7 +266,7 @@ $('retryBtn').onclick=()=>{joinError=null;$('roomCode').value='';$('joinBtn').di
 $('uprightBtn').onclick=()=>{uprightOk=true;ui();};
 portrait.addEventListener('change',()=>{release();ui();});
 $('readyBtn').onclick=()=>{buzz('select');send({type:'ready',ready:!ready});};
-$('leaveBtn').onclick=()=>{if(phase==='playing'&&!window.confirm('Leave the round? You can rejoin with the same room code.'))return;send({type:'leave_room'});forget(code);disconnect('Left room.');};
+$('leaveBtn').onclick=()=>{if(sandbox){disconnect('');return;}if(phase==='playing'&&!window.confirm('Leave the round? You can rejoin with the same room code.'))return;send({type:'leave_room'});forget(code);disconnect('Left room.');};
 
 // --- Controls --------------------------------------------------------------------
 // Floating joystick: touch anywhere in the left zone and the stick appears under the thumb.
@@ -276,7 +295,8 @@ zone.onpointermove=e=>{if(e.pointerId===activePointer)movePointer(e);};
 function stopPad(e){if(e.pointerId!==activePointer)return;activePointer=null;resetBase();axes={x:0,y:0};stick.style.transform='translate(-50%,-50%)';input();}
 zone.onpointerup=stopPad;zone.onpointercancel=stopPad;zone.onlostpointercapture=stopPad;
 function bindPress(id,set){const b=$(id);b.onpointerdown=e=>{if(meeting.state!=='idle'||meeting.eliminated||meeting.finished)return;e.preventDefault();b.setPointerCapture(e.pointerId);set(true);b.classList.add('pressed');buzz(b.dataset.haptic||'medium');input();};const up=()=>{set(false);b.classList.remove('pressed');input();};b.onpointerup=up;b.onpointercancel=up;b.onlostpointercapture=up;}
-bindPress('actionBtn',v=>action=v);bindPress('sabotageBtn',v=>sabotage=v);
+bindPress('actionBtn',v=>{action=v;sandboxPress('action',v);});bindPress('sabotageBtn',v=>{sabotage=v;sandboxPress('sabotage',v);});
+$('tryBtn').onclick=startSandbox;
 window.addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{if(document.hidden)release();});document.addEventListener('contextmenu',e=>e.preventDefault());
 // Sabotage button: faded with a shrinking clock sweep until it is available again.
 function tickCooldown(){const left=Math.max(0,cooldownEnd-Date.now());const b=$('sabotageBtn');b.classList.toggle('cooling',left>0);b.style.setProperty('--cool',(left/(cooldownTotal*1000)).toFixed(3));}
