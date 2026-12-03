@@ -57,7 +57,8 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--latte);outline-
 
 /* Can't join */
 .error{padding-top:max(56px,env(safe-area-inset-top));align-items:center}
-.errorBody{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.errorBody{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:auto}
+#retryBtn{margin:36px 0 auto} /* art, text and button sit together in the middle */
 .errorBody h1{margin:28px 0 0;font:400 44px/1.05 'Lilita One',sans-serif}
 .errorBody p{margin:14px 0 0;font-size:20px;line-height:1.4;color:var(--latte)}
 .cows{display:flex;align-items:flex-end;gap:10px}

@@ -180,7 +180,7 @@ function setHostAway(away){if(away&&!hostAway)hostAwaySince=Date.now();hostAway=
 function showJoinError(message,room){
   const e=JOIN_ERRORS[message];
   joinError=message;
-  for(const id of ['artNotFound','artFull','artStarted'])$(id).hidden=id!==e.art;
+  for(const id of ['artNotFound','artFull','artStarted'])$(id).toggleAttribute('hidden',id!==e.art); // .hidden doesn't exist on <svg>, so use the attribute
   $('errorTitle').textContent=e.title;
   const c=document.createElement('span');c.className='mono';c.textContent=room;
   $('errorText').replaceChildren(e.text[0],c,e.text[1]);
