@@ -10,7 +10,7 @@ signal customer_left_angry(customer)
 
 const Customer = preload("res://scripts/customer.gd")
 
-## --- Layout: placeholder spots beside SERVE until Grace's World.tscn (#23) has markers ---
+## --- Layout: defaults. main.gd replaces them with World.tscn's layout via set_layout() ---
 const DOOR := Vector2(1000, 625)
 const LANE_X := 955.0 # customers walk in along this lane, beside the line, never through it
 ## LINE_SPOTS[0] is the register; the rest is the line behind it.
@@ -50,8 +50,12 @@ var shift_time := 0.0
 var next_spawn := 0.0
 var rush_left := 0
 var order_timer := 0.0
-var line: Array = [] # line[i] stands at LINE_SPOTS[i]
-var waiting: Array = [] # waiting[i] stands at PICKUP_SPOTS[i], oldest order first
+var door: Vector2 = DOOR
+var lane_x: float = LANE_X
+var line_spots: Array = LINE_SPOTS
+var pickup_spots: Array = PICKUP_SPOTS
+var line: Array = [] # line[i] stands at line_spots[i]
+var waiting: Array = [] # waiting[i] stands at pickup_spots[i], oldest order first
 
 func _ready() -> void:
 	rng.randomize()
@@ -59,6 +63,14 @@ func _ready() -> void:
 	if net:
 		net.disconnected.connect(clear)
 		net.message_received.connect(_on_message)
+
+## Point customers at a different layout (main.gd passes World.get_customer_layout()).
+## Call before start_shift(). Needs at least one line spot and one pickup spot.
+func set_layout(p_door: Vector2, p_lane_x: float, p_line_spots: Array, p_pickup_spots: Array) -> void:
+	door = p_door
+	lane_x = p_lane_x
+	line_spots = p_line_spots
+	pickup_spots = p_pickup_spots
 
 ## Start a new shift (round). Clears any customers left from the last one.
 func start_shift(length_seconds: float) -> void:
@@ -107,7 +119,7 @@ func _process(delta: float) -> void:
 func tick(delta: float) -> void:
 	shift_time += delta
 	if shift_time >= next_spawn:
-		if line.size() < LINE_SPOTS.size():
+		if line.size() < line_spots.size():
 			_spawn()
 			next_spawn = shift_time + next_gap()
 		else:
@@ -139,16 +151,16 @@ func _spawn() -> void:
 	var progress := clampf(shift_time / shift_length, 0.0, 1.0)
 	var patience := rng.randf_range(PATIENCE.x, PATIENCE.y) * lerpf(1.0, PATIENCE_END_SCALE, progress)
 	var c = Customer.new()
-	c.setup(DOOR, RECIPES[rng.randi() % RECIPES.size()], patience, TINTS[rng.randi() % TINTS.size()])
+	c.setup(door, RECIPES[rng.randi() % RECIPES.size()], patience, TINTS[rng.randi() % TINTS.size()])
 	add_child(c)
 	line.append(c)
 	_walk_to_line_spot(c, line.size() - 1)
 
 ## Walk up the side lane, then step into the spot, so nobody walks through the line.
 func _walk_to_line_spot(c, i: int) -> void:
-	var spot: Vector2 = LINE_SPOTS[i]
+	var spot: Vector2 = line_spots[i]
 	if c.position.x > spot.x + 1.0:
-		c.walk_to([Vector2(LANE_X, c.position.y), Vector2(LANE_X, spot.y), spot])
+		c.walk_to([Vector2(lane_x, c.position.y), Vector2(lane_x, spot.y), spot])
 	else:
 		c.walk_to([spot])
 
@@ -165,12 +177,12 @@ func _run_register(delta: float) -> void:
 		order_timer = ORDER_SECONDS
 		return
 	order_timer -= delta
-	if order_timer > 0.0 or waiting.size() >= PICKUP_SPOTS.size():
+	if order_timer > 0.0 or waiting.size() >= pickup_spots.size():
 		return # still ordering, or no room to wait yet (so the line backs up)
 	line.pop_front()
 	waiting.append(c)
 	c.state = Customer.State.WAITING
-	c.walk_to([PICKUP_SPOTS[waiting.size() - 1]])
+	c.walk_to([pickup_spots[waiting.size() - 1]])
 	_place_order(c)
 	for i in line.size():
 		_walk_to_line_spot(line[i], i)
@@ -182,7 +194,7 @@ func _leave(c, was_happy: bool) -> void:
 	waiting.remove_at(i)
 	c.leave(was_happy)
 	for j in range(i, waiting.size()):
-		waiting[j].walk_to([PICKUP_SPOTS[j]]) # shuffle over to make room
+		waiting[j].walk_to([pickup_spots[j]]) # shuffle over to make room
 	if was_happy:
 		customer_served.emit(c)
 	else:
