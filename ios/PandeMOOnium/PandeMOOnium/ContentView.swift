@@ -31,9 +31,6 @@ struct ContentView: View {
                 .opacity(loading ? 0 : 1)
             if loading || failed {
                 VStack(spacing: 18) {
-                    Text("PandeMOOnium")
-                        .font(.system(size: 40, weight: .black, design: .rounded))
-                        .foregroundStyle(Color(red: 1, green: 0.965, blue: 0.91))
                     if failed {
                         Text("Couldn't reach the server.")
                             .foregroundStyle(Color(red: 0.96, green: 0.85, blue: 0.66))
@@ -47,9 +44,6 @@ struct ContentView: View {
                         .foregroundStyle(espresso)
                     } else {
                         ProgressView().tint(.white)
-                        Text("Brewing the server… (can take a minute)")
-                            .font(.callout)
-                            .foregroundStyle(Color(red: 0.72, green: 0.6, blue: 0.51))
                     }
                 }
             }
