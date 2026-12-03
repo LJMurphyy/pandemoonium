@@ -85,6 +85,7 @@ struct ControllerWebView: UIViewRepresentable {
 
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = context.coordinator
+        web.uiDelegate = context.coordinator // without this, JS confirm()/alert() silently return Cancel
         web.isOpaque = false
         web.backgroundColor = UIColor(red: 0x24 / 255, green: 0x15 / 255, blue: 0x0E / 255, alpha: 1)
         web.scrollView.isScrollEnabled = false
@@ -104,12 +105,36 @@ struct ControllerWebView: UIViewRepresentable {
         }
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         let parent: ControllerWebView
         var lastToken = 0
         private let haptics = Haptics()
 
         init(_ parent: ControllerWebView) { self.parent = parent }
+
+        // The controller page uses confirm() (e.g. "Leave the round?") and alert(); WKWebView
+        // shows nothing for those unless we present them ourselves.
+        private func present(_ alert: UIAlertController, from webView: WKWebView) -> Bool {
+            guard var top = webView.window?.rootViewController else { return false }
+            while let next = top.presentedViewController { top = next }
+            top.present(alert, animated: true)
+            return true
+        }
+
+        func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+                     initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+            let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(false) })
+            alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler(true) })
+            if !present(alert, from: webView) { completionHandler(true) }
+        }
+
+        func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+                     initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+            let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler() })
+            if !present(alert, from: webView) { completionHandler() }
+        }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             parent.loading = false
