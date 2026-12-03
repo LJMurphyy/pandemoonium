@@ -12,6 +12,7 @@ var last_sabotage := false
 var carried = null  # an Item (res://scripts/item.gd) or null
 var impostor := false
 var facing := Vector2.DOWN
+var target = null # the station this player's INTERACT goes to; main.gd updates it each frame (targeting.gd)
 
 func configure(number: int, is_impostor: bool) -> void:
 	player_number = number
