@@ -175,7 +175,7 @@ function renderRoster(){
     el.setAttribute('role','listitem');
     el.setAttribute('aria-label',`Player ${n}${n===number?' (you)':''}, ${{ready:'ready',joined:'not ready',empty:'open seat',disc:'reconnecting'}[st]}`);
     el.innerHTML=`<span></span>${st==='ready'?CHECK:st==='joined'?CLOCK:''}`;
-    el.querySelector('span').textContent=p?.name||`P${n}`;
+    el.querySelector('span').textContent=`P${n}`;
     if(p)el.setAttribute('aria-label',`${p.name}, Player ${n}, ${st}`);
     return el;
   }));
