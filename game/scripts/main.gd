@@ -11,6 +11,9 @@ const WORKSTATION_SCRIPT = preload("res://scripts/workstation.gd")
 const ItemScript = preload("res://scripts/item.gd")
 const ORDER_MANAGER_SCRIPT = preload("res://scripts/order_manager.gd")
 const TARGETING = preload("res://scripts/targeting.gd")
+## How long a press with no station in range is remembered. Keep it short (under ~0.25 s),
+## or presses go off after the player has changed their mind.
+const BUFFER_SECONDS := 0.15
 const RECIPES: Array = [
 	preload("res://resources/recipes/latte.tres"),
 	preload("res://resources/recipes/chai_latte.tres"),
@@ -299,8 +302,18 @@ func _process(delta: float) -> void:
 		var sabotage_pressed: bool = p.take_sabotage_press()
 		if order_manager.paused:
 			continue
+		# Input buffer: a press with no target is remembered for BUFFER_SECONDS instead of
+		# thrown away, and happens as soon as a station comes in range (Celeste's jump buffering).
 		if action_pressed:
-			_interact(p)
+			if p.target != null:
+				_interact(p)
+			else:
+				p.buffer_press(BUFFER_SECONDS)
+		match p.tick_buffer(delta, p.target != null):
+			"fire":
+				_interact(p)
+			"expired":
+				announce("P%d: Move closer to a station." % p.player_number)
 		if sabotage_pressed and p.impostor:
 			_sabotage(str(id), p)
 	hud_label.text = "Drinks served: %d   |   Satisfaction: %d%%   |   Time: %ds   |   %s" % [order_manager.served, order_manager.satisfaction, maxi(0, ceili(order_manager.time_left)), event_message if event_timer > 0 else ""]
