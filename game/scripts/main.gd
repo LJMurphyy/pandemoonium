@@ -487,9 +487,14 @@ func _clear_targets() -> void:
 ## arrows/WASD move, Space = INTERACT, Q = sabotage (the only player is always the impostor).
 ## Press F9 again to stop and go back to the lobby.
 func _input(event: InputEvent) -> void:
-	if not (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F9):
+	if not (event is InputEventKey and event.pressed and not event.echo) or not OS.is_debug_build():
 		return
-	if not OS.is_debug_build():
+	# Solo test: F10 / F11 jump straight to the Baristas Win / Impostor Wins screen.
+	if solo and phase == "playing" and event.physical_keycode in [KEY_F10, KEY_F11]:
+		order_manager.running = false
+		_shift_ended(event.physical_keycode == KEY_F10)
+		return
+	if event.physical_keycode != KEY_F9:
 		return
 	if solo:
 		_end_solo()
@@ -502,7 +507,7 @@ func _start_solo() -> void:
 	lobby._fade_music(false)
 	_spawn_player(SOLO_ID, 1)
 	_start_round()
-	announce("Solo test: arrows/WASD move, Space = interact, Q = sabotage, F9 = quit.")
+	announce("Solo test: arrows/WASD move, Space = interact, Q = sabotage, F10/F11 = win screens, F9 = quit.")
 
 func _end_solo() -> void:
 	solo = false
