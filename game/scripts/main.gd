@@ -426,16 +426,16 @@ func _interact(id: String, p) -> void:
 	var machine: bool = station.kind == WORKSTATION_SCRIPT.Kind.MIX or station.kind == WORKSTATION_SCRIPT.Kind.STEAM
 	var before := [p.carried, station.state, station.contents.size()]
 	station.interact(p, self)
-	if not machine or before == [p.carried, station.state, station.contents.size()]:
-		return
-	if station.state == WORKSTATION_SCRIPT.State.WORKING:
-		# Started mixing/steaming: this phone rumbles until it's done.
+	if before == [p.carried, station.state, station.contents.size()]:
+		return # nothing happened, no haptic
+	if machine and station.state == WORKSTATION_SCRIPT.State.WORKING:
+		# Started mixing/steaming: this phone ticks until it's done.
 		station_users[station] = id
 		_haptic(id, "rumble", station.work_left)
 	else:
-		_haptic(id, "rumble", 0.25) # added an ingredient / took the drink
+		_haptic(id, "click") # picked up, put down, added an ingredient, took the drink
 
-## A haptic on one phone. The phone page maps `kind` (rumble, done, rumble_stop, light, medium,
+## A haptic on one phone. The phone page maps `kind` (click, rumble, done, rumble_stop, light, medium,
 ## heavy, success, warning, ...) to native haptics in the iOS app, or a vibrate on Android.
 ## `seconds` is how long a rumble lasts.
 func _haptic(id: String, kind: String, seconds := 0.0) -> void:

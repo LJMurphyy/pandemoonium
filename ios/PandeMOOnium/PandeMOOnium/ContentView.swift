@@ -177,23 +177,19 @@ final class Haptics {
         engine?.resetHandler = { [weak self] in try? self?.engine?.start() }
     }
 
-    /// A low motor-like rumble for `seconds` (the mixer or steamer running). Replaces any rumble already playing.
+    /// While the mixer or steamer runs: a small, crisp tick every 0.25 s for `seconds`
+    /// (like a dial clicking), instead of a buzz. Replaces any ticking already playing.
     private func rumble(_ seconds: Double) {
         stopRumble()
         guard let engine, seconds > 0 else { return }
-        let duration = min(seconds, 30)
-        // One continuous buzz, plus a soft tick every 0.15 s so it feels like a blender, not a phone call.
-        var events = [CHHapticEvent(eventType: .hapticContinuous, parameters: [
-            CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.45),
-            CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.1),
-        ], relativeTime: 0, duration: duration)]
+        var events: [CHHapticEvent] = []
         var t = 0.0
-        while t < duration {
+        while t < min(seconds, 30) {
             events.append(CHHapticEvent(eventType: .hapticTransient, parameters: [
-                CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.35),
-                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.3),
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.5),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.9),
             ], relativeTime: t))
-            t += 0.15
+            t += 0.25
         }
         do {
             try engine.start()
@@ -201,7 +197,7 @@ final class Haptics {
             try player.start(atTime: CHHapticTimeImmediate)
             rumblePlayer = player
         } catch {
-            heavy.impactOccurred() // fall back to a single thump
+            rigid.impactOccurred(intensity: 0.6)
         }
     }
 
@@ -212,6 +208,7 @@ final class Haptics {
 
     func play(_ kind: String, seconds: Double) {
         switch kind {
+        case "click": rigid.impactOccurred(intensity: 0.7); rigid.prepare() // a crisp little dot
         case "rumble": rumble(seconds)
         case "rumble_stop": stopRumble()
         case "done": stopRumble(); notify.notificationOccurred(.success)

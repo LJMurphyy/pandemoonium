@@ -73,7 +73,8 @@ function renderMeeting(){
 
 // Haptics. In the iOS app (ios/PandeMOOnium) the page talks to native haptics through
 // window.webkit.messageHandlers.haptic; kinds: light, medium, heavy, select, success, warning, error,
-// plus rumble (for `seconds`, e.g. while the mixer runs), rumble_stop and done (stop + success).
+// click (a crisp tap: pickups etc.), rumble (soft ticks for `seconds` while the mixer runs),
+// rumble_stop and done (stop + success).
 // Android browsers fall back to vibrate; iPhone Safari has nothing.
 const nativeHaptic=window.webkit?.messageHandlers?.haptic;
 document.documentElement.classList.toggle('inApp',!!nativeHaptic);
@@ -82,7 +83,8 @@ function buzz(kind,seconds=0){
   if(nativeHaptic){try{nativeHaptic.postMessage({kind,seconds});}catch{}return;}
   if(typeof navigator.vibrate!=='function')return;
   try{
-    if(kind==='rumble')navigator.vibrate(Math.round(seconds*1000));
+    if(kind==='rumble'){const p=[];for(let t=0;t<seconds*1000;t+=250)p.push(8,242);navigator.vibrate(p);}
+    else if(kind==='click')navigator.vibrate(8);
     else if(kind==='rumble_stop')navigator.vibrate(0);
     else if(kind==='done')navigator.vibrate([0,40,60,40]);
     else navigator.vibrate(kind==='heavy'||kind==='warning'?30:12);
