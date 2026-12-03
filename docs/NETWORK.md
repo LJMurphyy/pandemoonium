@@ -64,6 +64,7 @@ unless an error is listed below.
 | `{"type":"create_room"}` | Once, right after connecting | Server makes a room and replies `room_created`. |
 | `{"type":"rejoin_room","code":"A1B2C3","hostToken":"…"}` | After a dropped connection | Takes the room back (within 30 s). Replies `room_rejoined`, or error `Cannot rejoin room`. |
 | `{"type":"start_game"}` | Lobby, when everyone is ready | Needs 2–4 players, all connected and ready. Replies `game_started`. |
+| `{"type":"end_round"}` | Playing (results screen) | "Play Again": phase goes back to `lobby`, everyone is un-readied and roles are cleared. New players can join again. |
 | `{"type":"close_room"}` | Any time | Closes the room right away (the lobby's Back button). Phones get `room_closed`; no 30 s reconnect wait. |
 | `{"type":"assign_roles","roles":{"<playerId>":"impostor","<playerId>":"barista"}}` | Playing | Each phone privately gets its own `role`. Anyone not listed as `impostor` becomes `barista`. |
 | `{"type":"game_event","event":"P2 served a drink! +1"}` | Playing | Sent to every phone in the room (cut to 80 characters). |
@@ -262,3 +263,8 @@ development. Ask the team for access (it's not written here on purpose).
 ### Where secrets go
 Nothing secret belongs in this repo. Passwords and logins stay with the team, and any future server keys
 go in Render's **Environment** settings, never in a file.
+
+
+### Map emergency bell
+
+The dedicated phone emergency button and remote `call_meeting` requests are retired. Players walk to the bell and press the normal Interact button. The host checks distance (65 px), active round, connected/alive player, one use per player, two uses per shift, 20 seconds of initial gameplay and 30 seconds of gameplay after each meeting. Vote messages and meeting IDs are unchanged.

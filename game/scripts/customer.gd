@@ -1,12 +1,15 @@
 extends Node2D
 ## One café customer (#27). CustomerManager tells it where to go; this script walks there,
 ## counts down patience while it waits for its drink, and shows how it feels.
-## Drawn with shapes for now; swap in Logan's sprites later.
+## Uses Logan's cow sprite (PlayerVisual.tscn), recolored per customer.
 enum State { IN_LINE, ORDERING, WAITING, LEAVING }
 const WALK_SPEED := 130.0
 const FADE_SPEED := 1.6 # leaving customers fade out over about 0.6s
 const BUBBLE_FONT_SIZE := 12
-const BUBBLE_MAX_WIDTH := 52.0 # pickup spots are 55 px apart, so bubbles never touch
+const BUBBLE_MAX_WIDTH := 52.0 # keeps neighbours' bubbles from touching
+const VISUAL_SCENE := preload("res://scenes/PlayerVisual.tscn")
+const SPRITE_SCALE := 0.2 # players are 0.25; a little smaller so two rows of customers fit the bottom strip
+const HEAD_Y := -34.0 # bubble sits above the sprite's head
 var state := State.IN_LINE
 var recipe := ""
 var patience_total := 1.0
@@ -14,6 +17,16 @@ var patience_left := 1.0
 var happy := true
 var color := Color.WHITE
 var path: Array[Vector2] = []
+var visual: AnimatedSprite2D = null
+var _was_upset := false
+
+func _ready() -> void:
+	visual = VISUAL_SCENE.instantiate()
+	visual.scale = Vector2(SPRITE_SCALE, SPRITE_SCALE)
+	visual.debug_override = true # customers aren't physics bodies, so tell the sprite when to walk
+	visual.debug_facing = Vector2.LEFT # they walk in from the right
+	add_child(visual)
+	visual.material.set_shader_parameter("tint", color)
 
 func setup(start: Vector2, wanted: String, patience: float, tint: Color) -> void:
 	position = start
@@ -39,6 +52,10 @@ func leave(was_happy: bool) -> void:
 
 ## Called by CustomerManager every frame (or by tests with fake time).
 func tick(delta: float) -> void:
+	if visual != null:
+		visual.debug_moving = is_walking()
+		if is_walking() and absf(path[0].x - position.x) > 1.0:
+			visual.debug_facing = Vector2(path[0].x - position.x, 0.0)
 	var step := WALK_SPEED * delta
 	while step > 0.0 and not path.is_empty():
 		var gap := position.distance_to(path[0])
@@ -54,24 +71,22 @@ func tick(delta: float) -> void:
 		modulate.a -= FADE_SPEED * delta
 		if modulate.a <= 0.0:
 			queue_free()
+	_update_look()
 	queue_redraw()
 
+func _is_upset() -> bool:
+	return (state == State.LEAVING and not happy) or (state == State.WAITING and patience_left < patience_total * 0.3)
+
+## Red-tinted and frowning-by-color once impatient (same threshold as before).
+func _update_look() -> void:
+	var upset := _is_upset()
+	if visual != null and upset != _was_upset:
+		_was_upset = upset
+		visual.material.set_shader_parameter("tint", color.lerp(Color("e06666"), 0.45) if upset else color)
+
 func _draw() -> void:
-	var bob := sin(Time.get_ticks_msec() / 120.0) * 2.0 if is_walking() else 0.0
-	var upset := (state == State.LEAVING and not happy) or (state == State.WAITING and patience_left < patience_total * 0.3)
-	var body := color.lerp(Color("e06666"), 0.45) if upset else color
-	var ink := Color("1c2636")
-	draw_circle(Vector2(-7, 15), 6, Color("3a2f2a"))
-	draw_circle(Vector2(7, 15), 6, Color("3a2f2a"))
-	draw_circle(Vector2(0, bob), 17, body)
-	draw_circle(Vector2(-6, bob - 4), 2.2, ink)
-	draw_circle(Vector2(6, bob - 4), 2.2, ink)
-	if upset:
-		draw_arc(Vector2(0, bob + 10), 5, PI * 1.15, PI * 1.85, 8, ink, 2.0)
-	else:
-		draw_arc(Vector2(0, bob + 3), 5, PI * 0.15, PI * 0.85, 8, ink, 2.0)
 	if state == State.ORDERING or state == State.WAITING:
-		_draw_bubble(ink)
+		_draw_bubble(Color("1c2636"))
 
 ## Speech bubble with what they ordered, with their patience bar along the bottom while they
 ## wait. One word per line keeps long names ("Vanilla Coffee") narrower than the gap between
@@ -86,7 +101,7 @@ func _draw_bubble(ink: Color) -> void:
 	var line := font.get_ascent(size) + 1.0 # tight spacing: names are only a word or two
 	var bar := 6.0 if state == State.WAITING else 0.0
 	var h := 4.0 + line * words.size() + bar
-	var top := -20.0 - h # sits just above the head
+	var top := HEAD_Y - h # sits just above the head
 	draw_rect(Rect2(-w / 2.0, top, w, h), Color.WHITE)
 	draw_rect(Rect2(-w / 2.0, top, w, h), ink, false, 1.0)
 	for i in words.size():
