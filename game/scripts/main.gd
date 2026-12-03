@@ -23,6 +23,14 @@ const RECIPES: Array = [
 var lobby: Control
 const MEETING_SECONDS := 30.0
 const RESULT_SECONDS := 5.0
+var bell_position := Vector2.ZERO # from World.tscn Markers/MeetingBell (set in _build_world)
+const BELL_REACH := 65.0
+const MEETING_INITIAL_COOLDOWN := 20.0
+const MEETING_COOLDOWN := 30.0
+const MEETING_LIMIT := 2
+var bell_cooldown := 0.0
+var bell_calls := 0
+var bell_visual: Node2D
 var meeting_state := "idle"
 var meeting_id := 0
 var meeting_left := 0.0
@@ -101,6 +109,11 @@ func _build_world() -> void:
 	world.get_node("Markers/OrderRail").hide()
 	world.get_node("Customers").hide()
 	_build_stations()
+	bell_position = world.get_meeting_bell_position()
+	world.get_node("Markers/MeetingBell").hide() # meeting_bell.gd draws the real bell in its place
+	bell_visual = preload("res://scripts/meeting_bell.gd").new()
+	bell_visual.position = bell_position
+	world.add_child(bell_visual)
 	# Top right: status line above the satisfaction bar (the tickets use the top left).
 	hud_label = Label.new()
 	hud_label.position = Vector2(448, 8)
@@ -159,6 +172,8 @@ func _reset_round() -> void:
 	characters.clear()
 	role_map.clear()
 	meeting_state = "idle"
+	bell_calls = 0
+	bell_cooldown = 0.0
 	meeting_used.clear()
 	eliminated.clear()
 	connected_players.clear()
@@ -215,8 +230,6 @@ func _network_message(msg: Dictionary) -> void:
 				characters.erase(id)
 		"game_started":
 			_start_round()
-		"call_meeting":
-			_call_meeting(str(msg.get("playerId", "")))
 		"vote":
 			_cast_vote(str(msg.get("playerId", "")), msg.get("target"), int(msg.get("meetingId", -1)))
 		"input":
@@ -244,6 +257,8 @@ func _spawn_player(id: String, number: int) -> void:
 
 func _start_round() -> void:
 	phase = "playing"
+	bell_calls = 0
+	bell_cooldown = MEETING_INITIAL_COOLDOWN
 	meeting_state = "idle"
 	meeting_used.clear()
 	eliminated.clear()
@@ -287,12 +302,16 @@ func _start_round() -> void:
 	_sync_meeting()
 
 func _process(delta: float) -> void:
+	if is_instance_valid(bell_visual):
+		bell_visual.visible = phase == "playing"
+		bell_visual.call("update_status", bell_cooldown, bell_calls, MEETING_LIMIT, meeting_state != "idle")
 	if meeting_state != "idle":
 		_tick_meeting(delta)
 		queue_redraw()
 		return
 	if phase != "playing":
 		return
+	bell_cooldown = maxf(0.0, bell_cooldown - delta)
 	if solo:
 		_read_solo_keys()
 	event_timer = maxf(0.0, event_timer - delta)
@@ -308,6 +327,12 @@ func _process(delta: float) -> void:
 		var sabotage_pressed: bool = p.take_sabotage_press()
 		if order_manager.paused:
 			continue
+		# Emergency bell: in reach and closer than any station = this press rings it.
+		if action_pressed and _bell_wins(p):
+			_call_meeting(str(id))
+			if meeting_state != "idle":
+				break # everyone's frozen for the meeting
+			action_pressed = false
 		# Input buffer: a press with no target is remembered for BUFFER_SECONDS instead of
 		# thrown away, and happens as soon as a station comes in range (Celeste's jump buffering).
 		if action_pressed:
@@ -324,13 +349,23 @@ func _process(delta: float) -> void:
 			_sabotage(str(id), p)
 	hud_label.text = "Drinks served: %d   |   Satisfaction: %d%%   |   Time: %ds   |   %s" % [order_manager.served, order_manager.satisfaction, maxi(0, ceili(order_manager.time_left)), event_message if event_timer > 0 else ""]
 
+## The bell takes a press when the player is within reach of it and it's closer than their
+## targeted station (so a station right next to the bell still works).
+func _bell_wins(p) -> bool:
+	var d: float = p.position.distance_to(bell_position)
+	if d > BELL_REACH:
+		return false
+	return p.target == null or d < p.position.distance_to(p.target.position)
+
 func _call_meeting(id: String) -> void:
-	if phase != "playing" or meeting_state != "idle" or not characters.has(id) or meeting_used.has(id):
-		_send_meeting(id)
+	if phase != "playing" or meeting_state != "idle" or not characters.has(id) or not connected_players.has(id) or eliminated.has(id):
 		return
-	if characters.size() < 2:
+	if characters[id].position.distance_to(bell_position) > BELL_REACH:
+		return
+	if meeting_used.has(id) or bell_calls >= MEETING_LIMIT or bell_cooldown > 0.0 or characters.size() < 2:
 		return
 	meeting_used[id] = true
+	bell_calls += 1
 	meeting_id += 1
 	meeting_state = "voting"
 	meeting_left = MEETING_SECONDS
@@ -404,6 +439,7 @@ func _tick_meeting(delta: float) -> void:
 				order_manager.running = false
 				_shift_ended(true)
 			else:
+				bell_cooldown = MEETING_COOLDOWN
 				_set_meeting_pause(false)
 			_sync_meeting()
 	meeting_sync += delta
@@ -423,7 +459,7 @@ func _send_meeting(id: String) -> void:
 		"type":"meeting_state", "state":meeting_state, "meetingId":meeting_id,
 		"seconds":ceili(meeting_left), "candidates":candidates,
 		"voted":meeting_votes.has(id), "eligible":meeting_voters.has(id) and not eliminated.has(id),
-		"canCall":phase == "playing" and not meeting_used.has(id) and not eliminated.has(id),
+		"canCall":false, # Meetings are started only through map interaction.
 		"eliminated":eliminated.has(id), "finished":phase == "finished", "result":meeting_result}})
 
 func _sync_meeting() -> void:
