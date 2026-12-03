@@ -158,8 +158,9 @@ function ui(){
   $('readyBtn').setAttribute('aria-pressed',String(ready));
   $('readyTitle').textContent=ready?'Ready!':"I'm Ready";
   $('readySub').textContent=ready?'Tap to undo':"Tap when you're set";
-  $('roleLabel').textContent=sandbox?'TEST · Hold to run a machine':role==='impostor'?'IMPOSTOR · Sabotage secretly':role==='barista'?'BARISTA · Make drinks':'ROUND STARTING';
-  $('roleLabel').classList.toggle('impostor',role==='impostor');
+  // No role text on screen: anyone glancing at your phone would see it. (The Sabotage button is the only hint.)
+  $('roleLabel').textContent=sandbox?'TEST · Hold to run a machine':'';
+  $('roleLabel').classList.remove('impostor');
   renderRoster();
   tickHost();
 }
