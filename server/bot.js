@@ -5,10 +5,11 @@
 //   cd server
 //   npm run bot                  one bot, stands still
 //   npm run bot -- 2 --wander    two bots that walk around during the round
-//   npm run bot -- --code 3FA9C1 --server wss://pandemoonium2.onrender.com/ws
+//   npm run bot -- --code 3FA9C1 --server wss://pandemoonium.onrender.com/ws
 //
-// With no --code/--server it reads the room Godot last created (Godot saves it to
-// user://current_room.json when you press Create Room). Ctrl+C makes the bots leave.
+// Bots always go to pandemoonium2 (the test server) unless you pass --server. With no
+// --code it reads the room Godot last created (Godot saves it to user://current_room.json
+// when you press Create Room). Ctrl+C makes the bots leave.
 
 const fs = require('node:fs');
 const os = require('node:os');
@@ -28,18 +29,19 @@ function godotRoomFile() {
   return path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share'), app.replace('Godot', 'godot'));
 }
 
-let server = flag('--server');
+const TEST_SERVER = 'wss://pandemoonium2.onrender.com/ws';
+let server = flag('--server') || TEST_SERVER;
 let code = flag('--code');
-if (!server || !code) {
+if (!code) {
   const file = godotRoomFile();
   let saved;
   try { saved = JSON.parse(fs.readFileSync(file, 'utf8')); }
   catch {
-    console.error(`No room found. Press Create Room in the game first (looked for ${file}),\nor pass --code ABC123 --server wss://.../ws`);
+    console.error(`No room found. Press Create Room in the game first (looked for ${file}),\nor pass --code ABC123`);
     process.exit(1);
   }
-  server ??= saved.server;
-  code ??= saved.code;
+  code = saved.code;
+  if (saved.server && saved.server !== server) console.warn(`(Godot made that room on ${saved.server}; the bots are going to ${server}. Set Godot's server to pandemoonium2 under Advanced if joining fails.)`);
   const ageMin = (Date.now() / 1000 - Number(saved.at || 0)) / 60;
   if (ageMin > 120) console.warn(`(That room was made ${Math.round(ageMin / 60)} h ago; if joining fails, make a new room.)`);
 }
