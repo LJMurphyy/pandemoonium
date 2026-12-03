@@ -32,6 +32,10 @@ var recolor_shader: Shader
 var dancers: Array[TextureRect] = []
 var dance_frame := 0
 var dance_timer := 0.0
+var music: AudioStreamPlayer # win music, looped while the results are up
+var music_tween: Tween
+const MUSIC_DB := -6.0 # same as the lobby music
+const WIN_MUSIC := {true: "res://assets/audio/impostor_win.mp3", false: "res://assets/audio/baristas_win.mp3"}
 
 
 ## Spinning sunburst behind the title.
@@ -47,6 +51,9 @@ class Rays extends Node2D:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = false
+	music = AudioStreamPlayer.new()
+	add_child(music)
+	visibility_changed.connect(func(): if not visible: _fade_out_music())
 	recolor_shader = load("res://shaders/player_recolor.gdshader")
 	# Crop every frame to the same box (the union of their used areas) so the dance doesn't jitter.
 	var used := Rect2i()
@@ -81,7 +88,8 @@ func _process(delta: float) -> void:
 ##           players: [{number: int, impostor: bool, stat: int}]}
 func show_result(result: Dictionary) -> void:
 	for child in get_children():
-		child.queue_free()
+		if child != music:
+			child.queue_free()
 	dancers.clear()
 	var impostor_won: bool = not result.get("won", true)
 	var t: Dictionary = THEMES["impostor" if impostor_won else "baristas"]
@@ -175,6 +183,7 @@ func show_result(result: Dictionary) -> void:
 	footer.add_child(again)
 
 	visible = true
+	_play_music(impostor_won)
 	# Intro timeline (design): rays 0 s, SHIFT OVER 0.2 s, title 0.4 s, subtitle 0.9 s,
 	# cards from 1.1 s (0.12 s apart), crown + stamp 2.1 s, footer 2.3 s, Play Again pulses from 3 s.
 	for node in [over, subtitle, footer]:
@@ -342,3 +351,24 @@ func _slide_up(node: Control, delay: float) -> void:
 	tw.tween_interval(delay)
 	tw.tween_property(node, "modulate:a", 1.0, 0.3)
 	tw.parallel().tween_property(node, "position:y", 0.0, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Loop the winning side's track; it fades out when the screen hides (Play Again).
+func _play_music(impostor_won: bool) -> void:
+	var stream: AudioStreamMP3 = load(WIN_MUSIC[impostor_won])
+	stream.loop = true
+	if music_tween:
+		music_tween.kill()
+	music.stream = stream
+	music.volume_db = MUSIC_DB
+	music.play()
+
+
+func _fade_out_music() -> void:
+	if music == null or not music.playing:
+		return
+	if music_tween:
+		music_tween.kill()
+	music_tween = create_tween()
+	music_tween.tween_property(music, "volume_db", -40.0, 0.8)
+	music_tween.tween_callback(music.stop)
