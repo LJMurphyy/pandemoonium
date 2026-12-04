@@ -205,6 +205,7 @@ func _reset_stations() -> void:
 		st.recipe = null
 		st.held = null
 		st.items.clear()
+		st.drink_spots.fill(null)
 		st.queue_redraw()
 
 func _network_message(msg: Dictionary) -> void:
@@ -240,7 +241,7 @@ func _network_message(msg: Dictionary) -> void:
 				characters[id].apply_input(msg)
 
 ## Customers spawn wanting the generic "drink" (customer_manager.gd placeholder).
-## Give each one a real menu item right away so its speech bubble never says "drink".
+## Give each one a real menu item right away (it shows on their ticket).
 func _on_customer_spawned(customer: Node) -> void:
 	if "recipe" in customer and not order_manager.menu.is_empty():
 		customer.recipe = order_manager.menu.pick_random()
@@ -270,11 +271,19 @@ func _start_round() -> void:
 	if customers == null:
 		customers = preload("res://scripts/customer_manager.gd").new()
 		var layout: Dictionary = world.get_customer_layout()
-		customers.set_layout(layout["door"], layout["lane_x"], layout["line"], layout["pickup"])
+		# Customers pick drinks up right in front of the Serve counter's drink spots.
+		var serve: Node2D = _serve_station()
+		if serve != null:
+			var pickup: Array = []
+			for i in serve.drink_spots.size():
+				pickup.append(Vector2(serve.position.x + serve.drink_spot_offset(i).x, layout["front_y"]))
+			layout["pickup"] = pickup
+		customers.set_layout(layout)
 		world.add_child(customers)
 		# Above the map's visuals, under the stations and players.
 		world.move_child(customers, world.get_node("Visuals").get_index() + 1)
 		customers.child_entered_tree.connect(_on_customer_spawned)
+		customers.drink_collected.connect(_on_drink_collected)
 	order_manager.start_shift(180.0)
 	_reset_stations()
 	customers.order_manager = order_manager
@@ -542,13 +551,39 @@ func _interact(p) -> void:
 		return
 	station.interact(p, self)
 
-## Called by the SERVE station when a player hands in a drink.
-func serve_drink(p, drink) -> void:
-	if order_manager.serve(drink.recipe):
-		drinks_by_number[p.player_number] = int(drinks_by_number.get(p.player_number, 0)) + 1
-		announce("P%d served a %s! Satisfaction up." % [p.player_number, drink.label])
-	else:
+## Called by the SERVE station when a player puts a drink down (it has checked there's a free
+## drink spot). The serve counts right away; the drink then waits on the counter until the
+## customer who ordered it walks up and takes it. A drink nobody ordered is thrown away.
+func serve_drink(p, drink, station = null) -> void:
+	var order: Dictionary = order_manager.serve_order(drink.recipe)
+	if order.is_empty():
 		announce("P%d served a drink nobody ordered! Satisfaction down." % p.player_number)
+		return
+	drinks_by_number[p.player_number] = int(drinks_by_number.get(p.player_number, 0)) + 1
+	announce("P%d served a %s! Satisfaction up." % [p.player_number, drink.label])
+	var customer = order["customer"]
+	if station == null or not is_instance_valid(customer) or not is_instance_valid(customers):
+		return
+	var slot: int = station.free_drink_spot()
+	if slot == -1:
+		return
+	station.put_drink(slot, drink, customer)
+	customers.collect(customer, slot)
+
+## A customer reached the Serve counter: hand them their drink off the counter.
+func _on_drink_collected(customer, slot: int) -> void:
+	var serve: Node2D = _serve_station()
+	if serve == null:
+		return
+	var drink = serve.take_drink(slot)
+	if drink != null:
+		customer.carrying = drink
+
+func _serve_station() -> Node2D:
+	for st in stations:
+		if st.kind == WORKSTATION_SCRIPT.Kind.SERVE:
+			return st
+	return null
 
 ## Impostor-only feedback stays private (no public "recharging" hint that would give them away):
 ## the impostor's phone gets the cooldown and shows it on the Sabotage button.

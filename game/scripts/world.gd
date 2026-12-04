@@ -5,12 +5,13 @@ extends Node2D
 ##   row 0      back wall           row 1   back bar (Chai, Coffee, Matcha, Grinder)
 ##   rows 2-3   corridor            rows 4-6 island (3 deep)       rows 7-8 corridor
 ##   row 9      service counter     row 10  front wall (blue, mirrors the back wall)
-##   rows 11-12 customer area (cows stand here, exit right)
+##   rows 11-12 customer area: row 11 (front) is the cows' walkway, row 12 (back) is where
+##              they stand: the register line on the left, the waiting area by Serve on the right
 ##
-## Cow route: enter off-screen at the top right, walk down the lane (x = 936, the right
-## wall column) to the turn point, walk left along the customer area to their slot, and
-## leave to the right. Cows have no collision, so the lane may pass through the wall.
-## Cows do not show an "ORDER" bubble any more; orders appear on the tickets at top left.
+## Cow route: walk up from off-screen below (CowEntrance) into the back row, join the register
+## line (CowSlot1 = at the register, CowSlot2-5 behind it), order, walk along the front row to a
+## spot in the waiting area, then up to the Serve counter for their drink and out to the right
+## (CowExit). Cows have no collision. Their order also appears on the tickets at top left.
 ## The meeting bell sits in the island's bottom row; players press it from the corridor below.
 ##
 ## Collision is on physics layer 2 because player.gd uses collision_mask = 2.
@@ -18,7 +19,7 @@ extends Node2D
 ##   var world = preload("res://scenes/World.tscn").instantiate()
 ##   player.position = world.get_spawn_position(player_number)
 ##   var stations = world.get_stations()   # [coffee (ingredients), mix drink, serve]
-##   var path = world.get_cow_enter_path(slot)   # walk these points in order
+##   var layout = world.get_customer_layout()   # where customer_manager.gd's cows walk and stand
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 
@@ -28,6 +29,8 @@ const GRID_COLS := 20
 const GRID_ROWS := 13
 const ENTRY_ROWS := 2   # tile rows painted above the grid (y 0..96)
 const COW_SLOTS := 5
+const WAIT_SPOTS := 4   # waiting area by the Serve counter (one per open order, see customer_manager.gd)
+const COW_SPACING := 56 # px between standing cows (bodies are 34 px wide, plus room for their faces)
 
 ## The island, in grid tiles. Tiles, the flat island box AND its collision are all built from
 ## these four numbers, so they can never drift apart. Change them here, not in the scene.
@@ -122,15 +125,15 @@ func get_stations() -> Array:
 		})
 	return out
 
-## Where a cow stands to order (1-5). Its satisfaction bar goes just above this point.
+## The register line: slot 1 is at the register (where a cow orders), 2-5 queue behind it.
 func get_cow_slot(index: int) -> Vector2:
 	return $Customers.get_node("CowSlot%d" % clampi(index, 1, COW_SLOTS)).global_position
 
-## Off-screen point above the top edge (top right) where cows walk in from.
+## Off-screen point below the bottom edge where cows walk in from.
 func get_cow_entrance() -> Vector2:
 	return $Customers/CowEntrance.global_position
 
-## Where cows turn off the right-hand edge into the customer area.
+## Where walking-in cows reach the back row and turn left toward the register line.
 func get_cow_turn() -> Vector2:
 	return $Customers/CowTurn.global_position
 
@@ -138,27 +141,42 @@ func get_cow_turn() -> Vector2:
 func get_cow_exit() -> Vector2:
 	return $Customers/CowExit.global_position
 
-## Points a cow walks through to reach its slot: entrance -> down the lane -> turn -> slot.
+## Points a cow walks through to reach its slot: entrance -> up into the back row -> slot.
 func get_cow_enter_path(slot_index: int) -> PackedVector2Array:
 	return PackedVector2Array([get_cow_entrance(), get_cow_turn(), get_cow_slot(slot_index)])
 
 ## Points a cow walks through after it has been served: slot -> off-screen right.
 func get_cow_leave_path(slot_index: int) -> PackedVector2Array:
-	return PackedVector2Array([get_cow_slot(slot_index), get_cow_exit()])
+	return PackedVector2Array([get_cow_slot(slot_index), Vector2(get_cow_exit().x, get_cow_slot(slot_index).y)])
 
-## Where customer_manager.gd's queue walks and stands (it keeps its register-line-pickup flow
-## for now). Customers enter at the top right, come down the lane, turn, and line up along the
-## bottom edge, starting next to the register. Waiting customers stand one row above the line.
-## Keys: door, lane_x, line (5 spots), pickup (4 spots).
+## Where customer_manager.gd's cows walk and stand. Keys (see customer_manager.gd):
+##   door     off-screen point below where they walk in
+##   front_y  the front row (row 11): the walkway, and where they take drinks from the counter
+##   line     the register line (CowSlot1-5): [0] is at the register
+##   wait     the waiting area in the back row around Serve, best spot (nearest Serve) first
+##   pickup   one point in the front row per Serve drink spot (main.gd fills these in from the
+##            Serve station; these defaults assume 2 spots 48 px apart)
+##   exit     off-screen point on the right where served cows walk out
 func get_customer_layout() -> Dictionary:
 	var line: Array = []
-	var pickup: Array = []
 	for i in COW_SLOTS:
-		var slot := get_cow_slot(i + 1)
-		line.append(slot + Vector2(0, 16))
-		if i < COW_SLOTS - 1:
-			pickup.append(slot + Vector2(0, -32))
-	return {"door": get_cow_entrance(), "lane_x": get_cow_turn().x, "line": line, "pickup": pickup}
+		line.append(get_cow_slot(i + 1))
+	var back_y: float = line[0].y
+	var front_y := back_y - TILE
+	var serve_x: float = $Stations/Serve.global_position.x
+	var wait: Array = []
+	var right_edge := GRID_COLS * TILE - TILE / 2.0
+	# Nearest Serve first, alternating left and right; anything past the right edge goes left.
+	var k := 0
+	while wait.size() < WAIT_SPOTS:
+		var x := serve_x + 8.0 + COW_SPACING * (ceili(k / 2.0) * (1 if k % 2 == 0 else -1))
+		k += 1
+		if x > right_edge:
+			continue
+		wait.append(Vector2(x, back_y))
+	var pickup: Array = [Vector2(serve_x - 24, front_y), Vector2(serve_x + 24, front_y)]
+	return {"door": get_cow_entrance(), "front_y": front_y, "line": line, "wait": wait,
+		"pickup": pickup, "exit": Vector2(get_cow_exit().x, front_y)}
 
 ## Top-left corner where the Overcooked-style order tickets are drawn (HUD).
 func get_order_rail_position() -> Vector2:
@@ -221,7 +239,7 @@ func _build_tiles() -> void:
 					source = 2
 					coords = Vector2i.ZERO
 			layer.set_cell(Vector2i(c, r), source, coords)
-	# Draw order: Background, then Tiles, then labels and the cow lane line.
+	# Draw order: Background, then Tiles, then labels.
 	# Hide the flat boxes the tiles replace.
 	$Visuals.add_child(layer)
 	$Visuals.move_child(layer, 1)

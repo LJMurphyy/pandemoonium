@@ -71,17 +71,20 @@ func _run() -> void:
 	for g in gaps:
 		mean_start += g
 	mean_start /= gaps.size()
-	var quick := gaps.filter(func(g): return g < 2.0).size()
-	var slow := gaps.filter(func(g): return g > 12.0).size()
-	var runs := 0
-	for i in range(1, gaps.size()):
-		if gaps[i] < 1.5 and gaps[i - 1] < 1.5:
-			runs += 1
-	print("    start of shift: avg gap %.1fs, %d quick (<2s), %d slow (>12s), %d back-to-back pairs" % [mean_start, quick, slow, runs])
-	check(quick > 300, "customers sometimes come right after each other")
-	check(slow > 100, "sometimes there's a long quiet spell")
-	check(runs > 50, "rushes happen (several quick arrivals in a row)")
-	check(gaps.all(func(g): return g >= 0.6 and g <= Manager.START_GAP * Manager.MAX_GAP), "gaps stay between 0.6s and 2.5x the average")
+	var quick := gaps.filter(func(g): return g <= Manager.RUSH_GAP.y).size()
+	var longest_streak := 0
+	var streak := 0
+	for g in gaps:
+		streak = streak + 1 if g <= Manager.RUSH_GAP.y else 0
+		longest_streak = maxi(longest_streak, streak)
+	var longest: float = gaps.max()
+	print("    start of shift: avg gap %.1fs, longest %.1fs, %.0f%% rush gaps, longest rush %d customers" % [mean_start, longest, 100.0 * quick / gaps.size(), longest_streak + 1])
+	check(longest <= Manager.START_GAP * (1.0 + Manager.GAP_SPREAD) + 0.01, "no long silences: customers keep coming (longest gap %.1fs)" % longest)
+	check(quick > 60, "sometimes customers come right after each other (a rush)")
+	check(quick < gaps.size() * 0.2, "...but not all the time")
+	check(longest_streak <= Manager.RUSH_SIZE.y - 1, "a rush is never more than %d customers in a row" % Manager.RUSH_SIZE.y)
+	var normal := gaps.filter(func(g): return g > Manager.RUSH_GAP.y)
+	check(normal.max() - normal.min() > Manager.START_GAP * 0.8, "normal gaps vary (random times, not a fixed beat)")
 	m.shift_time = 180.0
 	var mean_end := 0.0
 	for i in 3000:
@@ -112,13 +115,15 @@ func _run() -> void:
 	check(m.line.size() == 3 and m.line.all(func(c): return c.state == Customer.State.IN_LINE), "3 customers walk in and line up")
 	var front = m.line[0]
 	var second = m.line[1]
+	check(m.line.all(func(c): return c.position.y > Manager.FRONT_Y + 1.0), "they come in from the bottom and stay in the back row")
 	check(until(m, func(): return front.state == Customer.State.ORDERING), "front customer starts ordering by themselves at the register")
 	check(front.position.distance_to(Manager.LINE_SPOTS[0]) < 1.0, "...standing at the register")
-	check(until(m, func(): return m.waiting.size() == 1, Manager.ORDER_SECONDS + 0.5), "after ordering (%.1fs) they step aside to wait for their drink" % Manager.ORDER_SECONDS)
+	check(until(m, func(): return m.waiting.size() == 1, Manager.ORDER_TIME.y + 0.5), "after ordering (up to %.0fs) they head off to wait for their drink" % Manager.ORDER_TIME.y)
 	check(m.line.size() == 2 and m.line[0] == second, "the line moves up: 2nd customer is now at the front")
-	check(until(m, func(): return not front.is_walking() and not second.is_walking()), "everyone finishes walking")
-	check(second.position.distance_to(Manager.LINE_SPOTS[0]) < 1.0, "2nd customer is at the register")
-	check(front.position.distance_to(Manager.PICKUP_SPOTS[0]) < 1.0, "waiting customer stands at the first pickup spot")
+	check(until(m, func(): return second.state == Customer.State.ORDERING), "2nd customer steps up to the register and orders")
+	check(second.position.distance_to(Manager.LINE_SPOTS[0]) < 1.0, "...standing at the register")
+	check(until(m, func(): return not front.is_walking(), 15.0), "the first customer reaches the waiting area")
+	check(front.position.distance_to(Manager.WAIT_SPOTS[0]) < 1.0, "...at the best spot by the Serve counter")
 	m.free()
 
 	print("A whole busy shift")
@@ -133,13 +138,16 @@ func _run() -> void:
 		for i in cs.size():
 			for j in range(i + 1, cs.size()):
 				closest[0] = minf(closest[0], cs[i].position.distance_to(cs[j].position))
-		if m.line.size() > Manager.LINE_SPOTS.size() or m.waiting.size() > Manager.PICKUP_SPOTS.size():
+		if m.line.size() > Manager.LINE_SPOTS.size() or m.waiting.size() > Manager.MAX_OPEN_ORDERS:
 			limits_ok[0] = false
+		for i in m.wait_slot.size():
+			if m.wait_slot[i] != null and m.wait_slot.count(m.wait_slot[i]) > 1:
+				limits_ok[0] = false
 	)
 	print("    %d customers came in; closest two ever got: %.0fpx (bodies touch at 34px)" % [spawned[0], closest[0]])
 	check(spawned[0] >= 20, "a shift brings a steady stream of customers")
 	check(closest[0] >= 34.0, "customers never walk into each other")
-	check(limits_ok[0], "line and pickup spots never overflow")
+	check(limits_ok[0], "never more than %d open orders, the line never overflows, nobody has two spots" % Manager.MAX_OPEN_ORDERS)
 	m.free()
 
 	print("Leaving")
@@ -153,14 +161,24 @@ func _run() -> void:
 	for i in 3:
 		m._spawn()
 		run(m, 0.6)
-	settle(m, 12.0)
+	var collected := []
+	m.drink_collected.connect(func(c, slot): collected.append([c, slot]))
+	settle(m, 14.0)
 	check(m.waiting.size() == 3, "3 customers ordered and are waiting")
 	var first = m.waiting[0]
 	var third = m.waiting[2]
+	var third_spot: Vector2 = third.position
 	check(m.serve("tea") == false, "serving something nobody ordered does nothing")
-	check(m.serve("drink") == true and happy == [first], "serving a drink: the one who waited longest leaves happy")
+	check(m.serve("drink") == true and happy == [first], "serving a drink: the one who waited longest is served")
+	check(first.state == Customer.State.PICKUP and m.waiting.size() == 2, "...and walks to the counter for it (no longer waiting)")
+	var patience_then: float = first.patience_left
+	check(until(m, func(): return collected.size() == 1), "they reach the counter and take the drink")
+	check(collected[0] == [first, 0] and first.position.distance_to(Manager.PICKUP_SPOTS[0]) < 1.0, "...from drink spot 0, standing in front of it")
+	check(first.patience_left == patience_then, "patience stops counting once their drink is out")
+	check(first.state == Customer.State.LEAVING and first.happy, "then they leave happy")
+	check(first.path.size() == 1 and first.path[0].x > first.position.x, "...walking out to the right")
 	settle(m, 2.0)
-	check(m.waiting.size() == 2 and third.position.distance_to(Manager.PICKUP_SPOTS[1]) < 1.0, "the others shuffle over to make room")
+	check(third.position == third_spot, "the others keep their spots (no shuffling)")
 	settle(m, 60.0)
 	check(angry.size() == 2 and m.waiting.is_empty(), "when patience runs out they leave angry")
 	check(present(m).is_empty(), "everyone is gone after leaving")
@@ -188,15 +206,114 @@ func _run() -> void:
 	check(m.line.is_empty() and m.waiting.is_empty(), "creating a new room clears the customers")
 	m.free()
 
-	print("Speech bubbles")
-	var gap: float = Manager.PICKUP_SPOTS[1].x - Manager.PICKUP_SPOTS[0].x
-	var talker = Customer.new()
-	var widest := 0.0
-	for drink in ["Latte", "Chai Latte", "Matcha Latte", "Vanilla Coffee", "Strawberry Matcha Latte"]:
-		talker.recipe = drink
-		widest = maxf(widest, talker.bubble_width())
-	check(widest < gap, "even long drink names fit between pickup spots (widest bubble %.0fpx, spots %.0fpx apart)" % [widest, gap])
-	talker.free()
+	print("Ordering takes a random time")
+	m = make()
+	m.start_shift(180.0)
+	var times: Array[float] = []
+	for i in 400:
+		times.append(m.rng.randf_range(Manager.ORDER_TIME.x, Manager.ORDER_TIME.y))
+	check(times.min() < 0.1 and times.max() > 1.9, "sometimes instant, sometimes up to 2s")
+	m.next_spawn = INF
+	var took: Array[float] = []
+	for i in 6:
+		m._spawn()
+		m.line[-1].position = Manager.LINE_SPOTS[0]
+		m.line[-1].walk_to([])
+		var t0: float = m.shift_time
+		until(m, func(): return m.waiting.size() == 1)
+		took.append(m.shift_time - t0)
+		m.serve("drink")
+		settle(m, 0.1)
+	check(took.max() - took.min() > 0.3, "different customers take different times (%s)" % str(took.map(func(x): return snappedf(x, 0.1))))
+	m.free()
+
+	print("Order queue full: the register waits")
+	m = make()
+	m.start_shift(180.0)
+	m.next_spawn = INF
+	for i in Manager.MAX_OPEN_ORDERS + 2:
+		m._spawn()
+		m.line[-1].patience_total = 999.0 # nobody gives up during this test
+		m.line[-1].patience_left = 999.0
+		run(m, 3.0) # let each one reach the line and order before the next walks in
+	settle(m, 8.0)
+	check(m.open_orders() == Manager.MAX_OPEN_ORDERS, "%d orders open, no more" % Manager.MAX_OPEN_ORDERS)
+	var at_register = m.line[0]
+	check(at_register.state == Customer.State.IN_LINE and at_register.position.distance_to(Manager.LINE_SPOTS[0]) < 1.0, "the next customer stands at the register without ordering")
+	check(m.line.size() == 2, "...and the one behind them waits in line")
+	m.serve("drink")
+	check(until(m, func(): return at_register.state == Customer.State.ORDERING or m.waiting.has(at_register), 0.5), "an order is done: they order right away")
+	check(until(m, func(): return m.open_orders() == Manager.MAX_OPEN_ORDERS), "...and the queue is back to %d" % Manager.MAX_OPEN_ORDERS)
+	m.free()
+
+	print("Drinks out of order, two at once")
+	m = make()
+	m.start_shift(180.0)
+	m.next_spawn = INF
+	var drinks := ["Latte", "Chai Latte", "Matcha Latte"]
+	for i in 3:
+		m._spawn()
+		m.line[-1].recipe = drinks[i]
+		run(m, 0.6)
+	settle(m, 14.0)
+	check(m.waiting.size() == 3, "3 customers are waiting")
+	var latte = m.waiting[0]
+	var chai = m.waiting[1]
+	var matcha = m.waiting[2]
+	collected = []
+	m.drink_collected.connect(func(c, slot): collected.append([c, slot]))
+	check(m.serve("Matcha Latte") and m.serve("Chai Latte"), "the last two orders are served first")
+	m.collect(matcha, 0)
+	m.collect(chai, 1)
+	check(latte.state == Customer.State.WAITING, "the first customer keeps waiting for their Latte")
+	check(until(m, func(): return collected.size() == 2), "both walk up at the same time and take their drinks")
+	check(collected.has([matcha, 0]) and collected.has([chai, 1]), "each takes the drink from their own spot on the counter")
+	var spot_free: int = m.wait_slot.find(null)
+	check(spot_free != -1 and m.wait_slot.count(null) == Manager.WAIT_SPOTS.size() - 1, "their waiting spots are free again")
+	m.free()
+
+	print("Layout from World.tscn")
+	var world = load("res://scenes/World.tscn").instantiate()
+	root.add_child(world)
+	var layout: Dictionary = world.get_customer_layout()
+	check(layout["line"] == Manager.LINE_SPOTS, "register line matches the defaults")
+	check(layout["wait"] == Manager.WAIT_SPOTS, "waiting area matches the defaults")
+	check(layout["pickup"] == Manager.PICKUP_SPOTS and is_equal_approx(layout["front_y"], Manager.FRONT_Y), "pickup spots and front row match the defaults")
+	check(layout["door"] == Manager.DOOR and layout["exit"] == Manager.EXIT, "door (below) and exit (right) match the defaults")
+	check(layout["door"].y > 720.0, "cows walk in from below the screen")
+	world.free()
+
+	print("Mood (drives the red \"upset\" tint)")
+	var cow = Customer.new()
+	cow.setup(Vector2.ZERO, "Latte", 40.0, Color.WHITE)
+	check(cow.mood() == Customer.Mood.HAPPY, "in line: happy")
+	cow.state = Customer.State.WAITING
+	cow.patience_left = 30.0
+	check(cow.mood() == Customer.Mood.HAPPY, "waiting with plenty of patience left: happy")
+	cow.patience_left = 20.0
+	check(cow.mood() == Customer.Mood.OK, "half their patience gone: straight face")
+	cow.patience_left = 8.0
+	check(cow.mood() == Customer.Mood.SAD, "almost out of patience: sad")
+	cow.state = Customer.State.PICKUP
+	check(cow.mood() == Customer.Mood.HAPPY, "their drink is out: happy again")
+	cow.leave(false, [Vector2(0, 768)])
+	check(cow.mood() == Customer.Mood.SAD, "leaving without a drink: sad")
+	cow.free()
+
+	print("Angry customers walk off the screen")
+	m = make()
+	m.start_shift(180.0)
+	m.next_spawn = INF
+	m._spawn()
+	settle(m, 12.0)
+	var mad = m.waiting[0]
+	mad.patience_left = 0.0
+	m.tick(STEP)
+	check(mad.state == Customer.State.LEAVING and not mad.happy, "patience runs out: they leave angry")
+	check(mad.modulate.a == 1.0, "...without fading away on the spot")
+	check(until(m, func(): return mad.position.y > 720.0), "they walk down off the bottom of the screen")
+	check(until(m, func(): return mad.is_queued_for_deletion(), 1.0), "...and are removed once they're off-screen")
+	m.free()
 
 	print("With Sruti's OrderManager")
 	var src := GDScript.new()
@@ -222,7 +339,7 @@ func _run() -> void:
 	check(m.waiting.size() == 2 and angry.is_empty(), "OrderManager decides when orders expire, not the customer")
 	check(m.serve("drink") == false, "serve() steps aside when OrderManager is in charge")
 	om.order_completed.emit(cust)
-	check(happy == [cust] and m.waiting.size() == 1, "order_completed -> customer leaves happy")
+	check(happy == [cust] and m.waiting.size() == 1 and cust.state == Customer.State.PICKUP, "order_completed -> customer walks up to take the drink")
 	om.order_expired.emit(m.waiting[0])
 	check(angry.size() == 1 and m.waiting.is_empty(), "order_expired -> customer leaves angry")
 	m.free()
