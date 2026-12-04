@@ -15,8 +15,8 @@ extends RefCounted
 
 ## Starting values, measured on World.tscn (#45): the hardest stations to get close to
 ## (pots, CounterB) are 60 px away at best. Tune these in playtests.
-const ENTER_RANGE := 80.0 ## a station can become your target within this distance
-const KEEP_RANGE := 100.0 ## your current target stays until you're farther than this
+const ENTER_RANGE := 65.0 ## a station can become your target within this distance
+const KEEP_RANGE := 80.0 ## your current target stays until you're farther than this
 const FACING_BONUS := 15.0 ## max px taken off when facing a station head-on (0 turns it off)
 const STICKY_BONUS := 20.0 ## px taken off your current target
 
