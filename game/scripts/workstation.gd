@@ -17,6 +17,9 @@ var contents: Array[String] = [] # MIX: ingredients added so far
 var held = null                  # MIX/STEAM: the finished output waiting to be taken
 var items: Array = []            # COUNTER: everything set down here
 var capacity := 3                # COUNTER: how many items fit
+## SERVE: drinks waiting on the counter for the customer who ordered them, one per spot.
+## Each entry is null or {"drink": item, "customer": customer}. main.gd fills and empties it.
+var drink_spots: Array = [null, null]
 var work_left := 0.0
 var art: Texture2D = null        # optional sprite (192x288, see docs/STYLE_GUIDE.md); replaces the tinted box
 
@@ -76,14 +79,39 @@ func interact(player, game) -> void:
 			_interact_steam(player, game)
 		Kind.SERVE:
 			if player.carried != null and player.carried.kind == ItemScript.Kind.DRINK:
+				if free_drink_spot() == -1:
+					game.announce("P%d: the serve counter is full. Wait for a customer to take a drink." % player.player_number)
+					return
 				var drink = player.carried
 				player.carried = null
-				game.serve_drink(player, drink)
+				game.serve_drink(player, drink, self)
 			elif player.carried != null:
 				game.announce("P%d: that's not a drink." % player.player_number)
 			else:
 				game.announce("P%d: nothing to serve." % player.player_number)
 	queue_redraw()
+
+## SERVE: first empty drink spot, or -1 if the counter is full.
+func free_drink_spot() -> int:
+	return drink_spots.find(null)
+
+## SERVE: where drink spot `i` is drawn (relative to the station).
+func drink_spot_offset(i: int) -> Vector2:
+	return Vector2((i - (drink_spots.size() - 1) / 2.0) * 48.0, 0)
+
+## SERVE: put a drink on spot `i` for `customer` to pick up.
+func put_drink(i: int, drink, customer) -> void:
+	drink_spots[i] = {"drink": drink, "customer": customer}
+	queue_redraw()
+
+## SERVE: take the drink off spot `i` (the customer picked it up). Returns the drink or null.
+func take_drink(i: int):
+	if i < 0 or i >= drink_spots.size() or drink_spots[i] == null:
+		return null
+	var drink = drink_spots[i]["drink"]
+	drink_spots[i] = null
+	queue_redraw()
+	return drink
 
 func _interact_steam(player, game) -> void:
 	match state:
@@ -202,6 +230,12 @@ func _draw() -> void:
 			status = ["READY", "STEAMING", "DONE!", "BROKEN"][state]
 			if state == State.WORKING:
 				draw_rect(Rect2(-size.x / 2.0 + 8, bar_y, (size.x - 16) * (1.0 - work_left / 3.0), 8), Color("203144"))
+		Kind.SERVE:
+			for i in drink_spots.size():
+				var at := drink_spot_offset(i) + Vector2(0, 6)
+				draw_arc(at, 12, 0, TAU, 20, Color("203144"), 1.5) # empty spot outline
+				if drink_spots[i] != null:
+					draw_circle(at, 10, drink_spots[i]["drink"].color)
 		Kind.COUNTER:
 			for i in range(items.size()):
 				draw_circle(Vector2(-size.x / 2.0 + 18 + i * 26, 0), 10, items[i].color)
