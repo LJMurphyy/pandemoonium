@@ -76,6 +76,7 @@ var line: Array = [] # line[i] stands at line_spots[i]
 var waiting: Array = [] # ordered and waiting for their drink, oldest order first
 var wait_slot: Array = [] # wait_slot[i] is the customer at wait_spots[i], or null
 var heading_to: Dictionary = {} # customer walking to the counter -> drink spot index
+var pickups_paused := false # main.gd: the Serve counter is jammed, so arriving customers wait
 
 func _ready() -> void:
 	rng.randomize()
@@ -120,6 +121,7 @@ func clear() -> void:
 	wait_slot.clear()
 	wait_slot.resize(wait_spots.size())
 	heading_to.clear()
+	pickups_paused = false
 	running = false
 	shift_time = 0.0
 	rush_left = 0
@@ -248,6 +250,8 @@ func _run_register(delta: float) -> void:
 
 ## Customers who reached the counter take their drink and walk out to the right.
 func _run_pickups() -> void:
+	if pickups_paused:
+		return # Serve is jammed: they wait at the counter until it works again
 	for c in heading_to.keys():
 		if c.is_walking():
 			continue

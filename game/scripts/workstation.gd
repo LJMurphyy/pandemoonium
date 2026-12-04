@@ -3,7 +3,7 @@ extends Node2D
 const ItemScript = preload("res://scripts/item.gd")
 
 enum Kind { SUPPLY, COUNTER, MIX, SERVE, TRASH, STEAM }
-enum State { IDLE, WORKING, DONE, SABOTAGED }  # SABOTAGED is reserved for the impostor role
+enum State { IDLE, WORKING, DONE }
 
 var kind: int = Kind.COUNTER
 var state: int = State.IDLE
@@ -21,6 +21,11 @@ var capacity := 3                # COUNTER: how many items fit
 ## Each entry is null or {"drink": item, "customer": customer}. main.gd fills and empties it.
 var drink_spots: Array = [null, null]
 var work_left := 0.0
+## Sabotage: seconds this station stays jammed. While jammed it turns red, refuses every press,
+## and anything it's making pauses (nothing is lost); it picks up where it left off afterwards.
+var jam_left := 0.0
+var jam_total := 1.0
+const JAM_RED := Color(0.9, 0.18, 0.18, 0.55) # drawn over a jammed station
 var art: Texture2D = null        # optional sprite (192x288, see docs/STYLE_GUIDE.md); replaces the tinted box
 
 func setup(p_kind: int, p_name: String, pos: Vector2, p_size: Vector2, p_tint: Color) -> void:
@@ -37,7 +42,20 @@ func set_art(texture: Texture2D) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	queue_redraw()
 
+## Sabotage: jam this station for `seconds`.
+func jam(seconds: float) -> void:
+	jam_total = maxf(0.1, seconds)
+	jam_left = jam_total
+	queue_redraw()
+
+func is_jammed() -> bool:
+	return jam_left > 0.0
+
 func tick(delta: float) -> void:
+	if jam_left > 0.0:
+		jam_left = maxf(0.0, jam_left - delta)
+		queue_redraw()
+		return # paused while jammed
 	if state == State.WORKING:
 		work_left -= delta
 		if work_left <= 0.0:
@@ -50,6 +68,9 @@ func tick(delta: float) -> void:
 
 ## Called when a player presses INTERACT within reach. Mutates player.carried.
 func interact(player, game) -> void:
+	if is_jammed():
+		game.announce("P%d: this station is jammed." % player.player_number)
+		return
 	match kind:
 		Kind.SUPPLY:
 			if player.carried == null:
@@ -134,9 +155,6 @@ func _interact_steam(player, game) -> void:
 				state = State.IDLE
 			else:
 				game.announce("P%d: hands full. Put that down first." % player.player_number)
-		State.SABOTAGED:
-			state = State.IDLE
-			held = null
 
 func _interact_mix(player, game) -> void:
 	match state:
@@ -178,11 +196,6 @@ func _interact_mix(player, game) -> void:
 				game.announce("P%d took the %s." % [player.player_number, player.carried.label])
 			else:
 				game.announce("P%d: hands full. Put that down first." % player.player_number)
-		State.SABOTAGED:
-			state = State.IDLE
-			contents.clear()
-			recipe = null
-			held = null
 
 ## A recipe whose ingredients are exactly `have` (exact) or a superset of it (partial).
 func _matching_recipe(have: Array, exact: bool):
@@ -203,6 +216,9 @@ func _draw() -> void:
 		draw_circle(Vector2.ZERO, size.x / 2.0 - 4, tint)
 		draw_arc(Vector2.ZERO, size.x / 2.0 - 4, 0, TAU, 24, Color("203144"), 2.0)
 		draw_string(ThemeDB.fallback_font, Vector2(-size.x / 2.0, 4), station_name, HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, Color("1c2636"))
+		if is_jammed():
+			draw_circle(Vector2.ZERO, size.x / 2.0 - 4, JAM_RED)
+			_draw_jam_bar(Rect2(-size.x / 2.0 + 4, size.x / 2.0, size.x - 8, 5))
 		return
 	var has_art := art != null
 	var rect := Rect2(-size / 2.0, size)
@@ -211,6 +227,8 @@ func _draw() -> void:
 	else:
 		draw_rect(rect, tint)
 		draw_rect(rect, Color("203144"), false, 3.0)
+	if is_jammed():
+		draw_rect(Rect2(-24, -48, 48, 72) if has_art else rect, JAM_RED)
 	var font := ThemeDB.fallback_font
 	var label_y := -54.0 if has_art else -size.y / 2.0 - 6.0
 	var status_y := 38.0 if has_art else 5.0
@@ -220,27 +238,37 @@ func _draw() -> void:
 	var status := ""
 	match kind:
 		Kind.MIX:
-			status = ["READY", "WORKING", "DONE!", "BROKEN"][state]
+			status = ["READY", "WORKING", "DONE!"][state]
 			if state == State.IDLE:
 				status = "+".join(contents) if not contents.is_empty() else "EMPTY"
 			if state == State.WORKING and recipe:
 				var frac := float(1.0 - work_left / recipe.work_seconds)
 				draw_rect(Rect2(-size.x / 2.0 + 8, bar_y, (size.x - 16) * frac, 8), Color("203144"))
 		Kind.STEAM:
-			status = ["READY", "STEAMING", "DONE!", "BROKEN"][state]
+			status = ["READY", "STEAMING", "DONE!"][state]
 			if state == State.WORKING:
 				draw_rect(Rect2(-size.x / 2.0 + 8, bar_y, (size.x - 16) * (1.0 - work_left / 3.0), 8), Color("203144"))
 		Kind.SERVE:
 			for i in drink_spots.size():
 				var at := drink_spot_offset(i) + Vector2(0, 6)
-				draw_arc(at, 12, 0, TAU, 20, Color("203144"), 1.5) # empty spot outline
+				if not is_jammed():
+					draw_arc(at, 12, 0, TAU, 20, Color("203144"), 1.5) # empty spot outline
 				if drink_spots[i] != null:
 					draw_circle(at, 10, drink_spots[i]["drink"].color)
 		Kind.COUNTER:
 			for i in range(items.size()):
 				draw_circle(Vector2(-size.x / 2.0 + 18 + i * 26, 0), 10, items[i].color)
 				draw_string(font, Vector2(-size.x / 2.0 + 10 + i * 26, 4), items[i].label.left(2), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.BLACK)
+	if is_jammed():
+		status = "JAMMED"
+		var bar_w := 40.0 if has_art else size.x - 16.0
+		_draw_jam_bar(Rect2(-bar_w / 2.0, bar_y if has_art else size.y / 2.0 + 3.0, bar_w, 6))
 	if not status.is_empty():
 		draw_string(font, Vector2(-size.x / 2.0 + 8, status_y), status, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12, status_px, Color("1c2636") if not has_art else Color.WHITE)
 	if held != null:
 		draw_circle(Vector2(size.x / 2.0 - 16, 0), 10, held.color)
+
+## Countdown for a jammed station: full when it's just been jammed, empty when it works again.
+func _draw_jam_bar(r: Rect2) -> void:
+	draw_rect(r, Color("1c2636"))
+	draw_rect(Rect2(r.position, Vector2(r.size.x * jam_left / jam_total, r.size.y)), Color("ff6b6b"))
