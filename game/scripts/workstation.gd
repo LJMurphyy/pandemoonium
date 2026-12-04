@@ -21,6 +21,11 @@ var capacity := 3                # COUNTER: how many items fit
 ## Each entry is null or {"drink": item, "customer": customer}. main.gd fills and empties it.
 var drink_spots: Array = [null, null]
 var work_left := 0.0
+var highlighted := false:        # a player is currently targeting this station (main.gd sets it)
+	set(value):
+		if value != highlighted:
+			highlighted = value
+			queue_redraw()
 ## Sabotage: seconds this station stays jammed. While jammed it turns red, refuses every press,
 ## and anything it's making pauses (nothing is lost); it picks up where it left off afterwards.
 var jam_left := 0.0
@@ -211,6 +216,7 @@ func _matching_recipe(have: Array, exact: bool):
 	return null
 
 func _draw() -> void:
+	_draw_highlight()
 	if kind == Kind.SUPPLY:
 		# Small round ingredient pot that sits on a table.
 		draw_circle(Vector2.ZERO, size.x / 2.0 - 4, tint)
@@ -267,6 +273,26 @@ func _draw() -> void:
 		draw_string(font, Vector2(-size.x / 2.0 + 8, status_y), status, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12, status_px, Color("1c2636") if not has_art else Color.WHITE)
 	if held != null:
 		draw_circle(Vector2(size.x / 2.0 - 16, 0), 10, held.color)
+
+## Soft glow hugging the station a player is about to interact with: fades out from the edges.
+func _draw_highlight() -> void:
+	if not highlighted:
+		return
+	var glow := Color(1.0, 0.9, 0.4)
+	if kind == Kind.SUPPLY:
+		var radius := size.x / 2.0 - 4
+		for i in 6:
+			var t := float(i) / 5.0
+			draw_circle(Vector2.ZERO, radius + 2.0 + 8.0 * t, Color(glow, 0.16 * (1.0 - t) + 0.02))
+		return
+	# With art, hug the visible pixels of the sprite (the png has empty margins around the mixer).
+	var r := Rect2(-14, -40, 34, 39) if art != null else Rect2(-size / 2.0, size)
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(glow, 0.0)
+	box.set_corner_radius_all(8)
+	box.shadow_color = Color(glow, 0.55)
+	box.shadow_size = 8
+	draw_style_box(box, r.grow(1))
 
 ## Countdown for a jammed station: full when it's just been jammed, empty when it works again.
 func _draw_jam_bar(r: Rect2) -> void:
