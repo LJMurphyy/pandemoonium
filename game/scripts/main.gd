@@ -496,10 +496,21 @@ func _update_targets() -> void:
 		if p.carried != null and p.carried.kind == ItemScript.Kind.DRINK:
 			preferred = stations.filter(func(st): return st.kind == WORKSTATION_SCRIPT.Kind.SERVE)
 		p.target = TARGETING.pick_target(p.position, p.facing, stations, p.target, preferred)
+	_refresh_highlights()
+
+## Glow every station someone is targeting.
+func _refresh_highlights() -> void:
+	var targeted: Array = []
+	for p in characters.values():
+		if p.target != null:
+			targeted.append(p.target)
+	for st in stations:
+		st.highlighted = targeted.has(st)
 
 func _clear_targets() -> void:
 	for p in characters.values():
 		p.target = null
+	_refresh_highlights()
 
 ## Solo test mode: a TEMPORARY dev tool so one person can test without phones, the server or a
 ## second player. Remove it before the release build.

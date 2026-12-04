@@ -34,13 +34,13 @@ func _initialize() -> void:
 
 	print("Ranges")
 	check(pick(here, none, []) == null, "no stations -> null")
-	var near := station("Near", Vector2(70, 0))
-	check(pick(here, none, [near]) == near, "station at 70 px (inside ENTER 80) -> picked")
-	var far := station("Far", Vector2(90, 0))
-	check(pick(here, none, [far]) == null, "new station at 90 px (outside ENTER) -> not picked")
-	check(pick(here, none, [far], far) == far, "current target at 90 px (inside KEEP 100) -> kept")
-	var gone := station("Gone", Vector2(105, 0))
-	check(pick(here, none, [gone], gone) == null, "current target at 105 px (outside KEEP) -> dropped")
+	var near := station("Near", Vector2(55, 0))
+	check(pick(here, none, [near]) == near, "station at 55 px (inside ENTER 65) -> picked")
+	var far := station("Far", Vector2(75, 0))
+	check(pick(here, none, [far]) == null, "new station at 75 px (outside ENTER) -> not picked")
+	check(pick(here, none, [far], far) == far, "current target at 75 px (inside KEEP 80) -> kept")
+	var gone := station("Gone", Vector2(85, 0))
+	check(pick(here, none, [gone], gone) == null, "current target at 85 px (outside KEEP) -> dropped")
 
 	print("Closest wins when nothing else applies")
 	var a := station("A", Vector2(-40, 0))
@@ -79,7 +79,7 @@ func _initialize() -> void:
 	check(pick(here, none, [serve, trash], null, [serve]) == serve, "preferred at 60 beats closer Trash at 20")
 	check(pick(here, none, [serve, trash], trash, [serve]) == serve, "preferred beats sticky current")
 	check(pick(here, none, [serve, trash]) == trash, "not preferred -> normal rules (Trash)")
-	var far_serve := station("FarServe", Vector2(90, 0))
+	var far_serve := station("FarServe", Vector2(75, 0))
 	check(pick(here, none, [far_serve, trash], null, [far_serve]) == trash,
 		"preferred outside ENTER -> ignored")
 	check(pick(here, none, [far_serve, trash], far_serve, [far_serve]) == far_serve,
