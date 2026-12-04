@@ -1,4 +1,10 @@
 extends Node2D
+
+const BELL_ART = preload("res://assets/sprites/stations/emergency_button.png")
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	
 ## Visual only. The host in main.gd validates all interactions.
 var seconds := 0
 var used := 0
@@ -14,14 +20,11 @@ func update_status(cooldown: float, calls: int, limit: int, active: bool) -> voi
 
 func _draw() -> void:
 	var available := seconds <= 0 and used < maximum and not busy
-	var tint := Color("ff6b5b") if available else Color("887b70")
+	# var tint := Color("ff6b5b") if available else Color("887b70")
 	draw_circle(Vector2.ZERO, 63, Color(1.0, 0.8, 0.5, 0.10))
 	draw_arc(Vector2.ZERO, 65.0, 0.0, TAU, 48, Color(1.0, 0.8, 0.5, 0.45), 2.0, true)
-	draw_rect(Rect2(-28, -25, 56, 43), Color("38251a"))
-	draw_rect(Rect2(-25, -22, 50, 37), Color("e6c69d"))
-	draw_circle(Vector2(0, -4), 16, Color("6f2927"))
-	draw_circle(Vector2(0, -8), 15, tint)
-	draw_circle(Vector2(-5, -13), 4, Color("ffd4b2"))
+	# greyed out while the bell can't be used
+	draw_texture_rect(BELL_ART, Rect2(-24, -48, 48, 72), false, Color.WHITE if available else Color(0.55, 0.55, 0.55))
 	var font := ThemeDB.fallback_font
 	draw_string(font, Vector2(-80, -33), "EMERGENCY BELL", HORIZONTAL_ALIGNMENT_CENTER, 160, 15, Color.WHITE)
 	var status := "INTERACT  |  %d left" % (maximum - used)

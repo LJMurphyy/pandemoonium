@@ -39,3 +39,32 @@ static func drink(r: Resource):
 	it.color = r.color
 	it.recipe = r
 	return it
+
+#r emembers each sprite after the first look-up, so drawing every frame stays cheap
+static var _icons := {}
+
+# sprite for this item from assets/sprites/items/<id>.png
+# returns null if there's no art for it yet, so callers can fall back to the coloured circle
+func get_icon() -> Texture2D:
+	var key := id.to_lower().replace(" ", "_")
+	if not _icons.has(key):
+		var path := "res://assets/sprites/items/%s.png" % key
+		_icons[key] = load(path) if ResourceLoader.exists(path) else null
+	return _icons[key]
+
+# the visible part of each sprite
+static var _icon_rects := {}
+
+# draws this item onto `canvas` (call it from that node's _draw): the visible part of its
+# sprite fitted into a box_px square, with its bottom centre on `at`
+# items without art are drawn as the old coloured circle
+func draw_at(canvas: CanvasItem, at: Vector2, box_px := 22.0) -> void:
+	var icon := get_icon()
+	if icon == null:
+		canvas.draw_circle(at - Vector2(0, 10), 10, color)
+		return
+	if not _icon_rects.has(icon):
+		_icon_rects[icon] = Rect2(icon.get_image().get_used_rect())
+	var src: Rect2 = _icon_rects[icon]
+	var dest_size := src.size * (box_px / maxf(src.size.x, src.size.y))
+	canvas.draw_texture_rect_region(icon, Rect2(at - Vector2(dest_size.x / 2.0, dest_size.y), dest_size), src)

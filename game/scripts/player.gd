@@ -14,6 +14,8 @@ var impostor := false
 var facing := Vector2.DOWN
 var target = null # the station this player's INTERACT goes to; main.gd updates it each frame (targeting.gd)
 var buffer_left := 0.0 # seconds a press with no target is still remembered (input buffer)
+var visual: AnimatedSprite2D # the cow (PlayerVisual)
+var carried_sprite: Sprite2D # the carried item, drawn on the cow's 320 x 320 artboard
 
 func configure(number: int, is_impostor: bool) -> void:
 	player_number = number
@@ -83,10 +85,33 @@ func _ready() -> void:
 	collision_layer = 1
 	collision_mask = 2
 	queue_redraw()
-	var visual := preload("res://scenes/PlayerVisual.tscn").instantiate()
+	visual = preload("res://scenes/PlayerVisual.tscn").instantiate()
 	visual.scale = Vector2(0.25, 0.25) # tune later
 	add_child(visual)
 	visual.material.set_shader_parameter("tint", color)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	# some item art shares the cow's artboard, so it copies the cow's scale and offset
+	# added after the cow, so it draws on top of it
+	carried_sprite = Sprite2D.new()
+	carried_sprite.scale = visual.scale
+	carried_sprite.offset = visual.offset
+	add_child(carried_sprite)
+
+# shows the carried item's sprite facing the same way as the cow
+# two kinds of item art: 320 x 320 is drawn on the cow's artboard, so it copies the cow
+# 192 x 288 is station art (milk, cups, ice), so it's shrunk and held in front of the cow
+func _process(_delta: float) -> void:
+	var icon: Texture2D = carried.get_icon() if carried != null else null
+	carried_sprite.texture = icon
+	carried_sprite.flip_h = visual.flip_h
+	if icon != null and icon.get_height() == 288:
+		carried_sprite.scale = Vector2(0.14, 0.14)
+		carried_sprite.offset = Vector2(0, -40) # bottom of the object (y 184 on the artboard) sits on the sprite's origin
+		carried_sprite.position = Vector2(-12 if visual.flip_h else 12, -6)
+	else:
+		carried_sprite.scale = visual.scale
+		carried_sprite.offset = visual.offset
+		carried_sprite.position = Vector2.ZERO
 
 func _physics_process(_delta: float) -> void:
 	velocity = direction.limit_length(1.0) * WALK_SPEED
@@ -103,6 +128,6 @@ func _draw() -> void:
 	var width := minf(160.0, font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
 	draw_rect(Rect2(-width / 2.0 - 4.0, -44, width + 8.0, 21), Color(0.1, 0.06, 0.04, 0.85))
 	draw_string(font, Vector2(-width / 2.0, -28), tag, HORIZONTAL_ALIGNMENT_LEFT, width, 16, Color.WHITE)
-	if carried != null:
+	if carried != null and carried.get_icon() == null:
 		draw_circle(Vector2(20, -20), 9, carried.color)
 		draw_string(ThemeDB.fallback_font, Vector2(15, -16), carried.label.left(2), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.BLACK)
