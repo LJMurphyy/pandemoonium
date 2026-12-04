@@ -17,7 +17,11 @@ var contents: Array[String] = [] # MIX: ingredients added so far
 var held = null                  # MIX/STEAM: the finished output waiting to be taken
 var items: Array = []            # COUNTER: everything set down here
 var capacity := 3                # COUNTER: how many items fit
+## SERVE: drinks waiting on the counter for the customer who ordered them, one per spot.
+## Each entry is null or {"drink": item, "customer": customer}. main.gd fills and empties it.
+var drink_spots: Array = [null, null]
 var work_left := 0.0
+var art: Texture2D = null        # optional sprite (192x288, see docs/STYLE_GUIDE.md); replaces the tinted box
 
 func setup(p_kind: int, p_name: String, pos: Vector2, p_size: Vector2, p_tint: Color) -> void:
 	kind = p_kind
@@ -26,13 +30,20 @@ func setup(p_kind: int, p_name: String, pos: Vector2, p_size: Vector2, p_tint: C
 	size = p_size
 	tint = p_tint
 
+## Draw this sprite instead of the tinted box. Art is drawn at 4x and shown at 0.25 scale,
+## with the counter tile it sits on centered on the station.
+func set_art(texture: Texture2D) -> void:
+	art = texture
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	queue_redraw()
+
 func tick(delta: float) -> void:
 	if state == State.WORKING:
 		work_left -= delta
 		if work_left <= 0.0:
 			state = State.DONE
 			if kind == Kind.STEAM:
-				held = ItemScript.ingredient("steamed_milk", "Steamed Milk", Color("fff1d6"))
+				held = ItemScript.from_id("steamed_milk")
 			else:
 				held = ItemScript.drink(recipe)
 	queue_redraw()
@@ -42,7 +53,7 @@ func interact(player, game) -> void:
 	match kind:
 		Kind.SUPPLY:
 			if player.carried == null:
-				player.carried = ItemScript.ingredient(supply_id, station_name.capitalize(), tint)
+				player.carried = ItemScript.from_id(supply_id)
 				game.announce("P%d grabbed %s." % [player.player_number, station_name.to_lower()])
 			else:
 				game.announce("P%d: hands full." % player.player_number)
@@ -54,22 +65,53 @@ func interact(player, game) -> void:
 				player.carried = items.pop_back()
 			elif player.carried != null:
 				game.announce("P%d: counter is full." % player.player_number)
+			else:
+				game.announce("P%d: the counter is empty." % player.player_number)
 		Kind.TRASH:
 			if player.carried != null:
 				game.announce("P%d trashed %s." % [player.player_number, player.carried.label])
 				player.carried = null
+			else:
+				game.announce("P%d: nothing to throw away." % player.player_number)
 		Kind.MIX:
 			_interact_mix(player, game)
 		Kind.STEAM:
 			_interact_steam(player, game)
 		Kind.SERVE:
 			if player.carried != null and player.carried.kind == ItemScript.Kind.DRINK:
+				if free_drink_spot() == -1:
+					game.announce("P%d: the serve counter is full. Wait for a customer to take a drink." % player.player_number)
+					return
 				var drink = player.carried
 				player.carried = null
-				game.serve_drink(player, drink)
+				game.serve_drink(player, drink, self)
 			elif player.carried != null:
 				game.announce("P%d: that's not a drink." % player.player_number)
+			else:
+				game.announce("P%d: nothing to serve." % player.player_number)
 	queue_redraw()
+
+## SERVE: first empty drink spot, or -1 if the counter is full.
+func free_drink_spot() -> int:
+	return drink_spots.find(null)
+
+## SERVE: where drink spot `i` is drawn (relative to the station).
+func drink_spot_offset(i: int) -> Vector2:
+	return Vector2((i - (drink_spots.size() - 1) / 2.0) * 48.0, 0)
+
+## SERVE: put a drink on spot `i` for `customer` to pick up.
+func put_drink(i: int, drink, customer) -> void:
+	drink_spots[i] = {"drink": drink, "customer": customer}
+	queue_redraw()
+
+## SERVE: take the drink off spot `i` (the customer picked it up). Returns the drink or null.
+func take_drink(i: int):
+	if i < 0 or i >= drink_spots.size() or drink_spots[i] == null:
+		return null
+	var drink = drink_spots[i]["drink"]
+	drink_spots[i] = null
+	queue_redraw()
+	return drink
 
 func _interact_steam(player, game) -> void:
 	match state:
@@ -81,11 +123,17 @@ func _interact_steam(player, game) -> void:
 				game.announce("Steaming milk...")
 			elif player.carried != null:
 				game.announce("P%d: the steamer only takes milk." % player.player_number)
+			else:
+				game.announce("P%d: the steamer needs milk." % player.player_number)
+		State.WORKING:
+			game.announce("P%d: the steamer is still working." % player.player_number)
 		State.DONE:
 			if player.carried == null:
 				player.carried = held
 				held = null
 				state = State.IDLE
+			else:
+				game.announce("P%d: hands full. Put that down first." % player.player_number)
 		State.SABOTAGED:
 			state = State.IDLE
 			held = null
@@ -94,10 +142,22 @@ func _interact_mix(player, game) -> void:
 	match state:
 		State.IDLE:
 			var c = player.carried
-			if c == null or c.kind != ItemScript.Kind.INGREDIENT:
+			if c == null:
+				if contents.is_empty():
+					game.announce("P%d: the mixer is empty. Add an ingredient." % player.player_number)
+				else:
+					# Take the last ingredient back out, so a wrong one can't block the mixer.
+					player.carried = ItemScript.from_id(contents.pop_back())
+					game.announce("P%d took the %s back out." % [player.player_number, player.carried.label.to_lower()])
+				return
+			if c.kind != ItemScript.Kind.INGREDIENT:
+				game.announce("P%d: drinks can't go in the mixer." % player.player_number)
 				return
 			if contents.has(c.id) or _matching_recipe(contents + [c.id], false) == null:
-				game.announce("P%d: that doesn't go in any recipe with what's in the mixer." % player.player_number)
+				if c.id == "milk":
+					game.announce("P%d: Steam the milk first!" % player.player_number)
+				else:
+					game.announce("P%d: that doesn't go in any recipe with what's in the mixer." % player.player_number)
 				return
 			contents.append(c.id)
 			player.carried = null
@@ -106,6 +166,8 @@ func _interact_mix(player, game) -> void:
 				state = State.WORKING
 				work_left = recipe.work_seconds
 				game.announce("Mixing a %s..." % recipe.display_name)
+		State.WORKING:
+			game.announce("P%d: the mixer is still working." % player.player_number)
 		State.DONE:
 			if player.carried == null:
 				player.carried = held
@@ -114,6 +176,8 @@ func _interact_mix(player, game) -> void:
 				state = State.IDLE
 				recipe = null
 				game.announce("P%d took the %s." % [player.player_number, player.carried.label])
+			else:
+				game.announce("P%d: hands full. Put that down first." % player.player_number)
 		State.SABOTAGED:
 			state = State.IDLE
 			contents.clear()
@@ -140,11 +204,19 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, size.x / 2.0 - 4, 0, TAU, 24, Color("203144"), 2.0)
 		draw_string(ThemeDB.fallback_font, Vector2(-size.x / 2.0, 4), station_name, HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, Color("1c2636"))
 		return
+	var has_art := art != null
 	var rect := Rect2(-size / 2.0, size)
-	draw_rect(rect, tint)
-	draw_rect(rect, Color("203144"), false, 3.0)
+	if has_art:
+		draw_texture_rect(art, Rect2(-24, -48, 48, 72), false)
+	else:
+		draw_rect(rect, tint)
+		draw_rect(rect, Color("203144"), false, 3.0)
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(-size.x / 2.0 + 6, -size.y / 2.0 - 6), station_name, HORIZONTAL_ALIGNMENT_LEFT, size.x, 14, Color.WHITE)
+	var label_y := -54.0 if has_art else -size.y / 2.0 - 6.0
+	var status_y := 38.0 if has_art else 5.0
+	var bar_y := 42.0 if has_art else size.y / 2.0 - 16.0
+	var status_px := 16 if size.x >= 90.0 else 10 # narrow stations (the steamer) get smaller text
+	draw_string(font, Vector2(-size.x / 2.0 + 6, label_y), station_name, HORIZONTAL_ALIGNMENT_LEFT, size.x, 14, Color.WHITE)
 	var status := ""
 	match kind:
 		Kind.MIX:
@@ -153,16 +225,22 @@ func _draw() -> void:
 				status = "+".join(contents) if not contents.is_empty() else "EMPTY"
 			if state == State.WORKING and recipe:
 				var frac := float(1.0 - work_left / recipe.work_seconds)
-				draw_rect(Rect2(-size.x / 2.0 + 8, size.y / 2.0 - 16, (size.x - 16) * frac, 8), Color("203144"))
+				draw_rect(Rect2(-size.x / 2.0 + 8, bar_y, (size.x - 16) * frac, 8), Color("203144"))
 		Kind.STEAM:
 			status = ["READY", "STEAMING", "DONE!", "BROKEN"][state]
 			if state == State.WORKING:
-				draw_rect(Rect2(-size.x / 2.0 + 8, size.y / 2.0 - 16, (size.x - 16) * (1.0 - work_left / 3.0), 8), Color("203144"))
+				draw_rect(Rect2(-size.x / 2.0 + 8, bar_y, (size.x - 16) * (1.0 - work_left / 3.0), 8), Color("203144"))
+		Kind.SERVE:
+			for i in drink_spots.size():
+				var at := drink_spot_offset(i) + Vector2(0, 6)
+				draw_arc(at, 12, 0, TAU, 20, Color("203144"), 1.5) # empty spot outline
+				if drink_spots[i] != null:
+					draw_circle(at, 10, drink_spots[i]["drink"].color)
 		Kind.COUNTER:
 			for i in range(items.size()):
 				draw_circle(Vector2(-size.x / 2.0 + 18 + i * 26, 0), 10, items[i].color)
 				draw_string(font, Vector2(-size.x / 2.0 + 10 + i * 26, 4), items[i].label.left(2), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.BLACK)
 	if not status.is_empty():
-		draw_string(font, Vector2(-size.x / 2.0 + 8, 5), status, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12, 16, Color("1c2636"))
+		draw_string(font, Vector2(-size.x / 2.0 + 8, status_y), status, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12, status_px, Color("1c2636") if not has_art else Color.WHITE)
 	if held != null:
 		draw_circle(Vector2(size.x / 2.0 - 16, 0), 10, held.color)

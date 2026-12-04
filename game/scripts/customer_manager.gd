@@ -2,40 +2,55 @@ extends Node2D
 ## Customers for a shift (#27): spawns them at random times, keeps the line moving,
 ## and hands their orders to Sruti's OrderManager (#30).
 ##
-## Flow: door -> walk up the side lane -> back of the line -> register (orders by
-## themselves, no player needed) -> steps aside to a pickup spot so the line moves up
-## -> leaves happy when served, angry when their patience runs out.
-signal customer_served(customer)
+## Flow: walk in from the bottom -> back of the register line -> order at the register (by
+## themselves, no player needed; takes 0-2s, then the ticket appears) -> walk along the front row to a free
+## spot in the waiting area by the Serve counter -> wait. Drinks come out in any order:
+## when a drink is served, the customer who ordered it walks up to the counter, takes it
+## and leaves (main.gd calls collect() to say which of the counter's drink spots it is on).
+## If their patience runs out first, they leave angry: straight down and off the screen.
+signal customer_served(customer)       # their drink is on the counter (they now walk to get it)
 signal customer_left_angry(customer)
+signal drink_collected(customer, slot) # they reached the counter and took the drink at `slot`
 
 const Customer = preload("res://scripts/customer.gd")
 
-## --- Layout: placeholder spots beside SERVE until Grace's World.tscn (#23) has markers ---
-const DOOR := Vector2(1000, 625)
-const LANE_X := 955.0 # customers walk in along this lane, beside the line, never through it
-## LINE_SPOTS[0] is the register; the rest is the line behind it.
-const LINE_SPOTS := [Vector2(915, 405), Vector2(915, 460), Vector2(915, 515), Vector2(915, 570), Vector2(915, 625)]
-## Where customers wait for their drink. Filled from the far end, so a new customer only
-## walks past empty spots; when someone leaves, everyone nearer the register shuffles over.
-const PICKUP_SPOTS := [Vector2(690, 405), Vector2(745, 405), Vector2(800, 405), Vector2(855, 405)]
+## --- Layout: defaults. main.gd replaces them with World.tscn's layout via set_layout() ---
+## Rows of the customer strip at the bottom of the screen: the front row (nearest the counter)
+## is the walkway; the back row is where customers stand, in line or waiting.
+const FRONT_Y := 648.0
+const BACK_Y := 696.0
+const DOOR := Vector2(432, 768) # off-screen below; they walk straight up into the back row
+## LINE_SPOTS[0] is the register; the rest is the line behind it (to its right).
+const LINE_SPOTS := [Vector2(96, BACK_Y), Vector2(152, BACK_Y), Vector2(208, BACK_Y), Vector2(264, BACK_Y), Vector2(320, BACK_Y)]
+## Waiting area by the Serve counter, best spot (nearest the counter) first. Customers keep
+## their spot until they get their drink, so players can tell who ordered what. One spot per
+## open order (MAX_OPEN_ORDERS).
+const WAIT_SPOTS := [Vector2(824, BACK_Y), Vector2(768, BACK_Y), Vector2(880, BACK_Y), Vector2(712, BACK_Y)]
+## Where a customer stands to take a drink from each of the Serve counter's drink spots.
+const PICKUP_SPOTS := [Vector2(792, FRONT_Y), Vector2(840, FRONT_Y)]
+const EXIT := Vector2(1008, FRONT_Y) # off-screen right; happy customers walk out this way
 ## Placeholder until Sruti's recipes (#29).
 const RECIPES := ["drink"]
 const TINTS := [Color("f4d6b0"), Color("c9e4ca"), Color("d7c9f2"), Color("f6c6c6"), Color("cfe3f5")]
 
-## --- Spawning: random gaps, so customers can pile up fast or trickle in slowly ---
-## Normal gaps are random (exponential, like real arrivals) around an average that
-## shrinks as the shift goes on. Sometimes a rush happens: a few customers back to back.
-const START_GAP := 9.0 # average seconds between customers at the start of the shift
+## --- Spawning: a steady stream of customers at random times ---
+## Most gaps are random around an average (which shrinks as the shift goes on), so customers
+## keep coming without long silences. Now and then a small rush: 2-3 customers back to back.
+## Rushes are rare and never follow each other, so orders stack up sometimes, not all the time.
+const START_GAP := 7.0 # average seconds between customers at the start of the shift
 const END_GAP := 4.0 # ...and by the end of it
-const MIN_GAP := 1.0 # outside a rush, never two in the same second
-const MAX_GAP := 2.5 # longest quiet spell is 2.5x the current average
-const RUSH_CHANCE := Vector2(0.10, 0.30) # chance the next arrival starts a rush (start, end of shift)
-const RUSH_SIZE := Vector2i(2, 4) # customers in a rush
-const RUSH_GAP := Vector2(0.6, 1.4) # seconds between rush customers
+const GAP_SPREAD := 0.5 # each normal gap is the average +/- 50% (7s average: 3.5s to 10.5s)
+const RUSH_CHANCE := Vector2(0.08, 0.18) # chance the next arrival starts a rush (start, end of shift)
+const RUSH_SIZE := Vector2i(2, 3) # customers in a rush
+const RUSH_GAP := Vector2(0.8, 1.5) # seconds between rush customers
+const CALM_AFTER_RUSH := 2 # normal arrivals before another rush can happen
 const FIRST_CUSTOMER := 2.0 # seconds into the shift
 
 ## --- Customers ---
-const ORDER_SECONDS := 1.5 # time spent ordering at the register
+const ORDER_TIME := Vector2(0.0, 2.0) # seconds spent ordering at the register: random, from instant to 2s
+## The order queue holds at most this many open orders (4 tickets fit on screen). While it's
+## full, the customer at the register waits without ordering, and the line behind them waits too.
+const MAX_OPEN_ORDERS := 4
 const PATIENCE := Vector2(30.0, 45.0) # seconds a customer waits for their drink...
 const PATIENCE_END_SCALE := 0.7 # ...shrinking to 70% by the end of the shift
 
@@ -49,9 +64,18 @@ var shift_length := 180.0
 var shift_time := 0.0
 var next_spawn := 0.0
 var rush_left := 0
+var calm_left := 0
 var order_timer := 0.0
-var line: Array = [] # line[i] stands at LINE_SPOTS[i]
-var waiting: Array = [] # waiting[i] stands at PICKUP_SPOTS[i], oldest order first
+var door: Vector2 = DOOR
+var front_y: float = FRONT_Y
+var line_spots: Array = LINE_SPOTS
+var wait_spots: Array = WAIT_SPOTS
+var pickup_spots: Array = PICKUP_SPOTS
+var exit: Vector2 = EXIT
+var line: Array = [] # line[i] stands at line_spots[i]
+var waiting: Array = [] # ordered and waiting for their drink, oldest order first
+var wait_slot: Array = [] # wait_slot[i] is the customer at wait_spots[i], or null
+var heading_to: Dictionary = {} # customer walking to the counter -> drink spot index
 
 func _ready() -> void:
 	rng.randomize()
@@ -59,6 +83,17 @@ func _ready() -> void:
 	if net:
 		net.disconnected.connect(clear)
 		net.message_received.connect(_on_message)
+
+## Point customers at a different layout (main.gd passes World.get_customer_layout()).
+## Keys: door, front_y, line, wait, pickup, exit (same meaning as the constants above).
+## Call before start_shift(). Needs at least one spot in each list.
+func set_layout(layout: Dictionary) -> void:
+	door = layout.get("door", DOOR)
+	front_y = layout.get("front_y", FRONT_Y)
+	line_spots = layout.get("line", LINE_SPOTS)
+	wait_spots = layout.get("wait", WAIT_SPOTS)
+	pickup_spots = layout.get("pickup", PICKUP_SPOTS)
+	exit = layout.get("exit", EXIT)
 
 ## Start a new shift (round). Clears any customers left from the last one.
 func start_shift(length_seconds: float) -> void:
@@ -82,22 +117,34 @@ func clear() -> void:
 		c.queue_free()
 	line.clear()
 	waiting.clear()
+	wait_slot.clear()
+	wait_slot.resize(wait_spots.size())
+	heading_to.clear()
 	running = false
 	shift_time = 0.0
 	rush_left = 0
+	calm_left = 0
 	order_timer = 0.0
 
-## Temporary, until OrderManager exists: main.gd calls this when a drink is served.
-## The customer who has waited longest for that recipe takes it and leaves happy.
-## Returns false if nobody wants it (or if OrderManager is handling orders).
+## Without an OrderManager (tests): a drink was served. The customer who has waited longest
+## for that recipe walks to the counter for it. Returns false if nobody wants it (or if
+## OrderManager is handling orders).
 func serve(recipe: String) -> bool:
 	if _has_order_manager():
 		return false
 	for c in waiting:
 		if c.recipe == recipe and c.state == Customer.State.WAITING:
-			_leave(c, true)
+			_send_for_drink(c)
 			return true
 	return false
+
+## main.gd: this customer's drink was put on the Serve counter's drink spot `slot`.
+## They walk there (from wherever they are) to take it.
+func collect(c, slot: int) -> void:
+	if not heading_to.has(c):
+		return
+	heading_to[c] = clampi(slot, 0, pickup_spots.size() - 1)
+	c.walk_to([Vector2(c.position.x, front_y), pickup_spots[heading_to[c]]])
 
 func _process(delta: float) -> void:
 	if running and not paused:
@@ -107,7 +154,7 @@ func _process(delta: float) -> void:
 func tick(delta: float) -> void:
 	shift_time += delta
 	if shift_time >= next_spawn:
-		if line.size() < LINE_SPOTS.size():
+		if line.size() < line_spots.size():
 			_spawn()
 			next_spawn = shift_time + next_gap()
 		else:
@@ -116,44 +163,63 @@ func tick(delta: float) -> void:
 		if not c.is_queued_for_deletion():
 			c.tick(delta)
 	_run_register(delta)
+	_run_pickups()
 	if not _has_order_manager():
 		for c in waiting.duplicate():
 			if c.patience_left <= 0.0:
-				_leave(c, false)
+				_leave_angry(c)
 
-## Seconds until the next customer. Random each time: usually around the average,
-## sometimes much sooner (or a rush), sometimes a quiet spell.
+## Seconds until the next customer: usually around the current average, sometimes the
+## start of a short rush.
 func next_gap() -> float:
 	var progress := clampf(shift_time / shift_length, 0.0, 1.0)
 	if rush_left > 0:
 		rush_left -= 1
+		if rush_left == 0:
+			calm_left = CALM_AFTER_RUSH
 		return rng.randf_range(RUSH_GAP.x, RUSH_GAP.y)
-	if rng.randf() < lerpf(RUSH_CHANCE.x, RUSH_CHANCE.y, progress):
+	if calm_left == 0 and rng.randf() < lerpf(RUSH_CHANCE.x, RUSH_CHANCE.y, progress):
 		rush_left = rng.randi_range(RUSH_SIZE.x, RUSH_SIZE.y) - 2 # this gap is the first of the rush
+		if rush_left == 0:
+			calm_left = CALM_AFTER_RUSH
 		return rng.randf_range(RUSH_GAP.x, RUSH_GAP.y)
+	calm_left = maxi(0, calm_left - 1)
 	var average := lerpf(START_GAP, END_GAP, progress)
-	var gap := -average * log(maxf(0.000001, 1.0 - rng.randf())) # exponential random gap
-	return clampf(gap, MIN_GAP, average * MAX_GAP)
+	return average * rng.randf_range(1.0 - GAP_SPREAD, 1.0 + GAP_SPREAD)
 
 func _spawn() -> void:
 	var progress := clampf(shift_time / shift_length, 0.0, 1.0)
 	var patience := rng.randf_range(PATIENCE.x, PATIENCE.y) * lerpf(1.0, PATIENCE_END_SCALE, progress)
 	var c = Customer.new()
-	c.setup(DOOR, RECIPES[rng.randi() % RECIPES.size()], patience, TINTS[rng.randi() % TINTS.size()])
+	c.setup(door, RECIPES[rng.randi() % RECIPES.size()], patience, TINTS[rng.randi() % TINTS.size()])
 	add_child(c)
 	line.append(c)
 	_walk_to_line_spot(c, line.size() - 1)
 
-## Walk up the side lane, then step into the spot, so nobody walks through the line.
+## Walk up from the door into the back row (just past the end of the line), then along it to
+## the spot. Everyone in front is already standing still, so nobody walks through the line.
 func _walk_to_line_spot(c, i: int) -> void:
-	var spot: Vector2 = LINE_SPOTS[i]
-	if c.position.x > spot.x + 1.0:
-		c.walk_to([Vector2(LANE_X, c.position.y), Vector2(LANE_X, spot.y), spot])
+	var spot: Vector2 = line_spots[i]
+	if c.position.y > spot.y + 1.0:
+		c.walk_to([Vector2(c.position.x, spot.y), spot])
 	else:
 		c.walk_to([spot])
 
-## The customer at the register orders by themselves, then steps aside to a pickup spot
-## and everyone behind them moves up one spot.
+## Orders not yet served or expired: OrderManager's list, or (without one) the customers waiting.
+func open_orders() -> int:
+	var om := _get_order_manager()
+	if om != null and "orders" in om:
+		return om.orders.size()
+	return waiting.size()
+
+## First free spot in the waiting area (best spots first), or -1 if it's full.
+func _free_wait_slot() -> int:
+	if wait_slot.size() != wait_spots.size():
+		wait_slot.resize(wait_spots.size())
+	return wait_slot.find(null)
+
+## The customer at the register orders by themselves, then walks along the front row to the
+## waiting area, and everyone behind them moves up one spot.
 func _run_register(delta: float) -> void:
 	if line.is_empty():
 		return
@@ -161,32 +227,60 @@ func _run_register(delta: float) -> void:
 	if c.is_walking():
 		return
 	if c.state == Customer.State.IN_LINE:
+		if open_orders() >= MAX_OPEN_ORDERS:
+			return # the order queue is full: wait at the register until an order is done
 		c.state = Customer.State.ORDERING
-		order_timer = ORDER_SECONDS
+		order_timer = rng.randf_range(ORDER_TIME.x, ORDER_TIME.y)
 		return
 	order_timer -= delta
-	if order_timer > 0.0 or waiting.size() >= PICKUP_SPOTS.size():
+	var slot := _free_wait_slot()
+	if order_timer > 0.0 or slot == -1:
 		return # still ordering, or no room to wait yet (so the line backs up)
 	line.pop_front()
 	waiting.append(c)
+	wait_slot[slot] = c
 	c.state = Customer.State.WAITING
-	c.walk_to([PICKUP_SPOTS[waiting.size() - 1]])
+	var spot: Vector2 = wait_spots[slot]
+	c.walk_to([Vector2(c.position.x, front_y), Vector2(spot.x, front_y), spot])
 	_place_order(c)
 	for i in line.size():
 		_walk_to_line_spot(line[i], i)
 
-func _leave(c, was_happy: bool) -> void:
+## Customers who reached the counter take their drink and walk out to the right.
+func _run_pickups() -> void:
+	for c in heading_to.keys():
+		if c.is_walking():
+			continue
+		var slot: int = heading_to[c]
+		heading_to.erase(c)
+		drink_collected.emit(c, slot) # main.gd moves the drink from the counter to c.carrying
+		c.leave(true, [Vector2(exit.x, c.position.y)])
+
+## Stop waiting: free their spot and stop the patience bar. Returns false if they weren't waiting.
+func _stop_waiting(c) -> bool:
 	var i := waiting.find(c)
 	if i == -1:
-		return
+		return false
 	waiting.remove_at(i)
-	c.leave(was_happy)
-	for j in range(i, waiting.size()):
-		waiting[j].walk_to([PICKUP_SPOTS[j]]) # shuffle over to make room
-	if was_happy:
-		customer_served.emit(c)
-	else:
-		customer_left_angry.emit(c)
+	var s := wait_slot.find(c)
+	if s != -1:
+		wait_slot[s] = null
+	return true
+
+## Their drink is ready: walk to the counter (drink spot 0 until main.gd calls collect()).
+func _send_for_drink(c) -> void:
+	if not _stop_waiting(c):
+		return
+	c.state = Customer.State.PICKUP
+	heading_to[c] = 0
+	c.walk_to([Vector2(c.position.x, front_y), pickup_spots[0]])
+	customer_served.emit(c)
+
+func _leave_angry(c) -> void:
+	if not _stop_waiting(c):
+		return
+	c.leave(false, [Vector2(c.position.x, door.y)]) # back out the bottom, the way they came in
+	customer_left_angry.emit(c)
 
 ## --- OrderManager (#30): add_order(recipe, patience_seconds, customer),
 ## signals order_completed(customer) / order_expired(customer) ---
@@ -213,10 +307,10 @@ func _place_order(c) -> void:
 		_get_order_manager().add_order(c.recipe, c.patience_total, c)
 
 func _on_order_completed(customer) -> void:
-	_leave(customer, true)
+	_send_for_drink(customer)
 
 func _on_order_expired(customer) -> void:
-	_leave(customer, false)
+	_leave_angry(customer)
 
 func _on_message(msg: Dictionary) -> void:
 	if str(msg.get("type", "")) == "room_created":

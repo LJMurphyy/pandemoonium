@@ -46,7 +46,7 @@ var menu: Array = []
 func add_order(recipe, patience_seconds: float, customer = null) -> void:
 	if str(recipe) == "drink" and not menu.is_empty():
 		recipe = menu.pick_random()
-		# Make the customer's speech bubble (customer.gd `recipe`) show the real drink.
+		# Give the customer (customer.gd `recipe`) the real drink, so the pickup matches the ticket.
 		if customer != null and "recipe" in customer:
 			customer.recipe = recipe
 	var order := {"recipe": recipe, "patience": patience_seconds, "left": patience_seconds, "customer": customer}
@@ -56,15 +56,20 @@ func add_order(recipe, patience_seconds: float, customer = null) -> void:
 ## Orders carry the recipe NAME (customers order by name, see customer_manager.gd).
 ## Returns true if the drink matched an open order (oldest matching first).
 func serve(drink_recipe: Resource) -> bool:
+	return not serve_order(drink_recipe).is_empty()
+
+## Same as serve(), but returns the order it filled ({recipe, patience, left, customer}),
+## or {} if nobody ordered that drink. main.gd uses the customer to know who picks it up.
+func serve_order(drink_recipe: Resource) -> Dictionary:
 	for order in orders:
 		if str(order["recipe"]) == drink_recipe.display_name:
 			orders.erase(order)
 			served += 1
 			change_satisfaction(ON_TIME_BONUS)
 			order_completed.emit(order["customer"])
-			return true
+			return order
 	change_satisfaction(-WRONG_PENALTY)
-	return false
+	return {}
 
 func change_satisfaction(amount: int) -> void:
 	satisfaction = clampi(satisfaction + amount, 0, MAX_SATISFACTION)
