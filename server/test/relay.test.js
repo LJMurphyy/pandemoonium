@@ -94,3 +94,21 @@ test('host close_room closes the room for everyone right away', () => {
   host.emit('close'); // the socket closing afterwards must not error or recreate anything
   assert.equal(relay.rooms.has(code),false);
 });
+
+
+test('legacy remote emergency calls are rejected; normal input and votes still relay', () => {
+  const host = instance.connect(); host.emitMessage({type:'create_room'});
+  const code = host.last('room_created').code;
+  const a = instance.connect(), b = instance.connect();
+  a.emitMessage({type:'join_room',code}); b.emitMessage({type:'join_room',code});
+  a.emitMessage({type:'ready',ready:true}); b.emitMessage({type:'ready',ready:true});
+  host.emitMessage({type:'start_game'});
+  for(let i=0;i<20;i++) a.emitMessage({type:'call_meeting',playerId:b.last('joined').playerId});
+  assert.equal(host.last('call_meeting'),undefined);
+  a.emitMessage({type:'input',x:0,y:0,action:true});
+  assert.equal(host.last('input').playerId,a.last('joined').playerId);
+  a.emitMessage({type:'vote',target:null,meetingId:1});
+  assert.equal(host.last('vote').meetingId,1);
+  assert.equal(host.last('vote').playerId,a.last('joined').playerId);
+  host.emitMessage({type:'close_room'});
+});
