@@ -56,7 +56,14 @@ var role_map: Dictionary = {}
 var phase := "lobby"
 var stations: Array = []
 var order_manager: Node
-const SABOTAGE_COOLDOWN := 18.0
+## Sabotage jams the impostor's targeted station: it turns red and can't be used for
+## JAM_SECONDS (anything it's making pauses). No satisfaction hit and no announcement:
+## the red station is the only clue, so players have to notice it and work out who was near.
+const JAM_SECONDS := 4.0
+const SABOTAGE_COOLDOWN := 10.0 # tested solo: 8-12 s felt right
+## Solo test mode can change these with [ ] and - = to try out different times.
+var jam_seconds := JAM_SECONDS
+var sabotage_cooldown_total := SABOTAGE_COOLDOWN
 var sabotage_cooldown := 0.0
 var event_message := ""
 var event_timer := 0.0
@@ -206,6 +213,7 @@ func _reset_stations() -> void:
 		st.held = null
 		st.items.clear()
 		st.drink_spots.fill(null)
+		st.jam_left = 0.0
 		st.queue_redraw()
 
 func _network_message(msg: Dictionary) -> void:
@@ -328,6 +336,10 @@ func _process(delta: float) -> void:
 		sabotage_cooldown = maxf(0.0, sabotage_cooldown - delta)
 		for st in stations:
 			st.tick(delta)
+		# A jammed Serve counter also stops customers taking drinks off it until it works again.
+		var serve: Node2D = _serve_station()
+		if is_instance_valid(customers) and serve != null:
+			customers.pickups_paused = serve.is_jammed()
 	_update_targets()
 	for id in characters.keys():
 		var p = characters[id]
@@ -495,15 +507,31 @@ func _clear_targets() -> void:
 ## Press F9 in the lobby to start a round with one keyboard player:
 ## arrows/WASD move, Space = INTERACT, Q = sabotage (the only player is always the impostor).
 ## Press F9 again to stop and go back to the lobby.
+## Tuning sabotage while in solo: [ and ] change how long a station stays jammed,
+## - and = change the sabotage cooldown. Changes last until the game is closed.
 func _input(event: InputEvent) -> void:
-	if not (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F9):
+	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	if not OS.is_debug_build():
 		return
-	if solo:
-		_end_solo()
-	elif phase == "lobby":
-		_start_solo()
+	match event.physical_keycode:
+		KEY_F9:
+			if solo:
+				_end_solo()
+			elif phase == "lobby":
+				_start_solo()
+		KEY_BRACKETLEFT, KEY_BRACKETRIGHT:
+			if solo:
+				jam_seconds = clampf(jam_seconds + (1.0 if event.physical_keycode == KEY_BRACKETRIGHT else -1.0), 1.0, 30.0)
+				_announce_tuning()
+		KEY_MINUS, KEY_EQUAL:
+			if solo:
+				sabotage_cooldown_total = clampf(sabotage_cooldown_total + (2.0 if event.physical_keycode == KEY_EQUAL else -2.0), 2.0, 60.0)
+				sabotage_cooldown = minf(sabotage_cooldown, sabotage_cooldown_total)
+				_announce_tuning()
+
+func _announce_tuning() -> void:
+	announce("Tuning: jam %ds ([ ])  |  sabotage cooldown %ds (- =)" % [int(jam_seconds), int(sabotage_cooldown_total)])
 
 func _start_solo() -> void:
 	solo = true
@@ -511,7 +539,7 @@ func _start_solo() -> void:
 	lobby._fade_music(false)
 	_spawn_player(SOLO_ID, 1)
 	_start_round()
-	announce("Solo test: arrows/WASD move, Space = interact, Q = sabotage, F9 = quit.")
+	announce("Solo: WASD move, Space interact, Q sabotage, [ ] jam time, - = cooldown, F9 quit.")
 
 func _end_solo() -> void:
 	solo = false
@@ -587,21 +615,27 @@ func _serve_station() -> Node2D:
 
 ## Impostor-only feedback stays private (no public "recharging" hint that would give them away):
 ## the impostor's phone gets the cooldown and shows it on the Sabotage button.
+## Jams the station the impostor is targeting (see JAM_SECONDS). Quiet on purpose: no announcement.
+## Solo mode has no phone to show the cooldown, so it says on screen why nothing happened.
 func _sabotage(id: String, p) -> void:
 	if sabotage_cooldown > 0.0:
 		_send_cooldown(id)
+		if solo:
+			announce("Sabotage recharging: %ds" % ceili(sabotage_cooldown))
 		return
-	if p.target == null:
+	var station = p.target
+	if station == null or station.is_jammed():
+		if solo:
+			announce("Nothing in range to sabotage." if station == null else "That station is already jammed.")
 		return
-	sabotage_cooldown = SABOTAGE_COOLDOWN
+	station.jam(jam_seconds)
+	sabotage_cooldown = sabotage_cooldown_total
 	sabotage_count += 1
-	order_manager.change_satisfaction(-20)
 	_send_cooldown(id)
-	announce("A station was sabotaged! Satisfaction -20.")
 
 func _send_cooldown(id: String) -> void:
 	NetworkManager.send_message({"type":"to_player", "playerId":id,
-		"msg":{"type":"sabotage_cooldown", "seconds":sabotage_cooldown, "total":SABOTAGE_COOLDOWN}})
+		"msg":{"type":"sabotage_cooldown", "seconds":sabotage_cooldown, "total":sabotage_cooldown_total}})
 
 func announce(message: String) -> void:
 	event_message = message
