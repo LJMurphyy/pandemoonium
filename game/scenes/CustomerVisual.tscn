@@ -1,0 +1,56 @@
+[gd_scene format=3 uid="uid://hbg1xpvqod56"]
+
+[ext_resource type="Shader" uid="uid://c2vhbl4sca0uy" path="res://shaders/player_recolor.gdshader" id="1_ssrus"]
+[ext_resource type="Texture2D" uid="uid://bwyml47rrycgr" path="res://assets/sprites/customer/npc_idle.png" id="2_rgl33"]
+[ext_resource type="Texture2D" uid="uid://coms512es8eao" path="res://assets/sprites/customer/npc_walk_1.png" id="3_ocfvl"]
+[ext_resource type="Texture2D" uid="uid://bcj2oi2c5vmp2" path="res://assets/sprites/customer/npc_walk_3.png" id="4_d4e0f"]
+[ext_resource type="Script" uid="uid://xixcafdu4jrp" path="res://scripts/player_visual.gd" id="8_ifa11"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5voyj"]
+resource_local_to_scene = true
+shader = ExtResource("1_ssrus")
+shader_parameter/key_color = Color(1, 0.953, 0.89, 1)
+shader_parameter/tint = Color(1, 0.953, 0.89, 1)
+shader_parameter/ink_color = Color(0.165, 0.141, 0.125, 1)
+shader_parameter/grayscale = 0.0
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_e5h1e"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_rgl33")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 1.0
+}, {
+"frames": [],
+"loop": 1,
+"name": &"sprint",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_ocfvl")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_rgl33")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_d4e0f")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_rgl33")
+}],
+"loop": 1,
+"name": &"walk",
+"speed": 6.0
+}]
+
+[node name="PlayerVisual" type="AnimatedSprite2D" unique_id=1058750477]
+texture_filter = 4
+material = SubResource("ShaderMaterial_5voyj")
+sprite_frames = SubResource("SpriteFrames_e5h1e")
+animation = &"walk"
+offset = Vector2(0, -128)
+script = ExtResource("8_ifa11")

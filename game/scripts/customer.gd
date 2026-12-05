@@ -3,7 +3,7 @@ extends Node2D
 ## counts down patience while it waits for its drink, and turns red when it's running out.
 ## PICKUP: their drink is on the Serve counter and they're walking over to take it
 ## (patience no longer counts down).
-## Uses Logan's cow sprite (PlayerVisual.tscn), recolored per customer.
+## Uses Logan's cow sprite (CustomerVisual.tscn), recolored per customer.
 enum State { IN_LINE, ORDERING, WAITING, LEAVING, PICKUP }
 const WALK_SPEED := 130.0
 ## How they feel. Only SAD shows for now (the cow turns red); mood faces were tried and
@@ -11,7 +11,7 @@ const WALK_SPEED := 130.0
 enum Mood { HAPPY, OK, SAD }
 const MOOD_OK_BELOW := 0.6 # OK once less than 60% of their patience is left...
 const MOOD_SAD_BELOW := 0.3 # ...SAD below 30% (same point the satisfaction meter starts draining)
-const VISUAL_SCENE := preload("res://scenes/PlayerVisual.tscn")
+const VISUAL_SCENE := preload("res://scenes/CustomerVisual.tscn")
 const SPRITE_SCALE := 0.2 # players are 0.25; a little smaller so two rows of customers fit the bottom strip
 var state := State.IN_LINE
 var recipe := ""
@@ -103,6 +103,5 @@ func _update_look() -> void:
 
 func _draw() -> void:
 	if carrying != null:
-		# The cup they just took off the Serve counter, held in front of them.
-		draw_circle(Vector2(0, -6), 7, carrying.color)
-		draw_arc(Vector2(0, -6), 7, 0, TAU, 16, Color("1c2636"), 1.5)
+		# the cup they just took off the Serve counter, held in front of them
+		carrying.draw_at(self, Vector2(0, 2), 16.0)

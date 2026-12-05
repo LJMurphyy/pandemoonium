@@ -6,6 +6,14 @@ const LOBBY_SCRIPT = preload("res://scripts/lobby.gd")
 const WORLD_SCENE = preload("res://scenes/World.tscn")
 const HUD_SCRIPT = preload("res://scripts/hud.gd")
 const MIXER_ART = preload("res://assets/sprites/stations/mixer.png")
+const STATION_ART := {
+	"Coffee": preload("res://assets/sprites/stations/coffee_station.png"),
+	"Matcha": preload("res://assets/sprites/stations/matcha_station.png"),
+	"Chai": preload("res://assets/sprites/stations/chai_station.png"),
+	"Milk": preload("res://assets/sprites/stations/milk.png"),
+	"Syrups": preload("res://assets/sprites/stations/vanilla_syrup.png"),
+	"Steamer": preload("res://assets/sprites/stations/steamer.png"),
+}
 const VICTORY_SCRIPT = preload("res://scripts/victory.gd")
 const WORKSTATION_SCRIPT = preload("res://scripts/workstation.gd")
 const ItemScript = preload("res://scripts/item.gd")
@@ -170,6 +178,8 @@ func _build_stations() -> void:
 		var shown_name: String = str(e[3]) if e.size() > 3 else str((marker.get_node("Label") as Label).text)
 		var station_size: Vector2 = Vector2(48, 48) if e[1] == K.SUPPLY else box.size
 		_add_station(e[1], shown_name, marker.global_position, station_size, box.color, str(e[2]))
+		if STATION_ART.has(e[0]):
+			stations.back().set_art(STATION_ART[e[0]])
 		marker.hide() # the real station draws itself in its place
 
 ## A new room is being made, or the connection is gone: clear the old round.

@@ -34,6 +34,7 @@ const JAM_RED := Color(0.9, 0.18, 0.18, 0.55) # drawn over a jammed station
 var art: Texture2D = null        # optional sprite (192x288, see docs/STYLE_GUIDE.md); replaces the tinted box
 
 func setup(p_kind: int, p_name: String, pos: Vector2, p_size: Vector2, p_tint: Color) -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	kind = p_kind
 	station_name = p_name
 	position = pos
@@ -218,10 +219,13 @@ func _matching_recipe(have: Array, exact: bool):
 func _draw() -> void:
 	_draw_highlight()
 	if kind == Kind.SUPPLY:
-		# Small round ingredient pot that sits on a table.
-		draw_circle(Vector2.ZERO, size.x / 2.0 - 4, tint)
-		draw_arc(Vector2.ZERO, size.x / 2.0 - 4, 0, TAU, 24, Color("203144"), 2.0)
-		draw_string(ThemeDB.fallback_font, Vector2(-size.x / 2.0, 4), station_name, HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, Color("1c2636"))
+		if art != null:
+			draw_texture_rect(art, Rect2(-24, -48, 48, 72), false)
+		else:
+			# Small round ingredient pot that sits on a table.
+			draw_circle(Vector2.ZERO, size.x / 2.0 - 4, tint)
+			draw_arc(Vector2.ZERO, size.x / 2.0 - 4, 0, TAU, 24, Color("203144"), 2.0)
+			draw_string(ThemeDB.fallback_font, Vector2(-size.x / 2.0, 4), station_name, HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, Color("1c2636"))
 		if is_jammed():
 			draw_circle(Vector2.ZERO, size.x / 2.0 - 4, JAM_RED)
 			_draw_jam_bar(Rect2(-size.x / 2.0 + 4, size.x / 2.0, size.x - 8, 5))
@@ -260,11 +264,10 @@ func _draw() -> void:
 				if not is_jammed():
 					draw_arc(at, 12, 0, TAU, 20, Color("203144"), 1.5) # empty spot outline
 				if drink_spots[i] != null:
-					draw_circle(at, 10, drink_spots[i]["drink"].color)
+					drink_spots[i]["drink"].draw_at(self, at + Vector2(0, 10))
 		Kind.COUNTER:
 			for i in range(items.size()):
-				draw_circle(Vector2(-size.x / 2.0 + 18 + i * 26, 0), 10, items[i].color)
-				draw_string(font, Vector2(-size.x / 2.0 + 10 + i * 26, 4), items[i].label.left(2), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.BLACK)
+				items[i].draw_at(self, Vector2(-size.x / 2.0 + 18 + i * 26, 10))
 	if is_jammed():
 		status = "JAMMED"
 		var bar_w := 40.0 if has_art else size.x - 16.0
@@ -272,7 +275,7 @@ func _draw() -> void:
 	if not status.is_empty():
 		draw_string(font, Vector2(-size.x / 2.0 + 8, status_y), status, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12, status_px, Color("1c2636") if not has_art else Color.WHITE)
 	if held != null:
-		draw_circle(Vector2(size.x / 2.0 - 16, 0), 10, held.color)
+		held.draw_at(self, Vector2(size.x / 2.0 - 16, 10))
 
 ## Soft glow hugging the station a player is about to interact with: fades out from the edges.
 func _draw_highlight() -> void:
