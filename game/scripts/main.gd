@@ -39,6 +39,7 @@ const MEETING_LIMIT := 2
 var bell_cooldown := 0.0
 var bell_calls := 0
 var bell_visual: Node2D
+var bell_sfx: AudioStreamPlayer # mixer-finished ding (assets/audio/bell.mp3)
 var meeting_state := "idle"
 var meeting_id := 0
 var meeting_left := 0.0
@@ -89,6 +90,10 @@ func _ready() -> void:
 	lobby = LOBBY_SCRIPT.new()
 	lobby.connect("create_requested", _reset_round)
 	add_child(lobby)
+	bell_sfx = AudioStreamPlayer.new()
+	bell_sfx.stream = load("res://assets/audio/bell.mp3")
+	bell_sfx.max_polyphony = 3 # two mixers can finish together
+	add_child(bell_sfx)
 	victory = VICTORY_SCRIPT.new()
 	victory.ui = lobby # shares the lobby's fonts and widget helpers
 	victory.connect("play_again", _back_to_lobby)
@@ -352,6 +357,8 @@ func _process(delta: float) -> void:
 			if was == WORKSTATION_SCRIPT.State.WORKING and st.state != was:
 				_haptic(station_users.get(st, ""), "done") # stop the rumble, little success tap
 				station_users.erase(st)
+				if st.kind == WORKSTATION_SCRIPT.Kind.MIX:
+					bell_sfx.play() # ding: a drink is ready in the mixer
 		# A jammed Serve counter also stops customers taking drinks off it until it works again.
 		var serve: Node2D = _serve_station()
 		if is_instance_valid(customers) and serve != null:
