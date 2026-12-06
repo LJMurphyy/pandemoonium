@@ -40,6 +40,10 @@ var bell_cooldown := 0.0
 var bell_calls := 0
 var bell_visual: Node2D
 var bell_sfx: AudioStreamPlayer # mixer-finished ding (assets/audio/bell.mp3)
+var round_music: AudioStreamPlayer # in-round music (assets/audio/round_bgm.mp3)
+var round_music_tween: Tween
+const ROUND_MUSIC_DB := -6.0 # same level as the lobby music
+const MEETING_MUSIC_DB := -18.0 # quieter while everyone talks during a meeting
 var meeting_state := "idle"
 var meeting_id := 0
 var meeting_left := 0.0
@@ -94,6 +98,11 @@ func _ready() -> void:
 	bell_sfx.stream = load("res://assets/audio/bell.mp3")
 	bell_sfx.max_polyphony = 3 # two mixers can finish together
 	add_child(bell_sfx)
+	var round_stream: AudioStreamMP3 = load("res://assets/audio/round_bgm.mp3")
+	round_stream.loop = true
+	round_music = AudioStreamPlayer.new()
+	round_music.stream = round_stream
+	add_child(round_music)
 	victory = VICTORY_SCRIPT.new()
 	victory.ui = lobby # shares the lobby's fonts and widget helpers
 	victory.connect("play_again", _back_to_lobby)
@@ -190,6 +199,7 @@ func _build_stations() -> void:
 
 ## A new room is being made, or the connection is gone: clear the old round.
 func _reset_round() -> void:
+	_fade_round_music(-80.0, 0.0)
 	for player in characters.values():
 		player.queue_free()
 	characters.clear()
@@ -282,6 +292,9 @@ func _spawn_player(id: String, number: int) -> void:
 
 func _start_round() -> void:
 	phase = "playing"
+	round_music.volume_db = -40.0
+	round_music.play() # from the top each round
+	_fade_round_music(ROUND_MUSIC_DB, 1.5)
 	station_users.clear()
 	bell_calls = 0
 	bell_cooldown = MEETING_INITIAL_COOLDOWN
@@ -426,6 +439,8 @@ func _call_meeting(id: String) -> void:
 	_sync_meeting()
 
 func _set_meeting_pause(value: bool) -> void:
+	if phase == "playing":
+		_fade_round_music(MEETING_MUSIC_DB if value else ROUND_MUSIC_DB, 0.6)
 	_pause_rumbles(value)
 	order_manager.set_paused(value)
 	customers.set_paused(value)
@@ -582,6 +597,7 @@ func _start_solo() -> void:
 
 func _end_solo() -> void:
 	solo = false
+	_fade_round_music(-80.0, 0.8)
 	order_manager.running = false
 	order_manager.orders.clear()
 	if is_instance_valid(customers):
@@ -708,8 +724,25 @@ func announce(message: String) -> void:
 	event_timer = 4.0
 	NetworkManager.send_message({"type":"game_event", "event":message})
 
+## Fade the round music to `db` over `seconds`; fading to -80 stops it.
+func _fade_round_music(db: float, seconds: float) -> void:
+	if round_music == null:
+		return
+	if round_music_tween:
+		round_music_tween.kill()
+	if seconds <= 0.0:
+		round_music.volume_db = db
+		if db <= -80.0:
+			round_music.stop()
+		return
+	round_music_tween = create_tween()
+	round_music_tween.tween_property(round_music, "volume_db", db, seconds)
+	if db <= -80.0:
+		round_music_tween.tween_callback(round_music.stop)
+
 func _shift_ended(won: bool) -> void:
 	phase = "finished"
+	_fade_round_music(-80.0, 0.8) # the win music takes over
 	_pause_rumbles(true)
 	station_users.clear()
 	_clear_targets()
