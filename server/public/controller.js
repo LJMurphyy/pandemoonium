@@ -60,6 +60,47 @@ function renderMeeting(){
  ballot.replaceChildren(panel);
 }
 
+// Haptics. In the iOS app (ios/PandeMOOnium) the page talks to native haptics through
+// window.webkit.messageHandlers.haptic; kinds: light, medium, heavy, select, success, warning, error,
+// click (a firm tap: pickups, put-downs), rumble (mixer running, for `seconds`), rumble_soft (steamer),
+// rumble_stop and done (stop + success).
+// Android browsers fall back to vibrate; iPhone Safari has nothing.
+const nativeHaptic=window.webkit?.messageHandlers?.haptic;
+document.documentElement.classList.toggle('inApp',!!nativeHaptic);
+function buzz(kind,seconds=0){
+  kind=String(kind);seconds=Math.min(30,Math.max(0,Number(seconds)||0));
+  if(nativeHaptic){try{nativeHaptic.postMessage({kind,seconds});}catch{}return;}
+  if(typeof navigator.vibrate!=='function')return;
+  try{
+    if(kind==='rumble')navigator.vibrate(Math.round(seconds*1000));
+    else if(kind==='rumble_soft'){const p=[];for(let t=0;t<seconds*1000;t+=120)p.push(40,80);navigator.vibrate(p);}
+    else if(kind==='click')navigator.vibrate(20);
+    else if(kind==='rumble_stop')navigator.vibrate(0);
+    else if(kind==='done')navigator.vibrate([0,40,60,40]);
+    else navigator.vibrate(kind==='heavy'||kind==='warning'?30:12);
+  }catch{}
+}
+let lastPhase='lobby';
+// "Try the controls": the in-round controller with no room, server or game. Presses fake the
+// game's replies so the look and haptics can be checked: tap Interact = pickup tap,
+// hold Interact = mixer rumble, hold Sabotage = steamer rumble.
+let sandbox=false,sandboxHold=null;
+function startSandbox(){
+  sandbox=true;code='TEST';number=1;role='impostor';phase='playing';ready=true;hostAway=false;joinError=null;
+  displayName=$('playerName').value.trim()||'You';
+  roster=[{number:1,name:displayName,ready:true,connected:true}];
+  meeting={state:'idle',canCall:false};
+  ui();
+}
+const sandboxDown={};
+function sandboxPress(kind,down){
+  if(!sandbox||sandboxDown[kind]===down)return; // pointerup and lostpointercapture both fire: act once
+  sandboxDown[kind]=down;
+  // Hold (0.45 s) = start a machine: Interact = mixer, Sabotage = steamer. Tap Interact = pickup.
+  if(down){clearTimeout(sandboxHold);sandboxHold=setTimeout(()=>{sandboxHold='machine';buzz(kind==='action'?'rumble':'rumble_soft',3);setTimeout(()=>buzz('done'),3000);},450);return;}
+  if(sandboxHold!=='machine'){clearTimeout(sandboxHold);if(kind==='action')buzz('click');}
+  sandboxHold=null;
+}
 let cooldownEnd=0,cooldownTotal=18; // sabotage cooldown, sent privately by the game
 let uprightOk=false; // player chose to keep the phone upright for this round
 const portrait=window.matchMedia('(orientation: portrait)');
@@ -86,6 +127,7 @@ function ui(){
   // The round is played sideways; everything before it stays upright.
   const playing=inRoom&&!hostAway&&phase==='playing';
   document.body.classList.toggle('playing',playing);
+  if(phase!==lastPhase){if(phase==='playing'&&inRoom)buzz('success');lastPhase=phase;}
   $('controller').classList.toggle('playing',playing);
   $('rotateHint').hidden=!(playing&&portrait.matches&&!uprightOk);
   renderMeeting();
@@ -105,8 +147,9 @@ function ui(){
   $('readyBtn').setAttribute('aria-pressed',String(ready));
   $('readyTitle').textContent=ready?'Ready!':"I'm Ready";
   $('readySub').textContent=ready?'Tap to undo':"Tap when you're set";
-  $('roleLabel').textContent=role==='impostor'?'IMPOSTOR · Sabotage secretly':role==='barista'?'BARISTA · Make drinks':'ROUND STARTING';
-  $('roleLabel').classList.toggle('impostor',role==='impostor');
+  // No role text on screen: anyone glancing at your phone would see it. (The Sabotage button is the only hint.)
+  $('roleLabel').textContent=sandbox?'TEST · Hold to run a machine':'';
+  $('roleLabel').classList.remove('impostor');
   renderRoster();
   tickHost();
 }
@@ -121,7 +164,7 @@ function renderRoster(){
     el.setAttribute('role','listitem');
     el.setAttribute('aria-label',`Player ${n}${n===number?' (you)':''}, ${{ready:'ready',joined:'not ready',empty:'open seat',disc:'reconnecting'}[st]}`);
     el.innerHTML=`<span></span>${st==='ready'?CHECK:st==='joined'?CLOCK:''}`;
-    el.querySelector('span').textContent=p?.name||`P${n}`;
+    el.querySelector('span').textContent=`P${n}`;
     if(p)el.setAttribute('aria-label',`${p.name}, Player ${n}, ${st}`);
     return el;
   }));
@@ -137,7 +180,7 @@ function setHostAway(away){if(away&&!hostAway)hostAwaySince=Date.now();hostAway=
 function showJoinError(message,room){
   const e=JOIN_ERRORS[message];
   joinError=message;
-  for(const id of ['artNotFound','artFull','artStarted'])$(id).hidden=id!==e.art;
+  for(const id of ['artNotFound','artFull','artStarted'])$(id).toggleAttribute('hidden',id!==e.art); // .hidden doesn't exist on <svg>, so use the attribute
   $('errorTitle').textContent=e.title;
   const c=document.createElement('span');c.className='mono';c.textContent=room;
   $('errorText').replaceChildren(e.text[0],c,e.text[1]);
@@ -186,12 +229,13 @@ function openRoom(room){
     const m=JSON.parse(event.data);
     if(m.type==='joined') {setHostAway(m.hostConnected===false);joinError=null;code=m.code;number=m.number;displayName=m.name||`Player ${number}`;store.set('pm:playerName',$('playerName').value.trim());role=m.role||null;phase=m.phase||'lobby';store.set(key(code),m.token);store.set('pandemoonium:last',code);forgetOtherRooms(code);$('roomCode').value=code;$('joinStatus').textContent='';$('status').textContent='';ui();input();}
     else if(m.type==='players') {phase=m.phase||phase;roster=m.players||[];const me=roster.find(p=>p.number===number);if(me){ready=me.ready;displayName=me.name||displayName;}ui();}
-    else if(m.type==='meeting_state'){if(m.meetingId!==meeting.meetingId){pendingVote=null;selectedVote=undefined;}meeting=m;if(m.state!=='idle'||m.eliminated||m.finished)release();renderMeeting();}
+    else if(m.type==='meeting_state'){if(m.meetingId!==meeting.meetingId){pendingVote=null;selectedVote=undefined;if(m.state==='voting')buzz('warning');}meeting=m;if(m.state!=='idle'||m.eliminated||m.finished)release();renderMeeting();}
     else if(m.type==='role'){role=m.role;cooldownEnd=0;ui();}
     else if(m.type==='game_event'){if(phase!=='playing')$('status').textContent=m.event;} // no text hints during a round
     else if(m.type==='sabotage_cooldown'){cooldownTotal=Math.max(1,Number(m.total)||18);cooldownEnd=Date.now()+Math.max(0,Number(m.seconds)||0)*1000;sabotage=false;$('sabotageBtn').classList.remove('pressed');tickCooldown();}
+    else if(m.type==='haptic'){buzz(m.kind,m.seconds);} // from the game, via to_player
     else if(m.type==='room_closed'){forget(code);disconnect('Host closed the room.');}
-    else if(m.type==='host_disconnected'){setHostAway(true);release();ui();}
+    else if(m.type==='host_disconnected'){buzz('rumble_stop');setHostAway(true);release();ui();}
     else if(m.type==='host_reconnected'){setHostAway(false);ui();}
     else if(m.type==='error'){
       if(m.message==='Room not found'){forget(code||room);if(code){disconnect('That room has closed. Enter a new code.');return;}}
@@ -203,7 +247,7 @@ function openRoom(room){
   socket.onerror=()=>{$('joinStatus').textContent='Could not reach the server.';};
 }
 function forget(room){if(!room)return;store.del(key(room));if(store.get('pandemoonium:last')===room)store.del('pandemoonium:last');}
-function disconnect(message){meeting={state:'idle',canCall:false};pendingVote=null;selectedVote=undefined;hostAway=false;uprightOk=false;cooldownEnd=0;const old=socket;socket=null;clearTimeout(retryTimer);release();code=null;role=null;phase='lobby';ready=false;roster=[];ui();$('joinStatus').textContent=message;if(old){old.onclose=null;old.close();}}
+function disconnect(message){buzz('rumble_stop');sandbox=false;clearTimeout(sandboxHold);sandboxHold=null;meeting={state:'idle',canCall:false};pendingVote=null;selectedVote=undefined;hostAway=false;uprightOk=false;cooldownEnd=0;const old=socket;socket=null;clearTimeout(retryTimer);release();code=null;role=null;phase='lobby';ready=false;roster=[];ui();$('joinStatus').textContent=message;if(old){old.onclose=null;old.close();}}
 
 // --- Join form -----------------------------------------------------------------
 $('playerName').value=store.get('pm:playerName');
@@ -213,8 +257,8 @@ $('joinForm').addEventListener('submit',e=>{e.preventDefault();const room=$('roo
 $('retryBtn').onclick=()=>{joinError=null;$('roomCode').value='';$('joinBtn').disabled=true;ui();$('roomCode').focus();};
 $('uprightBtn').onclick=()=>{uprightOk=true;ui();};
 portrait.addEventListener('change',()=>{release();ui();});
-$('readyBtn').onclick=()=>send({type:'ready',ready:!ready});
-$('leaveBtn').onclick=()=>{if(phase==='playing'&&!window.confirm('Leave the round? You can rejoin with the same room code.'))return;send({type:'leave_room'});forget(code);disconnect('Left room.');};
+$('readyBtn').onclick=()=>{buzz('select');send({type:'ready',ready:!ready});};
+$('leaveBtn').onclick=()=>{if(sandbox){disconnect('');return;}if(phase==='playing'&&!window.confirm('Leave the round? You can rejoin with the same room code.'))return;send({type:'leave_room'});forget(code);disconnect('Left room.');};
 
 // --- Controls --------------------------------------------------------------------
 // Floating joystick: touch anywhere in the left zone and the stick appears under the thumb.
@@ -233,7 +277,7 @@ zone.onpointerdown=e=>{
   if(meeting.state!=='idle'||meeting.eliminated||meeting.finished)return;
   if(activePointer!==null)return;
   e.preventDefault();activePointer=e.pointerId;zone.setPointerCapture(e.pointerId);
-  joystick.classList.add('active');zone.classList.add('used'); // 'active' first: no slide-in animation
+  buzz('light');joystick.classList.add('active');zone.classList.add('used'); // 'active' first: no slide-in animation
   const z=zone.getBoundingClientRect(),r=joystick.offsetWidth/2;
   base={x:Math.min(Math.max(e.clientX-z.left,r),z.width-r),y:Math.min(Math.max(e.clientY-z.top,r),z.height-r)};
   joystick.style.left=`${base.x}px`;joystick.style.top=`${base.y}px`;
@@ -242,8 +286,9 @@ zone.onpointerdown=e=>{
 zone.onpointermove=e=>{if(e.pointerId===activePointer)movePointer(e);};
 function stopPad(e){if(e.pointerId!==activePointer)return;activePointer=null;resetBase();axes={x:0,y:0};stick.style.transform='translate(-50%,-50%)';input();}
 zone.onpointerup=stopPad;zone.onpointercancel=stopPad;zone.onlostpointercapture=stopPad;
-function bindPress(id,set){const b=$(id);b.onpointerdown=e=>{if(meeting.state!=='idle'||meeting.eliminated||meeting.finished)return;e.preventDefault();b.setPointerCapture(e.pointerId);set(true);b.classList.add('pressed');input();};const up=()=>{set(false);b.classList.remove('pressed');input();};b.onpointerup=up;b.onpointercancel=up;b.onlostpointercapture=up;}
-bindPress('actionBtn',v=>action=v);bindPress('sabotageBtn',v=>sabotage=v);
+function bindPress(id,set){const b=$(id);b.onpointerdown=e=>{if(meeting.state!=='idle'||meeting.eliminated||meeting.finished)return;e.preventDefault();b.setPointerCapture(e.pointerId);set(true);b.classList.add('pressed');if(b.dataset.haptic!=='none')buzz(b.dataset.haptic||'medium');input();};const up=()=>{set(false);b.classList.remove('pressed');input();};b.onpointerup=up;b.onpointercancel=up;b.onlostpointercapture=up;}
+bindPress('actionBtn',v=>{action=v;sandboxPress('action',v);});bindPress('sabotageBtn',v=>{sabotage=v;sandboxPress('sabotage',v);});
+if(location.hash==='#try')startSandbox(); // open /#try to test the controls without a room
 window.addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{if(document.hidden)release();});document.addEventListener('contextmenu',e=>e.preventDefault());
 // Sabotage button: faded with a shrinking clock sweep until it is available again.
 function tickCooldown(){const left=Math.max(0,cooldownEnd-Date.now());const b=$('sabotageBtn');b.classList.toggle('cooling',left>0);b.style.setProperty('--cool',(left/(cooldownTotal*1000)).toFixed(3));}

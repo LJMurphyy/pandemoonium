@@ -63,6 +63,7 @@ var characters: Dictionary = {}
 var role_map: Dictionary = {}
 var phase := "lobby"
 var stations: Array = []
+var station_users: Dictionary = {} # mixer/steamer -> id of the player who started it (their phone rumbles)
 var order_manager: Node
 ## Sabotage jams the impostor's targeted station: it turns red and can't be used for
 ## JAM_SECONDS (anything it's making pauses). No satisfaction hit and no announcement:
@@ -276,6 +277,7 @@ func _spawn_player(id: String, number: int) -> void:
 
 func _start_round() -> void:
 	phase = "playing"
+	station_users.clear()
 	bell_calls = 0
 	bell_cooldown = MEETING_INITIAL_COOLDOWN
 	meeting_state = "idle"
@@ -345,7 +347,11 @@ func _process(delta: float) -> void:
 	if not order_manager.paused:
 		sabotage_cooldown = maxf(0.0, sabotage_cooldown - delta)
 		for st in stations:
+			var was: int = st.state
 			st.tick(delta)
+			if was == WORKSTATION_SCRIPT.State.WORKING and st.state != was:
+				_haptic(station_users.get(st, ""), "done") # stop the rumble, little success tap
+				station_users.erase(st)
 		# A jammed Serve counter also stops customers taking drinks off it until it works again.
 		var serve: Node2D = _serve_station()
 		if is_instance_valid(customers) and serve != null:
@@ -368,12 +374,12 @@ func _process(delta: float) -> void:
 		# thrown away, and happens as soon as a station comes in range (Celeste's jump buffering).
 		if action_pressed:
 			if p.target != null:
-				_interact(p)
+				_interact(str(id), p)
 			else:
 				p.buffer_press(BUFFER_SECONDS)
 		match p.tick_buffer(delta, p.target != null):
 			"fire":
-				_interact(p)
+				_interact(str(id), p)
 			"expired":
 				announce("P%d: Move closer to a station." % p.player_number)
 		if sabotage_pressed and p.impostor:
@@ -413,6 +419,7 @@ func _call_meeting(id: String) -> void:
 	_sync_meeting()
 
 func _set_meeting_pause(value: bool) -> void:
+	_pause_rumbles(value)
 	order_manager.set_paused(value)
 	customers.set_paused(value)
 	for p in characters.values():
@@ -593,12 +600,39 @@ func _read_solo_keys() -> void:
 		"action": Input.is_physical_key_pressed(KEY_SPACE),
 		"sabotage": Input.is_physical_key_pressed(KEY_Q)})
 
-func _interact(p) -> void:
+func _interact(id: String, p) -> void:
 	var station = p.target
 	if station == null:
 		announce("P%d: Move closer to a station." % p.player_number)
 		return
+	var machine: bool = station.kind == WORKSTATION_SCRIPT.Kind.MIX or station.kind == WORKSTATION_SCRIPT.Kind.STEAM
+	var before := [p.carried, station.state, station.contents.size()]
 	station.interact(p, self)
+	if before == [p.carried, station.state, station.contents.size()]:
+		return # nothing happened, no haptic
+	if machine and station.state == WORKSTATION_SCRIPT.State.WORKING:
+		# Started mixing/steaming: this phone rumbles until it's done (the steamer more softly).
+		station_users[station] = id
+		var kind := "rumble" if station.kind == WORKSTATION_SCRIPT.Kind.MIX else "rumble_soft"
+		_haptic(id, kind, station.work_left)
+	else:
+		_haptic(id, "click") # picked up, put down, added an ingredient, took the drink
+
+## A haptic on one phone. The phone page maps `kind` (click, rumble, rumble_soft, done, rumble_stop, light, medium,
+## heavy, success, warning, ...) to native haptics in the iOS app, or a vibrate on Android.
+## `seconds` is how long a rumble lasts.
+func _haptic(id: String, kind: String, seconds := 0.0) -> void:
+	if id.is_empty():
+		return
+	NetworkManager.send_message({"type":"to_player", "playerId":id, "msg":{"type":"haptic", "kind":kind, "seconds":seconds}})
+
+## Meetings freeze the machines: stop their rumbles, and pick them back up after.
+func _pause_rumbles(paused: bool) -> void:
+	for st in station_users.keys():
+		if paused:
+			_haptic(station_users[st], "rumble_stop")
+		elif st.state == WORKSTATION_SCRIPT.State.WORKING:
+			_haptic(station_users[st], "rumble" if st.kind == WORKSTATION_SCRIPT.Kind.MIX else "rumble_soft", st.work_left)
 
 ## Called by the SERVE station when a player puts a drink down (it has checked there's a free
 ## drink spot). The serve counts right away; the drink then waits on the counter until the
@@ -665,6 +699,8 @@ func announce(message: String) -> void:
 
 func _shift_ended(won: bool) -> void:
 	phase = "finished"
+	_pause_rumbles(true)
+	station_users.clear()
 	_clear_targets()
 	for p in characters.values():
 		p.direction = Vector2.ZERO
