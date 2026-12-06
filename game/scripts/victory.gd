@@ -34,7 +34,9 @@ var dance_frame := 0
 var dance_timer := 0.0
 var music: AudioStreamPlayer # win music, looped while the results are up
 var music_tween: Tween
-const MUSIC_DB := -6.0 # same as the lobby music
+## Music levels are normalized: each track's volume_db brings it to about -21 dBFS (measured
+## loudness), so lobby, round and win music all sound equally loud. Re-measure if a track changes.
+const MUSIC_DB := {true: -8.5, false: -6.0} # impostor_win -12.5 dBFS, baristas_win -14.9 dBFS
 const WIN_MUSIC := {true: "res://assets/audio/impostor_win.mp3", false: "res://assets/audio/baristas_win.mp3"}
 
 
@@ -360,7 +362,7 @@ func _play_music(impostor_won: bool) -> void:
 	if music_tween:
 		music_tween.kill()
 	music.stream = stream
-	music.volume_db = MUSIC_DB
+	music.volume_db = MUSIC_DB[impostor_won]
 	music.play()
 
 

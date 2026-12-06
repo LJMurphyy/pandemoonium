@@ -42,8 +42,10 @@ var bell_visual: Node2D
 var bell_sfx: AudioStreamPlayer # mixer-finished ding (assets/audio/bell.mp3)
 var round_music: AudioStreamPlayer # in-round music (assets/audio/round_bgm.mp3)
 var round_music_tween: Tween
-const ROUND_MUSIC_DB := -3.0 # the track is mixed quieter than the lobby music and builds slowly
-const MEETING_MUSIC_DB := -15.0 # quieter while everyone talks during a meeting
+## Music levels are normalized: each track's volume_db brings it to about -21 dBFS (measured
+## loudness), so lobby, round and win music all sound equally loud. Re-measure if a track changes.
+const ROUND_MUSIC_DB := -2.0 # round_bgm.mp3 measures -18.9 dBFS (quiet start, builds up)
+const MEETING_MUSIC_DB := ROUND_MUSIC_DB - 12.0 # quieter while everyone talks during a meeting
 var meeting_state := "idle"
 var meeting_id := 0
 var meeting_left := 0.0
@@ -97,6 +99,7 @@ func _ready() -> void:
 	bell_sfx = AudioStreamPlayer.new()
 	bell_sfx.stream = load("res://assets/audio/bell.mp3")
 	bell_sfx.max_polyphony = 3 # two mixers can finish together
+	bell_sfx.volume_db = 6.0 # bell.mp3 is a quiet recording (peak -9.4 dBFS); this sits it just above the music
 	add_child(bell_sfx)
 	var round_stream: AudioStreamMP3 = load("res://assets/audio/round_bgm.mp3")
 	round_stream.loop = true
