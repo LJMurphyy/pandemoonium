@@ -557,6 +557,10 @@ func _input(event: InputEvent) -> void:
 				sabotage_cooldown_total = clampf(sabotage_cooldown_total + (2.0 if event.physical_keycode == KEY_EQUAL else -2.0), 2.0, 60.0)
 				sabotage_cooldown = minf(sabotage_cooldown, sabotage_cooldown_total)
 				_announce_tuning()
+		KEY_F10, KEY_F11: # jump straight to the Baristas Win / Impostor Wins screen
+			if solo and phase == "playing":
+				order_manager.running = false
+				_shift_ended(event.physical_keycode == KEY_F10)
 
 func _announce_tuning() -> void:
 	announce("Tuning: jam %ds ([ ])  |  sabotage cooldown %ds (- =)" % [int(jam_seconds), int(sabotage_cooldown_total)])
@@ -567,7 +571,7 @@ func _start_solo() -> void:
 	lobby._fade_music(false)
 	_spawn_player(SOLO_ID, 1)
 	_start_round()
-	announce("Solo: WASD move, Space interact, Q sabotage, [ ] jam time, - = cooldown, F9 quit.")
+	announce("Solo: WASD move, Space interact, Q sabotage, [ ] jam time, - = cooldown, F10/F11 win screens, F9 quit.")
 
 func _end_solo() -> void:
 	solo = false
