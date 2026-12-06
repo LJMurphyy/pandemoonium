@@ -234,7 +234,7 @@ func _draw() -> void:
 	var rect := Rect2(-size / 2.0, size)
 	if has_art:
 		draw_texture_rect(art, Rect2(-24, -48, 48, 72), false)
-	else:
+	elif kind != Kind.COUNTER: # counters are painted tiles now, only their items are drawn
 		draw_rect(rect, tint)
 		draw_rect(rect, Color("203144"), false, 3.0)
 	if is_jammed():
