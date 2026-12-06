@@ -42,8 +42,8 @@ var bell_visual: Node2D
 var bell_sfx: AudioStreamPlayer # mixer-finished ding (assets/audio/bell.mp3)
 var round_music: AudioStreamPlayer # in-round music (assets/audio/round_bgm.mp3)
 var round_music_tween: Tween
-const ROUND_MUSIC_DB := -6.0 # same level as the lobby music
-const MEETING_MUSIC_DB := -18.0 # quieter while everyone talks during a meeting
+const ROUND_MUSIC_DB := 0.0 # full level: the track is mixed ~6 dB quieter than the lobby music and builds slowly
+const MEETING_MUSIC_DB := -12.0 # quieter while everyone talks during a meeting
 var meeting_state := "idle"
 var meeting_id := 0
 var meeting_left := 0.0
