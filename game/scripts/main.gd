@@ -40,6 +40,7 @@ var bell_cooldown := 0.0
 var bell_calls := 0
 var bell_visual: Node2D
 var bell_sfx: AudioStreamPlayer # mixer-finished ding (assets/audio/bell.mp3)
+var meeting_sfx: AudioStreamPlayer # emergency meeting bell (assets/audio/meeting_bell.mp3)
 var round_music: AudioStreamPlayer # in-round music (assets/audio/round_bgm.mp3)
 var round_music_tween: Tween
 ## Music levels are normalized: each track's volume_db brings it to about -21 dBFS (measured
@@ -101,6 +102,10 @@ func _ready() -> void:
 	bell_sfx.max_polyphony = 3 # two mixers can finish together
 	bell_sfx.volume_db = 6.0 # bell.mp3 is a quiet recording (peak -9.4 dBFS); this sits it just above the music
 	add_child(bell_sfx)
+	meeting_sfx = AudioStreamPlayer.new()
+	meeting_sfx.stream = load("res://assets/audio/meeting_bell.mp3")
+	meeting_sfx.volume_db = 0.0 # measures about -17 dBFS: rings just over the music
+	add_child(meeting_sfx)
 	var round_stream: AudioStreamMP3 = load("res://assets/audio/round_bgm.mp3")
 	round_stream.loop = true
 	round_music = AudioStreamPlayer.new()
@@ -428,6 +433,7 @@ func _call_meeting(id: String) -> void:
 	bell_calls += 1
 	meeting_id += 1
 	meeting_state = "voting"
+	meeting_sfx.play() # DONG
 	meeting_left = MEETING_SECONDS
 	meeting_caller = _player_name(characters[id])
 	meeting_voters.clear()
