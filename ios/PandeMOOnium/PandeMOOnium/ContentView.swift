@@ -2,8 +2,8 @@ import SwiftUI
 import WebKit
 import CoreHaptics
 
-/// The relay that serves the controller page: ServerURL in Info.plist (Debug builds use the
-/// pandemoonium2 test server, Release the main one). To try another relay, launch with
+/// The relay that serves the controller page: ServerURL in Info.plist (the main pandemoonium
+/// server for both Debug and Release). To try another relay, launch with
 /// `-serverURL http://192.168.x.x:3000/` (Xcode: Scheme > Run > Arguments).
 let controllerURL: URL = {
     if let custom = UserDefaults.standard.string(forKey: "serverURL"), let url = URL(string: custom) {

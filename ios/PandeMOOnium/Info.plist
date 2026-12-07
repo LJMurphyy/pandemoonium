@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<!-- Server the controller page loads from: CONTROLLER_SERVER_URL in the project's build settings
-	     (Debug = the pandemoonium2 test server, Release = the main one). -->
+	     (both Debug and Release use the main pandemoonium server). -->
 	<key>ServerURL</key>
 	<string>$(CONTROLLER_SERVER_URL)</string>
 	<!-- Lets a test build talk to a relay on the laptop (http://<laptop-ip>:3000). The Render server is https. -->

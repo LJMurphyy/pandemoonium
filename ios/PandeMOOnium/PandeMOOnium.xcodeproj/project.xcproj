@@ -40,7 +40,7 @@
         "ENABLE_PREVIEWS": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "Info.plist",
-        "CONTROLLER_SERVER_URL[config=Debug]": "https://pandemoonium2.onrender.com/",
+        "CONTROLLER_SERVER_URL[config=Debug]": "https://pandemoonium.onrender.com/",
         "CONTROLLER_SERVER_URL[config=Release]": "https://pandemoonium.onrender.com/",
         "INFOPLIST_KEY_NSLocalNetworkUsageDescription": "Connects to a PandeMOOnium server on your Wi-Fi when testing locally.",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]": "YES",
