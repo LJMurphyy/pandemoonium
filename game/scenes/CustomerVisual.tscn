@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://bwyml47rrycgr" path="res://assets/sprites/customer/npc_idle.png" id="2_rgl33"]
 [ext_resource type="Texture2D" uid="uid://coms512es8eao" path="res://assets/sprites/customer/npc_walk_1.png" id="3_ocfvl"]
 [ext_resource type="Texture2D" uid="uid://bcj2oi2c5vmp2" path="res://assets/sprites/customer/npc_walk_3.png" id="4_d4e0f"]
-[ext_resource type="Script" uid="uid://xixcafdu4jrp" path="res://scripts/player_visual.gd" id="8_ifa11"]
+[ext_resource type="Script" path="res://scripts/customer_visual.gd" id="8_ifa11"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_5voyj"]
 resource_local_to_scene = true

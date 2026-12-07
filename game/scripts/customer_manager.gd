@@ -53,6 +53,8 @@ const ORDER_TIME := Vector2(0.0, 2.0) # seconds spent ordering at the register: 
 const MAX_OPEN_ORDERS := 4
 const PATIENCE := Vector2(30.0, 45.0) # seconds a customer waits for their drink...
 const PATIENCE_END_SCALE := 0.7 # ...shrinking to 70% by the end of the shift
+## Chance a new customer is a hothead (gets angry when upset) instead of a crier.
+const ANGRY_CHANCE := 0.5
 
 ## Set this if OrderManager is not an autoload; otherwise /root/OrderManager is used if it exists.
 ## With no OrderManager, customers time out by themselves and main.gd calls serve().
@@ -194,6 +196,7 @@ func _spawn() -> void:
 	var patience := rng.randf_range(PATIENCE.x, PATIENCE.y) * lerpf(1.0, PATIENCE_END_SCALE, progress)
 	var c = Customer.new()
 	c.setup(door, RECIPES[rng.randi() % RECIPES.size()], patience, TINTS[rng.randi() % TINTS.size()])
+	c.temperament = Customer.Emotion.ANGRY if rng.randf() < ANGRY_CHANCE else Customer.Emotion.SAD
 	add_child(c)
 	line.append(c)
 	_walk_to_line_spot(c, line.size() - 1)
