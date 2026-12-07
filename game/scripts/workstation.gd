@@ -1,6 +1,8 @@
 extends Node2D
 # a cafe station , Stations are driven by main.gd: `interact(player, game)` and `tick(delta)`.
 const ItemScript = preload("res://scripts/item.gd")
+const SERVE_VISUAL_ART = preload("res://assets/sprites/stations/serve_tray.svg")
+var _mixer_icon_items: Dictionary = {}
 
 enum Kind { SUPPLY, COUNTER, MIX, SERVE, TRASH, STEAM }
 enum State { IDLE, WORKING, DONE }
@@ -244,6 +246,8 @@ func _draw() -> void:
 	var rect := Rect2(-size / 2.0, size)
 	if has_art:
 		draw_texture_rect(art, Rect2(-24, -48, 48, 72), false)
+	elif kind == Kind.SERVE:
+		draw_texture_rect(SERVE_VISUAL_ART, rect, false)
 	elif kind != Kind.COUNTER: # counters are painted tiles now, only their items are drawn
 		draw_rect(rect, tint)
 		draw_rect(rect, Color("203144"), false, 3.0)
@@ -251,6 +255,8 @@ func _draw() -> void:
 		draw_rect(Rect2(-24, -48, 48, 72) if has_art else rect, JAM_RED)
 	var font := ThemeDB.fallback_font
 	var label_y := -54.0 if has_art else -size.y / 2.0 - 6.0
+	if kind == Kind.MIX:
+		label_y = -78.0
 	var status_y := 38.0 if has_art else 5.0
 	var bar_y := 42.0 if has_art else size.y / 2.0 - 16.0
 	var status_px := 16 if size.x >= 90.0 else 10 # narrow stations (the steamer) get smaller text
@@ -260,7 +266,8 @@ func _draw() -> void:
 		Kind.MIX:
 			status = ["READY", "WORKING", "DONE!"][state]
 			if state == State.IDLE:
-				status = "+".join(contents) if not contents.is_empty() else "EMPTY"
+				status = "LOADED" if not contents.is_empty() else "EMPTY"
+			_draw_mixer_contents()
 			if state == State.WORKING and recipe:
 				var frac := float(1.0 - work_left / recipe.work_seconds)
 				draw_rect(Rect2(-size.x / 2.0 + 8, bar_y, (size.x - 16) * frac, 8), Color("203144"))
@@ -289,6 +296,32 @@ func _draw() -> void:
 		draw_string(font, Vector2(-size.x / 2.0 + 8, status_y), status, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12, status_px, Color("1c2636") if not has_art else Color.WHITE)
 	if held != null:
 		held.draw_at(self, Vector2(size.x / 2.0 - 16, 10))
+
+# Live ingredients, drawn with the same item textures as players and order tickets.
+func _draw_mixer_contents() -> void:
+	if contents.is_empty() and held == null:
+		return
+	var count := 1 if state == State.DONE and held != null else contents.size()
+	var step := minf(23.0, 78.0 / maxf(1.0, float(count)))
+	var width := step * count + 8.0
+	var panel := Rect2(-width / 2.0, -73, width, 25)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("f4ecd8")
+	style.border_color = Color("26313d")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(5)
+	draw_style_box(style, panel)
+	if state == State.DONE and held != null:
+		held.draw_at(self, Vector2(0, -50), 21.0)
+		return
+	for i in contents.size():
+		var id: String = contents[i]
+		if not _mixer_icon_items.has(id):
+			if not ItemScript.INGREDIENTS.has(id):
+				continue
+			_mixer_icon_items[id] = ItemScript.from_id(id)
+		var x := (float(i) - (float(count) - 1.0) / 2.0) * step
+		_mixer_icon_items[id].draw_at(self, Vector2(x, -50), minf(21.0, step - 2.0))
 
 ## Soft glow hugging the station a player is about to interact with: fades out from the edges.
 func _draw_highlight() -> void:
