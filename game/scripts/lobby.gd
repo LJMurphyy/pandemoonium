@@ -255,6 +255,15 @@ func _close_room() -> void:
 	_show("title")
 
 
+## Results screen "Back to lobby": close this room (phones get room_closed) and go to the title.
+func leave_room() -> void:
+	visible = true
+	start_sent = false
+	_fade_music(true)
+	close_armed = true # no "Close room?" double-check from the results screen
+	_close_room()
+
+
 ## Back from the results screen to this room's ready screen.
 func return_to_room() -> void:
 	visible = true

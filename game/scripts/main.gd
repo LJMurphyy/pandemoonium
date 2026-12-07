@@ -108,6 +108,7 @@ func _ready() -> void:
 	victory = VICTORY_SCRIPT.new()
 	victory.ui = lobby # shares the lobby's fonts and widget helpers
 	victory.connect("play_again", _back_to_lobby)
+	victory.connect("back_to_lobby", _leave_room)
 	add_child(victory)
 	order_manager = ORDER_MANAGER_SCRIPT.new()
 	add_child(order_manager)
@@ -794,6 +795,15 @@ func _shift_ended(won: bool) -> void:
 	victory.show_result({"won": won, "shift": shift_number, "length": order_manager.shift_length,
 		"drinks": order_manager.served, "sabotages": sabotage_count, "players": players,
 		"points": order_manager.points, "stars": order_manager.stars_for(order_manager.points)})
+
+## Results screen (Back to lobby): close the room and go back to the title screen.
+func _leave_room() -> void:
+	if solo:
+		_end_solo()
+		return
+	phase = "lobby"
+	victory.visible = false
+	lobby.leave_room()
 
 ## Results screen (Play Again): everyone back to the ready-up screen
 ## in the same room; the next round starts from there like the first one.
