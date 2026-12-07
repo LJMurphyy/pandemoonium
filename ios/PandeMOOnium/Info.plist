@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Server the controller page loads from: CONTROLLER_SERVER_URL in the project's build settings
+	     (both Debug and Release use the main pandemoonium server). -->
+	<key>ServerURL</key>
+	<string>$(CONTROLLER_SERVER_URL)</string>
+	<!-- Lets a test build talk to a relay on the laptop (http://<laptop-ip>:3000). The Render server is https. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+</dict>
+</plist>

@@ -34,6 +34,8 @@ static func pick_target(pos: Vector2, facing: Vector2, stations: Array, current,
 		var distance := offset.length()
 		var is_current: bool = st == current
 		var reach := KEEP_RANGE if is_current else ENTER_RANGE
+		if "reach_extra" in st:
+			reach += st.reach_extra
 		if distance > reach:
 			continue
 		if st in preferred:

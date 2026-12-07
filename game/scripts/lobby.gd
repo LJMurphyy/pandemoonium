@@ -11,7 +11,9 @@ const ONLINE_SERVER := "wss://pandemoonium.onrender.com/ws"
 const LOCAL_SERVER := "ws://127.0.0.1:3000/ws"
 ## The server holds a dropped phone's slot this long (RECONNECT_MS in server/index.js).
 const RECONNECT_SECS := 30.0
-const MUSIC_DB := -6.0
+## Music levels are normalized: each track's volume_db brings it to about -21 dBFS (measured
+## loudness), so lobby, round and win music all sound equally loud. Re-measure if a track changes.
+const MUSIC_DB := -7.5 # pandemonium_bgm.mp3 measures -13.5 dBFS
 ## Height of the cow in each player slot.
 const COW_HEIGHT := 100.0
 
@@ -197,6 +199,13 @@ func _process(_delta: float) -> void:
 
 # --- Network ---------------------------------------------------------------
 
+## For server/bot.js (`npm run bot`): remember which server and room this laptop is hosting,
+## so test bots can join without typing anything.
+func _save_current_room(code: String) -> void:
+	var f := FileAccess.open("user://current_room.json", FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify({"server": server_url, "code": code, "at": Time.get_unix_time_from_system()}))
+
 func _create_room() -> void:
 	server_url = address.text.strip_edges()
 	if server_url.is_empty():
@@ -266,6 +275,7 @@ func _on_message(msg: Dictionary) -> void:
 		"room_created":
 			got_room = true
 			var code := str(msg.get("code", ""))
+			_save_current_room(code)
 			for i in range(code_labels.size()):
 				code_labels[i].text = code[i] if i < code.length() else "-"
 			url_label.text = _phone_url()
