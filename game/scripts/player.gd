@@ -129,12 +129,7 @@ func _physics_process(_delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	# The cow sprite is PlayerVisual, this only draws the label and the carried item
-	var tag := display_name if not display_name.is_empty() else "P%d" % player_number
-	var font := ThemeDB.fallback_font
-	var width := minf(160.0, font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
-	draw_rect(Rect2(-width / 2.0 - 4.0, -44, width + 8.0, 21), Color(0.1, 0.06, 0.04, 0.85))
-	draw_string(font, Vector2(-width / 2.0, -28), tag, HORIZONTAL_ALIGNMENT_LEFT, width, 16, Color.WHITE)
+	# Player names remain in the lobby and voting UI, not on the map.
 	if carried != null and carried.get_icon() == null:
 		draw_circle(Vector2(20, -20), 9, carried.color)
 		draw_string(ThemeDB.fallback_font, Vector2(15, -16), carried.label.left(2), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.BLACK)

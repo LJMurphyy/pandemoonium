@@ -21,8 +21,9 @@ func update_status(cooldown: float, calls: int, limit: int, active: bool) -> voi
 func _draw() -> void:
 	var available := seconds <= 0 and used < maximum and not busy
 	# var tint := Color("ff6b5b") if available else Color("887b70")
-	draw_circle(Vector2.ZERO, 63, Color(1.0, 0.8, 0.5, 0.10))
-	draw_arc(Vector2.ZERO, 65.0, 0.0, TAU, 48, Color(1.0, 0.8, 0.5, 0.45), 2.0, true)
+	if available:
+		draw_circle(Vector2.ZERO, 32, Color(1.0, 0.8, 0.5, 0.08))
+		draw_arc(Vector2.ZERO, 32.0, 0.0, TAU, 32, Color(1.0, 0.8, 0.5, 0.45), 2.0, true)
 	# greyed out while the bell can't be used
 	draw_texture_rect(BELL_ART, Rect2(-24, -48, 48, 72), false, Color.WHITE if available else Color(0.55, 0.55, 0.55))
 	# No text: the bell is greyed out while it can't be rung.
