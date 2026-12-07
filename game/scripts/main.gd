@@ -171,7 +171,8 @@ func _add_station(kind: int, label: String, pos: Vector2, size: Vector2, tint: C
 
 ## Stations sit on the markers in World.tscn (Stations/...), so moving a marker in the editor
 ## moves the station. Each entry: [marker name, kind, supply id, name shown (optional)].
-## Markers not listed here (Grinder, Ice, Cups, Register) stay grey scenery.
+## Markers not listed here (Grinder, Cups, Register) stay grey scenery. Counter space is not a
+## marker: see _build_counter_tiles().
 func _build_stations() -> void:
 	var K = WORKSTATION_SCRIPT.Kind
 	var entries := [
@@ -182,8 +183,6 @@ func _build_stations() -> void:
 		["Syrups", K.SUPPLY, "vanilla", "VANILLA"],
 		["MixDrink", K.MIX, ""],
 		["MixDrink2", K.MIX, ""],
-		["CounterA", K.COUNTER, ""],
-		["CounterB", K.COUNTER, ""],
 		["Serve", K.SERVE, ""],
 		["Trash", K.TRASH, ""],
 		["Steamer", K.STEAM, ""],
@@ -199,6 +198,64 @@ func _build_stations() -> void:
 		if art_sprite != null:
 			stations.back().set_art(art_sprite.texture)
 		marker.hide() # the real station draws itself in its place
+	_build_counter_tiles()
+
+## Every counter-top tile painted in World.tscn (PaintedTiles, source 2) is a place to set ONE item down and pick it back up, as long as
+##   - a player can stand on a floor tile (source 0) right next to it (up, down, left or right), and
+##   - nothing is on it (a machine, the grinder, cups, register...).
+## A player uses a counter tile from one of those floor tiles. Repaint tiles in the editor and
+## this follows, nothing here lists tiles by hand.
+const COUNTER_TILE_SOURCES := [1, 2] # counter-top only; the counter-back tiles are not counter space
+const FLOOR_TILE_SOURCE := 0
+const COUNTER_BACK_SOURCE := 1
+const COUNTER_BACK_TOP_PX := 25.0 # the dark part of counter_back_tile.png (top 102 of 192 px, drawn at 0.25)
+## The player's body (collider) sits 10 px above the node origin, see player.gd. Pressed against
+## a wall below them, the origin ends up a few px inside that wall's tile, but the body is not.
+const PLAYER_BODY_OFFSET := Vector2(0, -10)
+const NEXT_TO := [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
+func _build_counter_tiles() -> void:
+	var layer := world.get_node_or_null("Visuals/PaintedTiles") as TileMapLayer
+	if layer == null:
+		return
+	var K = WORKSTATION_SCRIPT.Kind
+	# everything standing on the map: each marker's box, plus the round ingredient pots
+	var blocked: Array = []
+	for marker in world.get_node("Stations").get_children():
+		var box := marker.get_node_or_null("Box") as ColorRect
+		if box != null:
+			blocked.append(Rect2(marker.global_position + box.position, box.size))
+	for st in stations:
+		if st.kind == K.SUPPLY:
+			blocked.append(Rect2(st.position - st.size / 2.0, st.size))
+	for cell in layer.get_used_cells():
+		if not COUNTER_TILE_SOURCES.has(layer.get_cell_source_id(cell)):
+			continue
+		var rect := _tile_rect(layer, cell)
+		var covered := false
+		for r in blocked:
+			var overlap: Rect2 = r.intersection(rect)
+			if overlap.get_area() > rect.get_area() * 0.2:
+				covered = true
+		if covered:
+			continue
+		var stand: Array[Rect2] = []
+		for step in NEXT_TO:
+			if layer.get_cell_source_id(cell + step) == FLOOR_TILE_SOURCE:
+				stand.append(_tile_rect(layer, cell + step))
+		if stand.is_empty():
+			continue # walled in: nobody can get next to it
+		_add_station(K.COUNTER, "", rect.get_center(), rect.size, Color.WHITE)
+		var tile = stations.back()
+		tile.capacity = 1
+		tile.stand_rects = stand
+		# a counter-back tile has a wooden front along the bottom, only its dark top is counter space
+		if layer.get_cell_source_id(cell) == COUNTER_BACK_SOURCE:
+			tile.outline_rect = Rect2(-24, -24, 48, COUNTER_BACK_TOP_PX)
+		tile.reach_extra = 20.0 # a player can be at the far edge of the neighbouring tile
+
+func _tile_rect(layer: TileMapLayer, cell: Vector2i) -> Rect2:
+	var center: Vector2 = layer.to_global(layer.map_to_local(cell))
+	return Rect2(center - Vector2(24, 24), Vector2(48, 48))
 
 ## A new room is being made, or the connection is gone: clear the old round.
 func _reset_round() -> void:
@@ -539,7 +596,9 @@ func _update_targets() -> void:
 		var preferred: Array = []
 		if p.carried != null and p.carried.kind == ItemScript.Kind.DRINK:
 			preferred = stations.filter(func(st): return st.kind == WORKSTATION_SCRIPT.Kind.SERVE)
-		p.target = TARGETING.pick_target(p.position, p.facing, stations, p.target, preferred)
+		# a counter tile can only be used from the floor tile next to it
+		var reachable: Array = stations.filter(func(st): return st.kind != WORKSTATION_SCRIPT.Kind.COUNTER or st.can_use_from(p.position + PLAYER_BODY_OFFSET))
+		p.target = TARGETING.pick_target(p.position, p.facing, reachable, p.target, preferred)
 	_refresh_highlights()
 
 ## Glow every station someone is targeting.
