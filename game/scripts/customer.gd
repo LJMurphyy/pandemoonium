@@ -43,6 +43,9 @@ var state := State.IN_LINE
 var recipe := ""
 var patience_total := 1.0
 var patience_left := 1.0
+## How patient this customer is (about 1.0, smaller late in the shift). OrderManager multiplies the
+## drink's order time by it when they order, and sets patience_total/left from that.
+var patience_scale := 1.0
 var happy := true
 var color := Color.WHITE
 var path: Array[Vector2] = []

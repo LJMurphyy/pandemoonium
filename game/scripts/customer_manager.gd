@@ -51,8 +51,13 @@ const ORDER_TIME := Vector2(0.0, 2.0) # seconds spent ordering at the register: 
 ## The order queue holds at most this many open orders (4 tickets fit on screen). While it's
 ## full, the customer at the register waits without ordering, and the line behind them waits too.
 const MAX_OPEN_ORDERS := 4
+## With OrderManager, how long they wait depends on the drink (OrderManager.order_time(): more
+## steps, more time) times their patience_scale: PATIENCE_SPREAD (some customers are a bit more
+## patient than others) times PATIENCE_END_SCALE late in the shift.
+## PATIENCE is only used without an OrderManager (tests).
 const PATIENCE := Vector2(30.0, 45.0) # seconds a customer waits for their drink...
 const PATIENCE_END_SCALE := 0.7 # ...shrinking to 70% by the end of the shift
+const PATIENCE_SPREAD := Vector2(0.9, 1.1) # +/- 10% per customer
 ## Chance a new customer is a hothead (gets angry when upset) instead of a crier.
 const ANGRY_CHANCE := 0.5
 
@@ -193,9 +198,11 @@ func next_gap() -> float:
 
 func _spawn() -> void:
 	var progress := clampf(shift_time / shift_length, 0.0, 1.0)
-	var patience := rng.randf_range(PATIENCE.x, PATIENCE.y) * lerpf(1.0, PATIENCE_END_SCALE, progress)
+	var shift_scale := lerpf(1.0, PATIENCE_END_SCALE, progress)
+	var patience := rng.randf_range(PATIENCE.x, PATIENCE.y) * shift_scale
 	var c = Customer.new()
 	c.setup(door, RECIPES[rng.randi() % RECIPES.size()], patience, TINTS[rng.randi() % TINTS.size()])
+	c.patience_scale = rng.randf_range(PATIENCE_SPREAD.x, PATIENCE_SPREAD.y) * shift_scale
 	c.temperament = Customer.Emotion.ANGRY if rng.randf() < ANGRY_CHANCE else Customer.Emotion.SAD
 	add_child(c)
 	line.append(c)

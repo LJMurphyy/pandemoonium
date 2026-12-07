@@ -13,6 +13,13 @@ signal shift_ended()
 const SERVED_POINTS := 10
 const MISSED_POINTS := -10
 const STAR_POINTS := [50, 150, 250] # 1, 2 and 3 stars
+## How long a customer waits for an order depends on how much work the drink is:
+## ORDER_BASE + STEP_SECONDS for every step. Each ingredient is one step (a trip to the mixer);
+## some count more (steamed milk also needs the steamer held). Vanilla latte (4 steps) gets
+## about 8 s longer than a plain latte (3 steps). See order_time().
+const ORDER_BASE := 25.0
+const STEP_SECONDS := 8.0
+const STEP_WEIGHT := {"steamed_milk": 2}
 
 var orders: Array = []   # each: {recipe, patience, left, customer, cold}
 var points := 0
@@ -46,6 +53,24 @@ func set_paused(value: bool) -> void:
 ## Customers (customer_manager.gd) still order the generic "drink" until there is a menu;
 ## the order manager turns that into a random item from `menu` (recipe names).
 var menu: Array = []
+## Recipe resources by display name (main.gd fills it with `menu`), so order_time() can count steps.
+var recipes: Dictionary = {}
+
+## Steps to make this drink (hot or iced version): ingredients, weighted by STEP_WEIGHT.
+func steps_for(recipe_name: String, cold: bool) -> int:
+	var r = recipes.get(recipe_name)
+	if r == null:
+		return 0
+	var n := 0
+	for id in r.ingredients_for(cold):
+		n += int(STEP_WEIGHT.get(id, 1))
+	return n
+
+## Seconds a customer will wait for this drink (before their own patience and the shift
+## speeding up are applied), or 0 if the recipe isn't known.
+func order_time(recipe_name: String, cold: bool) -> float:
+	var steps := steps_for(recipe_name, cold)
+	return ORDER_BASE + STEP_SECONDS * steps if steps > 0 else 0.0
 
 func add_order(recipe, patience_seconds: float, customer = null) -> void:
 	if str(recipe) == "drink" and not menu.is_empty():
@@ -55,6 +80,13 @@ func add_order(recipe, patience_seconds: float, customer = null) -> void:
 			customer.recipe = recipe
 	# real menu drinks come out hot or iced at random; the drink served must match
 	var cold: bool = menu.has(str(recipe)) and randf() < 0.5
+	# Customers carry a patience_scale (customer_manager.gd: how patient this one is, and the
+	# shift speeding up); the order's time is the drink's order_time() times that.
+	var base := order_time(str(recipe), cold)
+	if base > 0.0 and customer != null and "patience_scale" in customer:
+		patience_seconds = base * customer.patience_scale
+		customer.patience_total = patience_seconds
+		customer.patience_left = patience_seconds
 	var order := {"recipe": recipe, "patience": patience_seconds, "left": patience_seconds, "customer": customer, "cold": cold}
 	orders.append(order)
 	order_added.emit(order)
