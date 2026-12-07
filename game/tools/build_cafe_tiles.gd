@@ -1,0 +1,231 @@
+extends SceneTree
+## Builds the café tiles and their TileSet from a few settings, so the look can be tuned
+## without redrawing anything by hand. Run from the repo root:
+##
+##   /Applications/Godot.app/Contents/MacOS/Godot --headless --path game -s res://tools/build_cafe_tiles.gd
+##
+## Writes (into assets/sprites/tiles/cafe/):
+##   floor.png      checkerboard kitchen floor            kind "floor"   (walkable)
+##   planks.png     wooden floor of the customer area     kind "planks"  (customers only)
+##   wall.png       back wall                             kind "wall"    (solid)
+##   wall_trim.png  lowest wall row, with the cream trim   kind "wall"    (solid)
+##   counter.png    4 x 4 atlas, one tile per neighbour combination (auto-tiled)
+##   cafe_tileset.tres
+##
+## Counters use a "match sides" terrain: paint them with the Terrains tab in the TileMap editor
+## and Godot picks the right piece. Atlas cell (mask % 4, mask / 4) is the tile whose
+## connected sides are mask = N 1 + E 2 + S 4 + W 8 (a set bit means "another counter there").
+## Open sides get an outline and, on the south side, the dark front face.
+##
+## Every tile is 192 px (drawn at 4x, shown at 0.25 = 48 px, see docs/STYLE_GUIDE.md). Any PNG
+## can be replaced by hand-drawn art of the same size and layout; re-running this overwrites it.
+##
+## Each tile carries custom data that game code reads instead of hard-coded rows:
+##   kind     String  floor / planks / wall / counter
+##   face_px  int     screen px of the counter's front face at the bottom of the tile (0 = none)
+
+const Palette = preload("res://scripts/map/cafe_palette.gd")
+
+const OUT_DIR := "res://assets/sprites/tiles/cafe/"
+const TILESET_PATH := "res://assets/sprites/tiles/cafe/cafe_tileset.tres"
+
+## Master pixels per tile (4x the 48 px on-screen tile).
+const T := 192
+const SCALE := 4.0 # master px per screen px
+
+# --- look (screen px) ---
+const OUTLINE := 3.0        # counter outline
+const CORNER := 8.0         # radius of a counter's outer corners
+const FACE := 20.0          # height of a counter's front face
+const WALL_STRIPE_EVERY := 24.0
+const WALL_STRIPE_W := 4.0
+const TRIM_TOP := 12.0      # wall_trim: teal above this line
+const TRIM_EDGE_W := 5.0    # wall_trim: brown edge on top of the cream trim
+const PLANK_SEAM_W := 2.0
+const PLANK_LINE_EVERY := 24.0
+
+# --- collision (screen px) ---
+## Cows are taller than a tile, so their heads reach over a counter they stand below. Counters
+## with an open south side collide this much farther down, so players stop a little before them.
+const HEAD_CLEARANCE := 16.0
+
+const TERRAIN_SET := 0
+const TERRAIN_COUNTER := 0
+
+# Source ids in the TileSet. Keep these stable: World.tscn stores them per cell.
+enum Src { FLOOR, PLANKS, WALL, WALL_TRIM, COUNTER }
+
+func _initialize() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
+	_save(_svg_tile(_floor_svg()), "floor.png")
+	_save(_svg_tile(_planks_svg()), "planks.png")
+	_save(_svg_tile(_wall_svg(false)), "wall.png")
+	_save(_svg_tile(_wall_svg(true)), "wall_trim.png")
+	var atlas := Image.create_empty(T * 4, T * 4, false, Image.FORMAT_RGBA8)
+	for mask in 16:
+		var tile := _svg_tile(_counter_svg(mask))
+		atlas.blit_rect(tile, Rect2i(0, 0, T, T), Vector2i(mask % 4, mask / 4) * T)
+	_save(atlas, "counter.png")
+	# The PNGs must be imported before the TileSet can point at them; the caller re-runs
+	# with --import (see the usage note). When the textures are already known, build it now.
+	if ResourceLoader.exists(OUT_DIR + "counter.png"):
+		_build_tileset()
+	else:
+		print("Tiles written. Run `--headless --path game --import`, then run this again to build the TileSet.")
+	quit()
+
+func _save(img: Image, file: String) -> void:
+	img.save_png(ProjectSettings.globalize_path(OUT_DIR + file))
+	print("wrote ", OUT_DIR + file)
+
+func _svg_tile(body: String, w := T, h := T) -> Image:
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">%s</svg>' % [w, h, w, h, body]
+	var img := Image.new()
+	var err := img.load_svg_from_string(svg, 1.0)
+	assert(err == OK, "bad SVG")
+	img.convert(Image.FORMAT_RGBA8)
+	return img
+
+# --- SVG helpers (all sizes in master px) ---
+
+static func _fill(c: Color) -> String:
+	return 'fill="#%s" fill-opacity="%.3f"' % [c.to_html(false), c.a]
+
+static func _stroke(c: Color, w: float) -> String:
+	return 'stroke="#%s" stroke-opacity="%.3f" stroke-width="%.1f"' % [c.to_html(false), c.a, w]
+
+static func _rect(x: float, y: float, w: float, h: float, attrs: String) -> String:
+	return '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" %s/>' % [x, y, w, h, attrs]
+
+## Rectangle with its own radius per corner (tl, tr, br, bl).
+static func _round_rect(x0: float, y0: float, x1: float, y1: float, r: Array, attrs: String) -> String:
+	var d := "M%.1f %.1f " % [x0 + r[0], y0]
+	d += "H%.1f " % (x1 - r[1])
+	if r[1] > 0: d += "A%.1f %.1f 0 0 1 %.1f %.1f " % [r[1], r[1], x1, y0 + r[1]]
+	d += "V%.1f " % (y1 - r[2])
+	if r[2] > 0: d += "A%.1f %.1f 0 0 1 %.1f %.1f " % [r[2], r[2], x1 - r[2], y1]
+	d += "H%.1f " % (x0 + r[3])
+	if r[3] > 0: d += "A%.1f %.1f 0 0 1 %.1f %.1f " % [r[3], r[3], x0, y1 - r[3]]
+	d += "V%.1f " % (y0 + r[0])
+	if r[0] > 0: d += "A%.1f %.1f 0 0 1 %.1f %.1f " % [r[0], r[0], x0 + r[0], y0]
+	return '<path d="%sZ" %s/>' % [d, attrs]
+
+# --- tiles ---
+
+func _floor_svg() -> String:
+	var h := T / 2.0
+	return _rect(0, 0, T, T, _fill(Palette.CHECK_LIGHT)) \
+		+ _rect(h, 0, h, h, _fill(Palette.CHECK_DARK)) + _rect(0, h, h, h, _fill(Palette.CHECK_DARK))
+
+func _planks_svg() -> String:
+	var s := _rect(0, 0, T, T, _fill(Palette.PLANK))
+	var y := PLANK_LINE_EVERY * SCALE
+	while y < T:
+		s += _rect(0, y - SCALE, T, 2 * SCALE, _fill(Color(0, 0, 0, 0.08)))
+		y += PLANK_LINE_EVERY * SCALE
+	return s + _rect(T - PLANK_SEAM_W * SCALE, 0, PLANK_SEAM_W * SCALE, T, _fill(Palette.PLANK_SEAM))
+
+func _wall_svg(trim: bool) -> String:
+	var s := _rect(0, 0, T, T, _fill(Palette.WALL))
+	var x := WALL_STRIPE_EVERY * SCALE
+	while x <= T:
+		s += _rect(x - WALL_STRIPE_W * SCALE, 0, WALL_STRIPE_W * SCALE, T, _fill(Palette.WALL_STRIPE))
+		x += WALL_STRIPE_EVERY * SCALE
+	if trim:
+		var top := TRIM_TOP * SCALE
+		var edge := TRIM_EDGE_W * SCALE
+		s += _rect(0, top, T, edge, _fill(Palette.TRIM_EDGE))
+		s += _rect(0, top + edge, T, T - top - edge, _fill(Palette.TRIM))
+	return s
+
+## mask bits: N 1, E 2, S 4, W 8 (set = connected to another counter on that side).
+func _counter_svg(mask: int) -> String:
+	var n := mask & 1 != 0
+	var e := mask & 2 != 0
+	var s_ := mask & 4 != 0
+	var w := mask & 8 != 0
+	var o := OUTLINE * SCALE
+	var r := CORNER * SCALE
+	# Connected sides are pushed outside the tile, so their outline is cut off and the
+	# wood runs straight into the neighbour.
+	var x0 := o / 2.0 if not w else -o
+	var x1 := T - o / 2.0 if not e else T + o
+	var y0 := o / 2.0 if not n else -o
+	var y1 := T - o / 2.0 if not s_ else T + o
+	var radii := [r if not n and not w else 0.0, r if not n and not e else 0.0,
+		r if not s_ and not e else 0.0, r if not s_ and not w else 0.0]
+	var out := _round_rect(x0, y0, x1, y1, radii, _fill(Palette.COUNTER_TOP) + " " + _stroke(Palette.INK, o))
+	# wood grain: a faint line where this tile meets the next one
+	out += _rect(T - 2 * SCALE, maxf(y0, 0) + o / 2.0, 2 * SCALE, T, _fill(Palette.COUNTER_GRAIN))
+	if not s_:
+		var face_top := T - FACE * SCALE
+		out += _round_rect(x0, face_top, x1, y1, [0.0, 0.0, radii[2], radii[3]],
+			_fill(Palette.COUNTER_FACE) + " " + _stroke(Palette.INK, o))
+	return out
+
+# --- TileSet ---
+
+func _build_tileset() -> void:
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(T, T)
+	ts.add_physics_layer()
+	ts.set_physics_layer_collision_layer(0, 2) # player.gd collides with layer 2
+	ts.set_physics_layer_collision_mask(0, 0)
+	ts.add_custom_data_layer()
+	ts.set_custom_data_layer_name(0, "kind")
+	ts.set_custom_data_layer_type(0, TYPE_STRING)
+	ts.add_custom_data_layer()
+	ts.set_custom_data_layer_name(1, "face_px")
+	ts.set_custom_data_layer_type(1, TYPE_INT)
+	ts.add_terrain_set()
+	ts.set_terrain_set_mode(TERRAIN_SET, TileSet.TERRAIN_MODE_MATCH_SIDES)
+	ts.add_terrain(TERRAIN_SET)
+	ts.set_terrain_name(TERRAIN_SET, TERRAIN_COUNTER, "Counter")
+	ts.set_terrain_color(TERRAIN_SET, TERRAIN_COUNTER, Palette.COUNTER_FACE)
+
+	_single(ts, Src.FLOOR, "floor.png", "floor", false)
+	_single(ts, Src.PLANKS, "planks.png", "planks", false)
+	_single(ts, Src.WALL, "wall.png", "wall", true)
+	_single(ts, Src.WALL_TRIM, "wall_trim.png", "wall", true)
+
+	var counter := TileSetAtlasSource.new()
+	counter.texture = load(OUT_DIR + "counter.png")
+	counter.texture_region_size = Vector2i(T, T)
+	ts.add_source(counter, Src.COUNTER)
+	var sides := [TileSet.CELL_NEIGHBOR_TOP_SIDE, TileSet.CELL_NEIGHBOR_RIGHT_SIDE,
+		TileSet.CELL_NEIGHBOR_BOTTOM_SIDE, TileSet.CELL_NEIGHBOR_LEFT_SIDE]
+	for mask in 16:
+		var coords := Vector2i(mask % 4, mask / 4)
+		counter.create_tile(coords)
+		var data := counter.get_tile_data(coords, 0)
+		data.terrain_set = TERRAIN_SET
+		data.terrain = TERRAIN_COUNTER
+		for bit in 4:
+			if mask & (1 << bit):
+				data.set_terrain_peering_bit(sides[bit], TERRAIN_COUNTER)
+		var open_south := mask & 4 == 0
+		data.set_custom_data("kind", "counter")
+		data.set_custom_data("face_px", int(FACE) if open_south else 0)
+		var bottom := T / 2.0 + (HEAD_CLEARANCE * SCALE if open_south else 0.0)
+		_solid(data, bottom)
+	var err := ResourceSaver.save(ts, TILESET_PATH)
+	print("wrote ", TILESET_PATH, " (", error_string(err), ")")
+
+func _single(ts: TileSet, id: int, file: String, kind: String, solid: bool) -> void:
+	var src := TileSetAtlasSource.new()
+	src.texture = load(OUT_DIR + file)
+	src.texture_region_size = Vector2i(T, T)
+	ts.add_source(src, id)
+	src.create_tile(Vector2i.ZERO)
+	var data := src.get_tile_data(Vector2i.ZERO, 0)
+	data.set_custom_data("kind", kind)
+	data.set_custom_data("face_px", 0)
+	if solid:
+		_solid(data, T / 2.0)
+
+## Square collision for the whole tile, reaching `bottom` px below its centre.
+func _solid(data: TileData, bottom: float) -> void:
+	var h := T / 2.0
+	data.add_collision_polygon(0)
+	data.set_collision_polygon_points(0, 0, PackedVector2Array([
+		Vector2(-h, -h), Vector2(h, -h), Vector2(h, bottom), Vector2(-h, bottom)]))
