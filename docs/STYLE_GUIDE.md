@@ -50,6 +50,7 @@ The map is placed in the editor; game code reads it, so nothing needs a code cha
 | Add decoration | Instance a scene from `scenes/map/decor/` (string lights, menu board, sign, plant, mug shelf, queue mat, table, service bell). Wall and floor decor goes under `Visuals/Decor`; anything cows walk past goes under `Props` so it sorts with them. |
 
 - Each tile says what it is through the TileSet's custom data (`kind`: floor / planks / wall / counter / counter_front). Code asks `world.gd` (`tile_kind()`, `is_walkable()`, `get_counter_spots()`, `get_play_bounds()`), never row numbers.
+- How big stations, the bell and cows are drawn is set in one place, `scripts/map/art_scale.gd`.
 - Shadows under stations, props and cows come from `scripts/map/ground_shadow.gd`, sized from the visible art, so new art gets one automatically.
 
 ## 5. Animation

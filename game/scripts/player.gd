@@ -2,6 +2,7 @@ extends CharacterBody2D
 ## Host-authoritative physics player. Network sends normalized direction only.
 const WALK_SPEED := 210.0
 const GroundShadow = preload("res://scripts/map/ground_shadow.gd")
+const ArtScale = preload("res://scripts/map/art_scale.gd")
 var player_number := 1
 var display_name := ""
 var color := Color.WHITE
@@ -93,7 +94,7 @@ func _ready() -> void:
 	collision_mask = 2
 	queue_redraw()
 	visual = preload("res://scenes/PlayerVisual.tscn").instantiate()
-	visual.scale = Vector2(0.25, 0.25) # tune later
+	visual.scale = Vector2.ONE * ArtScale.COW
 	add_child(visual)
 	visual.material.set_shader_parameter("tint", color)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -112,13 +113,13 @@ func _process(_delta: float) -> void:
 	carried_sprite.texture = icon
 	carried_sprite.flip_h = visual.flip_h
 	if icon != null and carried != null and (carried.kind == 1 or carried.id == "steamed_milk"):
-		carried_sprite.scale = Vector2.ONE * (28.0 / maxf(icon.get_width(), icon.get_height()))
+		carried_sprite.scale = Vector2.ONE * (28.0 * ArtScale.COW_GROWTH / maxf(icon.get_width(), icon.get_height()))
 		carried_sprite.offset = Vector2.ZERO
-		carried_sprite.position = Vector2(-17 if visual.flip_h else 17, -12)
+		carried_sprite.position = Vector2(-17 if visual.flip_h else 17, -12) * ArtScale.COW_GROWTH
 	elif icon != null and icon.get_height() == 288:
-		carried_sprite.scale = Vector2(0.14, 0.14)
+		carried_sprite.scale = Vector2.ONE * 0.14 * ArtScale.COW_GROWTH
 		carried_sprite.offset = Vector2(0, -40) # bottom of the object (y 184 on the artboard) sits on the sprite's origin
-		carried_sprite.position = Vector2(-12 if visual.flip_h else 12, -6)
+		carried_sprite.position = Vector2(-12 if visual.flip_h else 12, -6) * ArtScale.COW_GROWTH
 	else:
 		carried_sprite.scale = visual.scale
 		carried_sprite.offset = visual.offset
@@ -133,7 +134,7 @@ func _physics_process(_delta: float) -> void:
 	queue_redraw()
 
 ## Oval shadow under the cow's feet (the cow sprite, a child, draws on top of it).
-const SHADOW_WIDTH := 40.0
+const SHADOW_WIDTH := 160.0 * ArtScale.COW # 160 px of the 320 px artboard
 
 func _draw() -> void:
 	# The cow sprite is PlayerVisual, this draws its shadow, the label and the carried item

@@ -26,7 +26,7 @@ const PEDESTAL_THICK := 8.0   # px of wood below the top
 const PEDESTAL_TOP := Color("9C6440")
 const PEDESTAL_SIDE := Color("5E361F")
 const PEDESTAL_INK := Color("1A0F0A")
-const ART_RECT := Rect2(-24, -48, 48, 72) # 192 x 288 artboard at 0.25, like the stations
+const ART_RECT := preload("res://scripts/map/art_scale.gd").STATION_ART_RECT # drawn like the stations
 var _bell_bounds := Rect2()
 
 func _draw() -> void:

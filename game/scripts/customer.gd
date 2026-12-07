@@ -13,7 +13,8 @@ enum Mood { HAPPY, OK, SAD }
 const MOOD_OK_BELOW := 0.6 # OK once less than 60% of their patience is left...
 const MOOD_SAD_BELOW := 0.3 # ...SAD below 30%
 const VISUAL_SCENE := preload("res://scenes/CustomerVisual.tscn")
-const SPRITE_SCALE := 0.2 # players are 0.25; a little smaller so two rows of customers fit the bottom strip
+const ArtScale = preload("res://scripts/map/art_scale.gd")
+const SPRITE_SCALE := ArtScale.CUSTOMER
 var state := State.IN_LINE
 var recipe := ""
 var patience_total := 1.0
@@ -103,7 +104,7 @@ func _update_look() -> void:
 		visual.material.set_shader_parameter("tint", color.lerp(Color("e06666"), 0.45) if upset else color)
 
 ## Oval shadow under the cow's feet (CustomerVisual, a child, draws on top of it).
-const SHADOW_WIDTH := 34.0
+const SHADOW_WIDTH := 170.0 * SPRITE_SCALE # 170 px of the 320 px artboard
 
 func _draw() -> void:
 	GroundShadow.draw_at(self, Vector2.ZERO, SHADOW_WIDTH)

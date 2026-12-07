@@ -5,6 +5,7 @@ extends Node2D
 ## driven by main.gd: `interact(player, game)` and `tick(delta)`. Counter spaces are made in code
 ## (one per free counter tile, see world.gd get_counter_spots()).
 ## @tool only so the editor draws the art; nothing game-related runs in the editor.
+const ArtScale = preload("res://scripts/map/art_scale.gd")
 const ItemScript = preload("res://scripts/item.gd")
 const GroundShadow = preload("res://scripts/map/ground_shadow.gd")
 const SERVE_VISUAL_ART = preload("res://assets/sprites/stations/serve_tray.svg")
@@ -57,8 +58,8 @@ var highlighted := false:        # a player is currently targeting this station 
 var jam_left := 0.0
 var jam_total := 1.0
 const JAM_RED := Color(0.9, 0.18, 0.18, 0.55) # drawn over a jammed station
-## Where station art is drawn: a 192 x 288 artboard at 0.25, its bottom tile centred on the station.
-const ART_RECT := Rect2(-24, -48, 48, 72)
+## Where station art is drawn: its 192 x 288 artboard, bottom tile centred on the station (sized in art_scale.gd).
+const ART_RECT := ArtScale.STATION_ART_RECT
 ## Mixer wobble while it runs, and steam puffs over the steamer (see _draw).
 const JIGGLE_DEG := 2.0
 const JIGGLE_HZ := 2.0
