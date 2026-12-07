@@ -253,26 +253,15 @@ func _draw() -> void:
 		draw_rect(rect, Color("203144"), false, 3.0)
 	if is_jammed():
 		draw_rect(Rect2(-24, -48, 48, 72) if has_art else rect, JAM_RED)
-	var font := ThemeDB.fallback_font
-	var label_y := -54.0 if has_art else -size.y / 2.0 - 6.0
-	if kind == Kind.MIX:
-		label_y = -78.0
-	var status_y := 38.0 if has_art else 5.0
+	# No name or status text on stations: the art, contents, progress bars and jam overlay say it all.
 	var bar_y := 42.0 if has_art else size.y / 2.0 - 16.0
-	var status_px := 16 if size.x >= 90.0 else 10 # narrow stations (the steamer) get smaller text
-	draw_string(font, Vector2(-size.x / 2.0 + 6, label_y), station_name, HORIZONTAL_ALIGNMENT_LEFT, size.x, 14, Color.WHITE)
-	var status := ""
 	match kind:
 		Kind.MIX:
-			status = ["READY", "WORKING", "DONE!"][state]
-			if state == State.IDLE:
-				status = "LOADED" if not contents.is_empty() else "EMPTY"
 			_draw_mixer_contents()
 			if state == State.WORKING and recipe:
 				var frac := float(1.0 - work_left / recipe.work_seconds)
 				draw_rect(Rect2(-size.x / 2.0 + 8, bar_y, (size.x - 16) * frac, 8), Color("203144"))
 		Kind.STEAM:
-			status = ["READY", "STEAMING", "DONE!"][state]
 			if state == State.WORKING:
 				draw_rect(Rect2(-size.x / 2.0 + 8, bar_y, (size.x - 16) * (1.0 - work_left / 3.0), 8), Color("203144"))
 		Kind.SERVE:
@@ -289,11 +278,8 @@ func _draw() -> void:
 				var h: float = items[i].drawn_rect(Vector2.ZERO, 26.0).size.y
 				items[i].draw_at(self, outline_rect.get_center() + Vector2(shift, h / 2.0), 26.0)
 	if is_jammed():
-		status = "JAMMED"
 		var bar_w := 40.0 if has_art else size.x - 16.0
 		_draw_jam_bar(Rect2(-bar_w / 2.0, bar_y if has_art else size.y / 2.0 + 3.0, bar_w, 6))
-	if not status.is_empty():
-		draw_string(font, Vector2(-size.x / 2.0 + 8, status_y), status, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12, status_px, Color("1c2636") if not has_art else Color.WHITE)
 	if held != null:
 		held.draw_at(self, Vector2(size.x / 2.0 - 16, 10))
 

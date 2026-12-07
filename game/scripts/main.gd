@@ -206,9 +206,7 @@ func _build_stations() -> void:
 	register_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	register_marker.add_child(register_art)
 	(register_marker.get_node("Box") as ColorRect).hide()
-	var register_label := register_marker.get_node("Label") as Label
-	register_label.position.y = -58
-	register_label.add_theme_color_override("font_color", Color.WHITE)
+	(register_marker.get_node("Label") as Label).hide() # no station text on screen
 	_build_counter_tiles()
 
 ## Every counter-top tile painted in World.tscn (PaintedTiles, source 2) is a place to set ONE item down and pick it back up, as long as
