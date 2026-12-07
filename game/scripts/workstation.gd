@@ -16,7 +16,10 @@ var recipe: Resource = null      # MIX: the drink currently being made
 var contents: Array[String] = [] # MIX: ingredients added so far
 var held = null                  # MIX/STEAM: the finished output waiting to be taken
 var items: Array = []            # COUNTER: everything set down here
-var capacity := 3                # COUNTER: how many items fit
+var capacity := 3                # COUNTER: how many items fit (counter tiles hold 1)
+var stand_rects: Array[Rect2] = [] # COUNTER tile: the floor tiles a player must stand on to use it
+var outline_rect := Rect2(-24, -24, 48, 48) # COUNTER tile: the area it covers (relative to the tile centre); the item sits in its middle
+var reach_extra := 0.0           # targeting: extra px this station can be reached from
 ## SERVE: drinks waiting on the counter for the customer who ordered them, one per spot.
 ## Each entry is null or {"drink": item, "customer": customer}. main.gd fills and empties it.
 var drink_spots: Array = [null, null]
@@ -117,6 +120,13 @@ func interact(player, game) -> void:
 			else:
 				game.announce("P%d: nothing to serve." % player.player_number)
 	queue_redraw()
+
+## COUNTER tile: is `pos` on one of the floor tiles next to it?
+func can_use_from(pos: Vector2) -> bool:
+	for r in stand_rects:
+		if r.has_point(pos):
+			return true
+	return false
 
 ## SERVE: first empty drink spot, or -1 if the counter is full.
 func free_drink_spot() -> int:
@@ -266,8 +276,11 @@ func _draw() -> void:
 				if drink_spots[i] != null:
 					drink_spots[i]["drink"].draw_at(self, at + Vector2(0, 10))
 		Kind.COUNTER:
+			# the item sits in the middle of the outlined area
 			for i in range(items.size()):
-				items[i].draw_at(self, Vector2(-size.x / 2.0 + 18 + i * 26, 10))
+				var shift := (i - (items.size() - 1) / 2.0) * 26.0
+				var h: float = items[i].drawn_rect(Vector2.ZERO, 26.0).size.y
+				items[i].draw_at(self, outline_rect.get_center() + Vector2(shift, h / 2.0), 26.0)
 	if is_jammed():
 		status = "JAMMED"
 		var bar_w := 40.0 if has_art else size.x - 16.0
@@ -282,6 +295,14 @@ func _draw_highlight() -> void:
 	if not highlighted:
 		return
 	var glow := Color(1.0, 0.9, 0.4)
+	if kind == Kind.COUNTER:
+		# counter spaces just get a thin light-grey outline with a faint glow, so nothing is covered up
+		var white := Color("8c9bae") # the light grey-blue of the diagonal shine on the tile
+		var edge := outline_rect.grow(-1.0)
+		for i in 3: # faint halo: wide and nearly clear, narrowing toward the line
+			draw_rect(edge, Color(white, 0.05 + 0.03 * i), false, 6.0 - 2.0 * i)
+		draw_rect(edge, Color(white, 0.7), false, 1.5)
+		return
 	if kind == Kind.SUPPLY:
 		var radius := size.x / 2.0 - 4
 		for i in 6:
