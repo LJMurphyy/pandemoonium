@@ -84,7 +84,10 @@ func _run() -> void:
 	mixer.interact(p, game)
 	p.carried = ItemScript.from_id("steamed_milk")
 	mixer.interact(p, game)
-	check(mixer.state == Station.State.WORKING, "mixer starts a drink")
+	check(mixer.state == Station.State.IDLE, "mixer waits for a press, it doesn't start by itself")
+	p.carried = null
+	mixer.interact(p, game)
+	check(mixer.state == Station.State.WORKING, "an empty-handed press starts the drink")
 	run(mixer, 1.0)
 	var left_before: float = mixer.work_left
 	mixer.jam(5.0)

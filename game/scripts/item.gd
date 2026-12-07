@@ -9,6 +9,7 @@ const INGREDIENTS := {
 	"milk": {"label": "Milk", "color": Color("e8eef2")},
 	"chai": {"label": "Chai", "color": Color("c98a4b")},
 	"vanilla": {"label": "Vanilla", "color": Color("f3e5ab")},
+	"ice": {"label": "Ice", "color": Color("cfe8f5")},
 	"steamed_milk": {"label": "Steamed Milk", "color": Color("fff1d6")},
 }
 
@@ -17,6 +18,7 @@ var id := ""            # ingredient id ("coffee") or recipe name for drinks
 var label := ""
 var color := Color.WHITE
 var recipe: Resource = null  # set for finished drinks
+var cold := false            # finished drinks: made the iced way (milk + ice) instead of hot
 
 static func ingredient(ingredient_id: String, display: String, tint: Color):
 	var it = load("res://scripts/item.gd").new()
@@ -31,13 +33,14 @@ static func from_id(ingredient_id: String):
 	var info: Dictionary = INGREDIENTS[ingredient_id]
 	return ingredient(ingredient_id, info["label"], info["color"])
 
-static func drink(r: Resource):
+static func drink(r: Resource, is_cold := false):
 	var it = load("res://scripts/item.gd").new()
 	it.kind = Kind.DRINK
 	it.id = r.display_name
 	it.label = r.display_name
 	it.color = r.color
 	it.recipe = r
+	it.cold = is_cold
 	return it
 
 #r emembers each sprite after the first look-up, so drawing every frame stays cheap
@@ -63,8 +66,15 @@ func draw_at(canvas: CanvasItem, at: Vector2, box_px := 22.0) -> void:
 	if icon == null:
 		canvas.draw_circle(at - Vector2(0, 10), 10, color)
 		return
+	canvas.draw_texture_rect_region(icon, drawn_rect(at, box_px), _icon_rects[icon])
+
+# where draw_at puts the visible part of the sprite (same arguments as draw_at)
+func drawn_rect(at: Vector2, box_px := 22.0) -> Rect2:
+	var icon := get_icon()
+	if icon == null:
+		return Rect2(at - Vector2(box_px / 2.0, box_px), Vector2(box_px, box_px))
 	if not _icon_rects.has(icon):
 		_icon_rects[icon] = Rect2(icon.get_image().get_used_rect())
 	var src: Rect2 = _icon_rects[icon]
 	var dest_size := src.size * (box_px / maxf(src.size.x, src.size.y))
-	canvas.draw_texture_rect_region(icon, Rect2(at - Vector2(dest_size.x / 2.0, dest_size.y), dest_size), src)
+	return Rect2(at - Vector2(dest_size.x / 2.0, dest_size.y), dest_size)

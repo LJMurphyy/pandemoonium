@@ -13,6 +13,7 @@ var tint := Color.WHITE
 var supply_id := ""              # SUPPLY: which ingredient it hands out
 var recipes: Array = []          # MIX: every drink it can make
 var recipe: Resource = null      # MIX: the drink currently being made
+var mix_cold := false            # MIX: that drink is the cold version
 var contents: Array[String] = [] # MIX: ingredients added so far
 var held = null                  # MIX/STEAM: the finished output waiting to be taken
 var items: Array = []            # COUNTER: everything set down here
@@ -69,7 +70,7 @@ func tick(delta: float) -> void:
 			if kind == Kind.STEAM:
 				held = ItemScript.from_id("steamed_milk")
 			else:
-				held = ItemScript.drink(recipe)
+				held = ItemScript.drink(recipe, mix_cold)
 	queue_redraw()
 
 ## Called when a player presses INTERACT within reach. Mutates player.carried.
@@ -169,6 +170,9 @@ func _interact_mix(player, game) -> void:
 			if c == null:
 				if contents.is_empty():
 					game.announce("P%d: the mixer is empty. Add an ingredient." % player.player_number)
+				elif _matching_recipe(contents, true) != null:
+					# a full recipe is in: an empty-handed press starts it (nothing starts by itself)
+					_start_mixing(game)
 				else:
 					# Take the last ingredient back out, so a wrong one can't block the mixer.
 					player.carried = ItemScript.from_id(contents.pop_back())
@@ -185,11 +189,9 @@ func _interact_mix(player, game) -> void:
 				return
 			contents.append(c.id)
 			player.carried = null
-			recipe = _matching_recipe(contents, true)
-			if recipe != null:
-				state = State.WORKING
-				work_left = recipe.work_seconds
-				game.announce("Mixing a %s..." % recipe.display_name)
+			var ready = _matching_recipe(contents, true)
+			if ready != null:
+				game.announce("%s is ready. Press with empty hands to start, or add more to make something else." % ready.display_name)
 		State.WORKING:
 			game.announce("P%d: the mixer is still working." % player.player_number)
 		State.DONE:
@@ -203,16 +205,18 @@ func _interact_mix(player, game) -> void:
 			else:
 				game.announce("P%d: hands full. Put that down first." % player.player_number)
 
-## A recipe whose ingredients are exactly `have` (exact) or a superset of it (partial).
+## MIX: start making the drink that is in the mixer right now.
+func _start_mixing(game) -> void:
+	recipe = _matching_recipe(contents, true)
+	mix_cold = recipe.is_cold_mix(contents)
+	state = State.WORKING
+	work_left = recipe.work_seconds
+	game.announce("Mixing a %s %s..." % ["cold" if mix_cold else "hot", recipe.display_name])
+
+## A recipe whose hot or cold ingredients are exactly `have` (exact) or a superset of it (partial).
 func _matching_recipe(have: Array, exact: bool):
 	for r in recipes:
-		var ok := true
-		for id in have:
-			if not r.ingredients.has(id):
-				ok = false
-		if exact and have.size() != r.ingredients.size():
-			ok = false
-		if ok:
+		if r.fits(have, exact):
 			return r
 	return null
 
@@ -251,6 +255,8 @@ func _draw() -> void:
 			status = ["READY", "WORKING", "DONE!"][state]
 			if state == State.IDLE:
 				status = "+".join(contents) if not contents.is_empty() else "EMPTY"
+				if not contents.is_empty() and _matching_recipe(contents, true) != null:
+					status = "START!" # a full recipe is in: an empty-handed press begins mixing
 			if state == State.WORKING and recipe:
 				var frac := float(1.0 - work_left / recipe.work_seconds)
 				draw_rect(Rect2(-size.x / 2.0 + 8, bar_y, (size.x - 16) * frac, 8), Color("203144"))

@@ -6,4 +6,5 @@
 script = ExtResource("1_recipe")
 display_name = "Latte"
 ingredients = Array[String](["coffee", "steamed_milk"])
+cold_ingredients = Array[String](["coffee", "milk", "ice"])
 color = Color(0.93, 0.55, 0.73, 1)

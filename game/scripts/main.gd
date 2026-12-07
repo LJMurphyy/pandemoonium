@@ -147,7 +147,7 @@ func _add_station(kind: int, label: String, pos: Vector2, size: Vector2, tint: C
 
 ## Stations sit on the markers in World.tscn (Stations/...), so moving a marker in the editor
 ## moves the station. Each entry: [marker name, kind, supply id, name shown (optional)].
-## Markers not listed here (Grinder, Ice, Cups, Register) stay grey scenery.
+## Markers not listed here (Grinder, Cups, Register) stay grey scenery.
 func _build_stations() -> void:
 	var K = WORKSTATION_SCRIPT.Kind
 	var entries := [
@@ -155,6 +155,7 @@ func _build_stations() -> void:
 		["Matcha", K.SUPPLY, "matcha"],
 		["Chai", K.SUPPLY, "chai"],
 		["Milk", K.SUPPLY, "milk"],
+		["Ice", K.SUPPLY, "ice"],
 		["Syrups", K.SUPPLY, "vanilla", "VANILLA"],
 		["MixDrink", K.MIX, ""],
 		["MixDrink2", K.MIX, ""],
@@ -598,7 +599,7 @@ func _interact(p) -> void:
 ## drink spot). The serve counts right away; the drink then waits on the counter until the
 ## customer who ordered it walks up and takes it. A drink nobody ordered is thrown away.
 func serve_drink(p, drink, station = null) -> void:
-	var order: Dictionary = order_manager.serve_order(drink.recipe)
+	var order: Dictionary = order_manager.serve_order(drink.recipe, drink.cold)
 	if order.is_empty():
 		announce("P%d served a drink nobody ordered! Satisfaction down." % p.player_number)
 		return
