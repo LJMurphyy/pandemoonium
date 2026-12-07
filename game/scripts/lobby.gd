@@ -11,7 +11,9 @@ const ONLINE_SERVER := "wss://pandemoonium.onrender.com/ws"
 const LOCAL_SERVER := "ws://127.0.0.1:3000/ws"
 ## The server holds a dropped phone's slot this long (RECONNECT_MS in server/index.js).
 const RECONNECT_SECS := 30.0
-const MUSIC_DB := -6.0
+## Music levels are normalized: each track's volume_db brings it to about -21 dBFS (measured
+## loudness), so lobby, round and win music all sound equally loud. Re-measure if a track changes.
+const MUSIC_DB := -7.5 # pandemonium_bgm.mp3 measures -13.5 dBFS
 ## Height of the cow in each player slot.
 const COW_HEIGHT := 100.0
 

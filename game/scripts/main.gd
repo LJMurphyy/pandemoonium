@@ -31,6 +31,16 @@ const MEETING_LIMIT := 2
 var bell_cooldown := 0.0
 var bell_calls := 0
 var bell_visual: Node2D
+var bell_sfx: AudioStreamPlayer # mixer-finished ding (assets/audio/bell.mp3)
+var meeting_music: AudioStreamPlayer # plays through an emergency meeting (assets/audio/emergency_meeting.mp3)
+var meeting_music_tween: Tween
+var round_music: AudioStreamPlayer # in-round music (assets/audio/round_bgm.mp3)
+var round_music_tween: Tween
+## Music levels are normalized: each track's volume_db brings it to about -21 dBFS (measured
+## loudness), so lobby, round and win music all sound equally loud. Re-measure if a track changes.
+const ROUND_MUSIC_DB := -2.0 # round_bgm.mp3 measures -18.9 dBFS (quiet start, builds up)
+const MEETING_MUSIC_DB := -60.0 # round music goes silent under the meeting music (keeps its place)
+const EMERGENCY_MUSIC_DB := 4.0 # emergency_meeting.mp3 measures -25.4 dBFS
 var meeting_state := "idle"
 var meeting_id := 0
 var meeting_left := 0.0
@@ -80,6 +90,19 @@ func _ready() -> void:
 	lobby = LOBBY_SCRIPT.new()
 	lobby.connect("create_requested", _reset_round)
 	add_child(lobby)
+	bell_sfx = AudioStreamPlayer.new()
+	bell_sfx.stream = load("res://assets/audio/bell.mp3")
+	bell_sfx.max_polyphony = 3 # two mixers can finish together
+	bell_sfx.volume_db = 6.0 # bell.mp3 is a quiet recording (peak -9.4 dBFS); this sits it just above the music
+	add_child(bell_sfx)
+	meeting_music = AudioStreamPlayer.new()
+	meeting_music.stream = load("res://assets/audio/emergency_meeting.mp3")
+	add_child(meeting_music)
+	var round_stream: AudioStreamMP3 = load("res://assets/audio/round_bgm.mp3")
+	round_stream.loop = true
+	round_music = AudioStreamPlayer.new()
+	round_music.stream = round_stream
+	add_child(round_music)
 	victory = VICTORY_SCRIPT.new()
 	victory.ui = lobby # shares the lobby's fonts and widget helpers
 	victory.connect("play_again", _back_to_lobby)
@@ -178,6 +201,8 @@ func _build_stations() -> void:
 
 ## A new room is being made, or the connection is gone: clear the old round.
 func _reset_round() -> void:
+	_fade_round_music(-80.0, 0.0)
+	_meeting_music(false)
 	for player in characters.values():
 		player.queue_free()
 	characters.clear()
@@ -270,6 +295,9 @@ func _spawn_player(id: String, number: int) -> void:
 
 func _start_round() -> void:
 	phase = "playing"
+	round_music.volume_db = -40.0
+	round_music.play() # from the top each round
+	_fade_round_music(ROUND_MUSIC_DB, 1.5)
 	bell_calls = 0
 	bell_cooldown = MEETING_INITIAL_COOLDOWN
 	meeting_state = "idle"
@@ -339,7 +367,10 @@ func _process(delta: float) -> void:
 	if not order_manager.paused:
 		sabotage_cooldown = maxf(0.0, sabotage_cooldown - delta)
 		for st in stations:
+			var was: int = st.state
 			st.tick(delta)
+			if was == WORKSTATION_SCRIPT.State.WORKING and st.state != was and st.kind == WORKSTATION_SCRIPT.Kind.MIX:
+				bell_sfx.play() # ding: a drink is ready in the mixer
 		# A jammed Serve counter also stops customers taking drinks off it until it works again.
 		var serve: Node2D = _serve_station()
 		if is_instance_valid(customers) and serve != null:
@@ -407,6 +438,9 @@ func _call_meeting(id: String) -> void:
 	_sync_meeting()
 
 func _set_meeting_pause(value: bool) -> void:
+	if phase == "playing":
+		_fade_round_music(MEETING_MUSIC_DB if value else ROUND_MUSIC_DB, 0.6)
+	_meeting_music(value)
 	order_manager.set_paused(value)
 	customers.set_paused(value)
 	for p in characters.values():
@@ -544,6 +578,10 @@ func _input(event: InputEvent) -> void:
 				sabotage_cooldown_total = clampf(sabotage_cooldown_total + (2.0 if event.physical_keycode == KEY_EQUAL else -2.0), 2.0, 60.0)
 				sabotage_cooldown = minf(sabotage_cooldown, sabotage_cooldown_total)
 				_announce_tuning()
+		KEY_F10, KEY_F11: # jump straight to the Baristas Win / Impostor Wins screen
+			if solo and phase == "playing":
+				order_manager.running = false
+				_shift_ended(event.physical_keycode == KEY_F10)
 
 func _announce_tuning() -> void:
 	announce("Tuning: jam %ds ([ ])  |  sabotage cooldown %ds (- =)" % [int(jam_seconds), int(sabotage_cooldown_total)])
@@ -554,10 +592,11 @@ func _start_solo() -> void:
 	lobby._fade_music(false)
 	_spawn_player(SOLO_ID, 1)
 	_start_round()
-	announce("Solo: WASD move, Space interact, Q sabotage, [ ] jam time, - = cooldown, F9 quit.")
+	announce("Solo: WASD move, Space interact, Q sabotage, [ ] jam time, - = cooldown, F10/F11 win screens, F9 quit.")
 
 func _end_solo() -> void:
 	solo = false
+	_fade_round_music(-80.0, 0.8)
 	order_manager.running = false
 	order_manager.orders.clear()
 	if is_instance_valid(customers):
@@ -657,8 +696,40 @@ func announce(message: String) -> void:
 	event_timer = 4.0
 	NetworkManager.send_message({"type":"game_event", "event":message})
 
+## Fade the round music to `db` over `seconds`; fading to -80 stops it.
+func _fade_round_music(db: float, seconds: float) -> void:
+	if round_music == null:
+		return
+	if round_music_tween:
+		round_music_tween.kill()
+	if seconds <= 0.0:
+		round_music.volume_db = db
+		if db <= -80.0:
+			round_music.stop()
+		return
+	round_music_tween = create_tween()
+	round_music_tween.tween_property(round_music, "volume_db", db, seconds)
+	if db <= -80.0:
+		round_music_tween.tween_callback(round_music.stop)
+
+## Emergency meeting music: starts from the top when a meeting opens, fades out when it ends.
+func _meeting_music(on: bool) -> void:
+	if meeting_music == null:
+		return
+	if meeting_music_tween:
+		meeting_music_tween.kill()
+	if on:
+		meeting_music.volume_db = EMERGENCY_MUSIC_DB
+		meeting_music.play()
+	elif meeting_music.playing:
+		meeting_music_tween = create_tween()
+		meeting_music_tween.tween_property(meeting_music, "volume_db", -40.0, 0.8)
+		meeting_music_tween.tween_callback(meeting_music.stop)
+
 func _shift_ended(won: bool) -> void:
 	phase = "finished"
+	_fade_round_music(-80.0, 0.8) # the win music takes over
+	_meeting_music(false)
 	_clear_targets()
 	for p in characters.values():
 		p.direction = Vector2.ZERO
