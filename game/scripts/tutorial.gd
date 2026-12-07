@@ -16,7 +16,7 @@ var body_font: FontVariation
 const SLIDES := [
 	["WELCOME TO THE COHO", "Serve drinks before the shift ends.", "Move with the joystick. INTERACT picks up or places items."],
 	["READ THE TICKET", "Match the ingredients before time runs out.", ""],
-	["HOT OR ICED", "Hot = steamed milk.", "Iced = milk + ice."],
+	["HOT OR ICED", "Follow the temperature on your order ticket.", ""],
 	["MIX AND SERVE", "Ingredients → mixer → drink → serve tray.", "Hold INTERACT to mix."],
 	["WATCH FOR SABOTAGE", "The impostor can jam machines.", "Red machine = sabotaged."],
 	["CALL A MEETING", "Use the bell when you need to vote.", "Vote out the impostor."],
@@ -104,15 +104,28 @@ func _draw() -> void:
 			draw_line(Vector2(350,423), Vector2(339,415), LATTE, 3, true)
 			draw_line(Vector2(350,423), Vector2(339,431), LATTE, 3, true)
 		2:
-			_item("steamed_milk",315,318,105)
-			_drink(false,315,430,96)
-			_item("milk",560,318,100)
-			_item("ice",690,318,100)
-			_drink(true,625,430,96)
-			draw_string(font,Vector2(238,224),"HOT",HORIZONTAL_ALIGNMENT_CENTER,140,24,Color("d9534f"))
-			draw_string(font,Vector2(390,327),"↓",HORIZONTAL_ALIGNMENT_CENTER,30,34,INK)
-			draw_string(font,Vector2(555,224),"ICED",HORIZONTAL_ALIGNMENT_CENTER,140,24,Color("4a90d9"))
-			draw_string(font,Vector2(625,327),"↓",HORIZONTAL_ALIGNMENT_CENTER,30,34,INK)
+			# Two horizontal recipes, with separate colored headers.
+			_panel(Rect2(100,188,760,276), Color("2E1B12"), 22)
+			_panel(Rect2(116,200,354,252), Color("E8D0A8"), 16)
+			_panel(Rect2(490,200,354,252), Color("E8D0A8"), 16)
+			_panel(Rect2(128,212,330,40), Color("B84940"), 10)
+			_panel(Rect2(502,212,330,40), Color("356FA3"), 10)
+			draw_string(TITLE_FONT, Vector2(128,241), "HOT", HORIZONTAL_ALIGNMENT_CENTER, 330, 26, CREAM)
+			draw_string(TITLE_FONT, Vector2(502,241), "ICED", HORIZONTAL_ALIGNMENT_CENTER, 330, 26, CREAM)
+			# All item sprites are bottom-aligned. The arrows share their visual centerline.
+			_item("steamed_milk", 199, 374, 94)
+			_drink(false, 391, 374, 94)
+			draw_line(Vector2(260,327), Vector2(326,327), INK, 4, true)
+			draw_colored_polygon(PackedVector2Array([Vector2(334,327), Vector2(319,317), Vector2(319,337)]), INK)
+			_item("milk", 545, 368, 78)
+			_item("ice", 646, 368, 78)
+			draw_line(Vector2(587,329), Vector2(604,329), INK, 3, true)
+			draw_line(Vector2(595.5,320.5), Vector2(595.5,337.5), INK, 3, true)
+			draw_line(Vector2(691,327), Vector2(727,327), INK, 4, true)
+			draw_colored_polygon(PackedVector2Array([Vector2(735,327), Vector2(720,317), Vector2(720,337)]), INK)
+			_drink(true, 786, 374, 88)
+			draw_string(body_font, Vector2(128,420), "STEAMED MILK", HORIZONTAL_ALIGNMENT_CENTER, 330, 21, INK)
+			draw_string(body_font, Vector2(502,420), "MILK + ICE", HORIZONTAL_ALIGNMENT_CENTER, 330, 21, INK)
 		3:
 			_item("coffee",220,355,92)
 			_item("steamed_milk",355,355,92)
