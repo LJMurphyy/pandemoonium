@@ -23,8 +23,8 @@ const DOOR := Vector2(432, 768) # off-screen below; they walk straight up into t
 ## LINE_SPOTS[0] is the register; the rest is the line behind it (to its right).
 const LINE_SPOTS := [Vector2(96, BACK_Y), Vector2(152, BACK_Y), Vector2(208, BACK_Y), Vector2(264, BACK_Y), Vector2(320, BACK_Y)]
 ## Waiting area by the Serve counter, best spot (nearest the counter) first. Customers keep
-## their spot until they get their drink, so players can tell who ordered what. One spot per
-## open order (MAX_OPEN_ORDERS).
+## their spot until they get their drink, so players can tell who ordered what. Needs at least
+## one spot per open order (MAX_OPEN_ORDERS); the 4th is spare.
 const WAIT_SPOTS := [Vector2(824, BACK_Y), Vector2(768, BACK_Y), Vector2(880, BACK_Y), Vector2(712, BACK_Y)]
 ## Where a customer stands to take a drink from each of the Serve counter's drink spots.
 const PICKUP_SPOTS := [Vector2(792, FRONT_Y), Vector2(840, FRONT_Y)]
@@ -48,9 +48,10 @@ const FIRST_CUSTOMER := 2.0 # seconds into the shift
 
 ## --- Customers ---
 const ORDER_TIME := Vector2(0.0, 2.0) # seconds spent ordering at the register: random, from instant to 2s
-## The order queue holds at most this many open orders (4 tickets fit on screen). While it's
-## full, the customer at the register waits without ordering, and the line behind them waits too.
-const MAX_OPEN_ORDERS := 4
+## The order queue holds at most this many open orders (the HUD's order rail fits 3 tickets;
+## a 4th used to show as "+1"). While it's full, the customer at the register waits without
+## ordering, and the line behind them waits too.
+const MAX_OPEN_ORDERS := 3
 ## With OrderManager, how long they wait depends on the drink (OrderManager.order_time(): more
 ## steps, more time) times their patience_scale: PATIENCE_SPREAD (some customers are a bit more
 ## patient than others) times PATIENCE_END_SCALE late in the shift.
