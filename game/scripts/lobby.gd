@@ -31,53 +31,6 @@ const RED := Color("FF6B5B")
 const PLAYER_COLORS := [Color("ffbd69"), Color("72d6ba"), Color("8eafff"), Color("ff8ab0")]
 const BREW_STEPS := ["Grinding the beans…", "Steaming the milk…", "Pulling the shot…", "Frothing the foam…"]
 
-const COW_SVG := """<svg xmlns="http://www.w3.org/2000/svg" width="200" height="190" viewBox="0 0 200 190">
-<path d="M66 50 C54 40 46 30 48 16 C58 22 66 30 76 42 Z" fill="#F6D9A8" stroke="#120A06" stroke-width="5" stroke-linejoin="round"/>
-<path d="M134 50 C146 40 154 30 152 16 C142 22 134 30 124 42 Z" fill="#F6D9A8" stroke="#120A06" stroke-width="5" stroke-linejoin="round"/>
-<ellipse cx="34" cy="86" rx="30" ry="16" transform="rotate(-18 34 86)" fill="#FFF6E8" stroke="#120A06" stroke-width="5"/>
-<ellipse cx="166" cy="86" rx="30" ry="16" transform="rotate(18 166 86)" fill="#FFF6E8" stroke="#120A06" stroke-width="5"/>
-<ellipse cx="37" cy="86" rx="15" ry="6" transform="rotate(-18 37 86)" fill="#FF8AB0"/>
-<ellipse cx="163" cy="86" rx="15" ry="6" transform="rotate(18 163 86)" fill="#FF8AB0"/>
-<rect x="52" y="40" width="96" height="120" rx="46" fill="#FFF6E8" stroke="#120A06" stroke-width="5"/>
-<path d="M57 74 C58 58 76 52 88 60 C96 68 90 84 76 88 C64 91 56 86 57 74 Z" fill="#24150E"/>
-<path d="M122 56 C134 52 144 60 143 72 C136 76 125 72 122 64 Z" fill="#24150E"/>
-<circle cx="80" cy="102" r="7" fill="#120A06"/>
-<circle cx="120" cy="102" r="7" fill="#120A06"/>
-<circle cx="82" cy="99" r="2.5" fill="#FFF6E8"/>
-<circle cx="122" cy="99" r="2.5" fill="#FFF6E8"/>
-<rect x="58" y="120" width="84" height="54" rx="27" fill="#FFB3C7" stroke="#120A06" stroke-width="5"/>
-<ellipse cx="84" cy="142" rx="6" ry="8" fill="#120A06"/>
-<ellipse cx="116" cy="142" rx="6" ry="8" fill="#120A06"/>
-<path d="M88 160 Q100 168 112 160" stroke="#120A06" stroke-width="4" fill="none" stroke-linecap="round"/>
-<path d="M64 46 L136 46 L128 20 L72 20 Z" fill="#8A5A3B" stroke="#120A06" stroke-width="5" stroke-linejoin="round"/>
-<rect x="88" y="27" width="24" height="10" rx="5" fill="#FFBD69"/>
-</svg>"""
-
-const MACHINE_SVG := """<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">
-<defs><clipPath id="glassClip"><path d="M88 140 H132 L127 188 Q126 192 122 192 H98 Q94 192 93 188 Z"/></clipPath></defs>
-<rect x="46" y="6" width="128" height="14" rx="7" fill="#8A5A3B" stroke="#120A06" stroke-width="4"/>
-<rect x="24" y="16" width="172" height="198" rx="24" fill="#FFF6E8" stroke="#120A06" stroke-width="5"/>
-<path d="M36 46 C38 32 58 28 66 37 C72 46 63 57 51 57 C41 57 35 53 36 46 Z" fill="#24150E"/>
-<path d="M172 150 C180 145 189 156 185 168 C177 172 168 164 172 150 Z" fill="#24150E"/>
-<circle cx="84" cy="48" r="5" fill="#ffbd69" stroke="#120A06" stroke-width="2.5"/>
-<circle cx="98" cy="48" r="5" fill="#72d6ba" stroke="#120A06" stroke-width="2.5"/>
-<circle cx="112" cy="48" r="5" fill="#8eafff" stroke="#120A06" stroke-width="2.5"/>
-<circle cx="126" cy="48" r="5" fill="#ff8ab0" stroke="#120A06" stroke-width="2.5"/>
-<circle cx="154" cy="48" r="17" fill="#F6D9A8" stroke="#120A06" stroke-width="4"/>
-<line x1="154" y1="48" x2="162" y2="38" stroke="#FF6B5B" stroke-width="4" stroke-linecap="round"/>
-<circle cx="154" cy="48" r="3.5" fill="#120A06"/>
-<rect x="54" y="74" width="112" height="128" rx="16" fill="#3A2418" stroke="#120A06" stroke-width="5"/>
-<path d="M104 100 V176" stroke="#C98A55" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 5"/>
-<path d="M116 100 V176" stroke="#C98A55" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 5"/>
-<rect x="84" y="74" width="52" height="14" rx="3" fill="#5A3A28" stroke="#120A06" stroke-width="4"/>
-<rect x="78" y="88" width="64" height="12" rx="6" fill="#24150E" stroke="#120A06" stroke-width="4"/>
-<rect x="140" y="90" width="46" height="8" rx="4" fill="#120A06"/>
-<rect x="66" y="192" width="88" height="6" rx="3" fill="#5A3A28"/>
-<g clip-path="url(#glassClip)"><rect x="86" y="160" width="48" height="34" fill="#8A5A3B"/><rect x="86" y="160" width="48" height="7" fill="#E8C49A"/></g>
-<path d="M88 140 H132 L127 188 Q126 192 122 192 H98 Q94 192 93 188 Z" fill="#FFF6E8" fill-opacity="0.08" stroke="#FFF6E8" stroke-width="4" stroke-linejoin="round"/>
-<path d="M95 148 L98 180" stroke="#FFF6E8" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
-</svg>"""
-
 const SPILL_SVG := """<svg xmlns="http://www.w3.org/2000/svg" width="270" height="160" viewBox="0 0 270 160">
 <ellipse cx="80" cy="140" rx="70" ry="13" fill="#8A5A3B"/>
 <ellipse cx="22" cy="148" rx="9" ry="4" fill="#8A5A3B"/>
@@ -507,7 +460,8 @@ func _build_title() -> void:
 	screen.add_child(center)
 	var col := _vbox(0)
 	center.add_child(col)
-	_bobbing(col, _svg(COW_SVG), Vector2(150, 142), 8.0, 2.4)
+	# The real player cow (sprites/player/default/cow_idle.png, cropped), 150 px tall.
+	_bobbing(col, cow_idle, cow_idle.get_size() * (150.0 / cow_idle.get_size().y), 8.0, 2.4)
 	_gap(col, 6)
 	col.add_child(_centered(_label("PandeMOOnium", f_title, 104, CREAM, 8)))
 	_gap(col, 14)
@@ -565,8 +519,6 @@ func _build_connecting() -> void:
 	col.add_child(center)
 	var body := _vbox(0)
 	center.add_child(body)
-	_bobbing(body, _svg(MACHINE_SVG), Vector2(184, 184), 4.0, 1.6)
-	_gap(body, 22)
 	body.add_child(_centered(_label("Brewing the server…", f_title, 64, CREAM, 6)))
 	_gap(body, 18)
 	brew_text = _centered(_label("", f_medium, 24, LATTE))
