@@ -54,27 +54,24 @@ position = Vector2(0, 6)
 y_sort_enabled = true
 
 [node name="Chai" parent="Stations" unique_id=1429471965 instance=ExtResource("9_ngql4")]
-position = Vector2(120, 168)
+position = Vector2(120, 180)
 kind = 0
 station_name = "CHAI"
 supply_id = "chai"
-art_offset = Vector2(0, 12)
 art = ExtResource("3_h1bdy")
 
 [node name="Coffee" parent="Stations" unique_id=1099946424 instance=ExtResource("9_ngql4")]
-position = Vector2(216, 168)
+position = Vector2(216, 180)
 kind = 0
 station_name = "COFFEE"
 supply_id = "coffee"
-art_offset = Vector2(0, 12)
 art = ExtResource("4_7c4bj")
 
 [node name="Matcha" parent="Stations" unique_id=1922868318 instance=ExtResource("9_ngql4")]
-position = Vector2(312, 168)
+position = Vector2(312, 180)
 kind = 0
 station_name = "MATCHA"
 supply_id = "matcha"
-art_offset = Vector2(0, 12)
 art = ExtResource("5_nrtoj")
 
 [node name="MixDrink2" parent="Stations" unique_id=1602642344 instance=ExtResource("9_ngql4")]
@@ -100,7 +97,6 @@ art = ExtResource("7_c0d7e")
 position = Vector2(720, 312)
 kind = 4
 station_name = "TRASH"
-art_offset = Vector2(0, 26)
 art = ExtResource("15_b64vv")
 
 [node name="Ice" parent="Stations" unique_id=411093017 instance=ExtResource("9_ngql4")]

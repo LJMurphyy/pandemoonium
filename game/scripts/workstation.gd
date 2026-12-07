@@ -32,11 +32,6 @@ enum State { IDLE, WORKING, DONE }
 	set(value):
 		art = value
 		queue_redraw()
-## Nudges the art (px) without moving the station: it still stands on, and is used from, its tile.
-@export var art_offset := Vector2.ZERO:
-	set(value):
-		art_offset = value
-		queue_redraw()
 @export var tint := Color.WHITE
 var state: int = State.IDLE
 var recipes: Array = []          # MIX: every drink it can make
@@ -445,10 +440,10 @@ func _draw_art() -> void:
 		var pivot := Vector2(bounds.get_center().x, bounds.end.y)
 		var angle := deg_to_rad(JIGGLE_DEG) * sin(Time.get_ticks_msec() / 1000.0 * TAU * JIGGLE_HZ)
 		draw_set_transform(pivot, angle, Vector2.ONE)
-		draw_texture_rect(art, Rect2(art_rect().position - pivot, ART_RECT.size), false)
+		draw_texture_rect(art, Rect2(ART_RECT.position - pivot, ART_RECT.size), false)
 		draw_set_transform(Vector2.ZERO)
 	else:
-		draw_texture_rect(art, art_rect(), false)
+		draw_texture_rect(art, ART_RECT, false)
 	if working and kind == Kind.STEAM:
 		_draw_steam(Vector2(bounds.get_center().x, bounds.position.y))
 
@@ -464,7 +459,7 @@ func _draw_steam(top: Vector2) -> void:
 ## machine instead of its empty artboard.
 func art_bounds() -> Rect2:
 	if art == null:
-		return art_rect()
+		return ART_RECT
 	if not _bounds_cache.has(art):
 		var used := Rect2(Vector2.ZERO, art.get_size())
 		var img := art.get_image()
@@ -472,8 +467,4 @@ func art_bounds() -> Rect2:
 			used = Rect2(img.get_used_rect())
 		var k := ART_RECT.size / art.get_size()
 		_bounds_cache[art] = Rect2(ART_RECT.position + used.position * k, used.size * k)
-	return Rect2(_bounds_cache[art].position + art_offset, _bounds_cache[art].size)
-
-## Where the whole artboard is drawn.
-func art_rect() -> Rect2:
-	return Rect2(ART_RECT.position + art_offset, ART_RECT.size)
+	return _bounds_cache[art]
