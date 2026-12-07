@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://chlw6kmyxx1kf" path="res://scripts/map/counter_fronts.gd" id="1_fronts"]
 [ext_resource type="Script" uid="uid://cg7qqwdd62jr0" path="res://scripts/world.gd" id="1_world"]
 [ext_resource type="Texture2D" uid="uid://b25h47d0nd4v5" path="res://assets/sprites/stations/ice.png" id="2_32lhk"]
-[ext_resource type="TileSet" path="res://assets/sprites/tiles/cafe/cafe_tileset.tres" id="2_jgbtq"]
+[ext_resource type="TileSet" uid="uid://cn8djrktlycvm" path="res://assets/sprites/tiles/cafe/cafe_tileset.tres" id="2_jgbtq"]
 [ext_resource type="Texture2D" uid="uid://hj7tg6jiaia2" path="res://assets/sprites/stations/cups.png" id="3_7g83o"]
 [ext_resource type="Texture2D" uid="uid://bx3mdormav260" path="res://assets/sprites/stations/chai_station.png" id="3_h1bdy"]
 [ext_resource type="Texture2D" uid="uid://cnk0hi3wcav0" path="res://assets/sprites/stations/coffee_station.png" id="4_7c4bj"]
