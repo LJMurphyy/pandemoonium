@@ -75,13 +75,13 @@ func build() -> void:
 	order_manager.points_changed.connect(_on_points_changed)
 	set_status_visible(false)
 
-## The served-drinks icon: a latte mug (drinks/latte.svg, cropped to the mug).
+## The served-drinks icon: the paper to-go cup (items/cups.png, cropped to the cup).
 func _coffee_badge() -> Control:
-	var tex: Texture2D = load("res://assets/sprites/drinks/latte.svg")
+	var tex: Texture2D = load("res://assets/sprites/items/cups.png")
 	var crop := AtlasTexture.new()
 	crop.atlas = tex
 	crop.region = Rect2(tex.get_image().get_used_rect())
-	var cup: TextureRect = ui._pic(crop, Vector2(38, 38))
+	var cup: TextureRect = ui._pic(crop, Vector2(30, 42))
 	cup.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return cup
 
