@@ -5,7 +5,9 @@ extends Node2D
 ## instead of hard-coding positions or rows:
 ##   Visuals/Floor      TileMapLayer: floor, planks (customer area) and walls
 ##   Visuals/Counters   TileMapLayer: counters, painted with the "Counter" terrain so edges and
-##                      front faces pick themselves (tileset: assets/sprites/tiles/cafe/)
+##                      corners pick themselves (tileset: assets/sprites/tiles/cafe/)
+##   Visuals/CounterFronts  fills itself in: each counter's front face, on the floor tile in
+##                      front of it (scripts/map/counter_fronts.gd). Never paint it by hand.
 ##   Visuals/Decor      wall and floor decoration (scenes/map/decor/), no gameplay
 ##   Stations           WorkStation.tscn instances: kind, ingredient and art set in the Inspector
 ##   Props              things that stand on the map but aren't used (register, cups, tables)
@@ -16,9 +18,8 @@ extends Node2D
 ## Collision comes from the tiles (walls and counters are solid, see the tileset's physics layer),
 ## and so does counter space: every counter tile that nothing stands on and that a player can
 ## reach becomes a place to set one item down (get_counter_spots()).
-## Each tile says what it is through the tileset's custom data:
-##   kind     "floor", "planks", "wall" or "counter"
-##   face_px  height of a counter's front face (the part you can't put things on)
+## Each tile says what it is through the tileset's custom data `kind`:
+##   "floor", "planks", "wall", "counter" or "counter_front"
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const WORKSTATION_SCRIPT = preload("res://scripts/workstation.gd")
@@ -80,7 +81,7 @@ func get_play_bounds() -> Rect2:
 ## One entry per counter tile that can hold an item:
 ##   rect     the tile, in World coordinates
 ##   stand    the walkable tiles next to it (a player must be on one to use it)
-##   outline  the usable top of the counter, relative to the tile centre (no front face)
+##   outline  the countertop, relative to the tile centre
 ## A tile is skipped when a station or prop covers it, or when no player can reach it.
 func get_counter_spots() -> Array:
 	var covered: Array[Rect2] = []
@@ -100,9 +101,8 @@ func get_counter_spots() -> Array:
 				stand.append(cell_rect(cell + step))
 		if stand.is_empty():
 			continue
-		var face: int = counter_layer.get_cell_tile_data(cell).get_custom_data("face_px")
 		spots.append({"rect": rect, "stand": stand,
-			"outline": Rect2(-TILE / 2.0, -TILE / 2.0, TILE, TILE - face)})
+			"outline": Rect2(-TILE / 2.0, -TILE / 2.0, TILE, TILE)})
 	return spots
 
 # --- stations and markers ----------------------------------------------------

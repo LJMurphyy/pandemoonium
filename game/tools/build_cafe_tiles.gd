@@ -9,20 +9,24 @@ extends SceneTree
 ##   planks.png     wooden floor of the customer area     kind "planks"  (customers only)
 ##   wall.png       back wall                             kind "wall"    (solid)
 ##   wall_trim.png  lowest wall row, with the cream trim   kind "wall"    (solid)
-##   counter.png    4 x 4 atlas, one tile per neighbour combination (auto-tiled)
+##   counter.png    4 x 4 atlas, one countertop per neighbour combination (auto-tiled)
+##   counter_front.png  4 x 1 atlas: a counter's front face, drawn at the top of the FLOOR tile
+##                  below it, plus its shadow on the floor   kind "counter_front"
 ##   cafe_tileset.tres
 ##
 ## Counters use a "match sides" terrain: paint them with the Terrains tab in the TileMap editor
 ## and Godot picks the right piece. Atlas cell (mask % 4, mask / 4) is the tile whose
 ## connected sides are mask = N 1 + E 2 + S 4 + W 8 (a set bit means "another counter there").
-## Open sides get an outline and, on the south side, the dark front face.
+## Open sides get an outline. A counter tile is all countertop; its front face is not part of
+## it. The face goes on the floor tile in front of it, placed automatically by
+## scripts/map/counter_fronts.gd. Front atlas cell (mask, 0): W 1 + E 2 set when the counter
+## next to it also has a face (so the face runs on; ends get outlined and rounded).
 ##
 ## Every tile is 192 px (drawn at 4x, shown at 0.25 = 48 px, see docs/STYLE_GUIDE.md). Any PNG
 ## can be replaced by hand-drawn art of the same size and layout; re-running this overwrites it.
 ##
 ## Each tile carries custom data that game code reads instead of hard-coded rows:
-##   kind     String  floor / planks / wall / counter
-##   face_px  int     screen px of the counter's front face at the bottom of the tile (0 = none)
+##   kind     String  floor / planks / wall / counter / counter_front
 
 const Palette = preload("res://scripts/map/cafe_palette.gd")
 
@@ -36,7 +40,9 @@ const SCALE := 4.0 # master px per screen px
 # --- look (screen px) ---
 const OUTLINE := 3.0        # counter outline
 const CORNER := 8.0         # radius of a counter's outer corners
-const FACE := 20.0          # height of a counter's front face
+const FACE := 20.0          # height of a counter's front face (on the floor tile below it)
+const FACE_SHADOW := 8.0    # shadow the counter casts on the floor, below its face
+const FACE_SHADOW_COLOR := Color(0.16, 0.08, 0.04, 0.22)
 const WALL_STRIPE_EVERY := 24.0
 const WALL_STRIPE_W := 4.0
 const TRIM_TOP := 12.0      # wall_trim: teal above this line
@@ -45,15 +51,14 @@ const PLANK_SEAM_W := 2.0
 const PLANK_LINE_EVERY := 24.0
 
 # --- collision (screen px) ---
-## Cows are taller than a tile, so their heads reach over a counter they stand below. Counters
-## with an open south side collide this much farther down, so players stop a little before them.
-const HEAD_CLEARANCE := 16.0
+## A counter's front face is solid, so players stop in front of it. Cows are taller than a tile,
+## so their heads still reach over the counter, like standing at a real counter.
 
 const TERRAIN_SET := 0
 const TERRAIN_COUNTER := 0
 
 # Source ids in the TileSet. Keep these stable: World.tscn stores them per cell.
-enum Src { FLOOR, PLANKS, WALL, WALL_TRIM, COUNTER }
+enum Src { FLOOR, PLANKS, WALL, WALL_TRIM, COUNTER, COUNTER_FRONT }
 
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
@@ -66,9 +71,13 @@ func _initialize() -> void:
 		var tile := _svg_tile(_counter_svg(mask))
 		atlas.blit_rect(tile, Rect2i(0, 0, T, T), Vector2i(mask % 4, mask / 4) * T)
 	_save(atlas, "counter.png")
+	var fronts := Image.create_empty(T * 4, T, false, Image.FORMAT_RGBA8)
+	for mask in 4:
+		fronts.blit_rect(_svg_tile(_front_svg(mask)), Rect2i(0, 0, T, T), Vector2i(mask * T, 0))
+	_save(fronts, "counter_front.png")
 	# The PNGs must be imported before the TileSet can point at them; the caller re-runs
 	# with --import (see the usage note). When the textures are already known, build it now.
-	if ResourceLoader.exists(OUT_DIR + "counter.png"):
+	if ResourceLoader.exists(OUT_DIR + "counter_front.png"):
 		_build_tileset()
 	else:
 		print("Tiles written. Run `--headless --path game --import`, then run this again to build the TileSet.")
@@ -157,10 +166,24 @@ func _counter_svg(mask: int) -> String:
 	var out := _round_rect(x0, y0, x1, y1, radii, _fill(Palette.COUNTER_TOP) + " " + _stroke(Palette.INK, o))
 	# wood grain: a faint line where this tile meets the next one
 	out += _rect(T - 2 * SCALE, maxf(y0, 0) + o / 2.0, 2 * SCALE, T, _fill(Palette.COUNTER_GRAIN))
-	if not s_:
-		var face_top := T - FACE * SCALE
-		out += _round_rect(x0, face_top, x1, y1, [0.0, 0.0, radii[2], radii[3]],
-			_fill(Palette.COUNTER_FACE) + " " + _stroke(Palette.INK, o))
+	return out
+
+## The front face of a counter, at the top of the floor tile in front of it.
+## mask bits: W 1, E 2 (set = the face carries on into that side).
+func _front_svg(mask: int) -> String:
+	var w := mask & 1 != 0
+	var e := mask & 2 != 0
+	var o := OUTLINE * SCALE
+	var r := CORNER * SCALE
+	var x0 := o / 2.0 if not w else -o
+	var x1 := T - o / 2.0 if not e else T + o
+	var face := FACE * SCALE
+	var shadow := FACE_SHADOW * SCALE
+	# shadow on the floor, then the face (its top edge runs under the countertop's outline)
+	var out := _round_rect(x0, 0, x1, face + shadow, [0.0, 0.0, r if not e else 0.0, r if not w else 0.0],
+		_fill(FACE_SHADOW_COLOR))
+	out += _round_rect(x0, -o, x1, face - o / 2.0, [0.0, 0.0, r if not e else 0.0, r if not w else 0.0],
+		_fill(Palette.COUNTER_FACE) + " " + _stroke(Palette.INK, o))
 	return out
 
 # --- TileSet ---
@@ -174,9 +197,6 @@ func _build_tileset() -> void:
 	ts.add_custom_data_layer()
 	ts.set_custom_data_layer_name(0, "kind")
 	ts.set_custom_data_layer_type(0, TYPE_STRING)
-	ts.add_custom_data_layer()
-	ts.set_custom_data_layer_name(1, "face_px")
-	ts.set_custom_data_layer_type(1, TYPE_INT)
 	ts.add_terrain_set()
 	ts.set_terrain_set_mode(TERRAIN_SET, TileSet.TERRAIN_MODE_MATCH_SIDES)
 	ts.add_terrain(TERRAIN_SET)
@@ -203,11 +223,17 @@ func _build_tileset() -> void:
 		for bit in 4:
 			if mask & (1 << bit):
 				data.set_terrain_peering_bit(sides[bit], TERRAIN_COUNTER)
-		var open_south := mask & 4 == 0
 		data.set_custom_data("kind", "counter")
-		data.set_custom_data("face_px", int(FACE) if open_south else 0)
-		var bottom := T / 2.0 + (HEAD_CLEARANCE * SCALE if open_south else 0.0)
-		_solid(data, bottom)
+		_solid(data, -T / 2.0, T / 2.0)
+	var front := TileSetAtlasSource.new()
+	front.texture = load(OUT_DIR + "counter_front.png")
+	front.texture_region_size = Vector2i(T, T)
+	ts.add_source(front, Src.COUNTER_FRONT)
+	for mask in 4:
+		front.create_tile(Vector2i(mask, 0))
+		var data := front.get_tile_data(Vector2i(mask, 0), 0)
+		data.set_custom_data("kind", "counter_front")
+		_solid(data, -T / 2.0, -T / 2.0 + FACE * SCALE) # just the face, the floor below it is walkable
 	var err := ResourceSaver.save(ts, TILESET_PATH)
 	print("wrote ", TILESET_PATH, " (", error_string(err), ")")
 
@@ -219,13 +245,12 @@ func _single(ts: TileSet, id: int, file: String, kind: String, solid: bool) -> v
 	src.create_tile(Vector2i.ZERO)
 	var data := src.get_tile_data(Vector2i.ZERO, 0)
 	data.set_custom_data("kind", kind)
-	data.set_custom_data("face_px", 0)
 	if solid:
-		_solid(data, T / 2.0)
+		_solid(data, -T / 2.0, T / 2.0)
 
-## Square collision for the whole tile, reaching `bottom` px below its centre.
-func _solid(data: TileData, bottom: float) -> void:
+## Collision across the whole width of the tile, from `top` to `bottom` (px from its centre).
+func _solid(data: TileData, top: float, bottom: float) -> void:
 	var h := T / 2.0
 	data.add_collision_polygon(0)
 	data.set_collision_polygon_points(0, 0, PackedVector2Array([
-		Vector2(-h, -h), Vector2(h, -h), Vector2(h, bottom), Vector2(-h, bottom)]))
+		Vector2(-h, top), Vector2(h, top), Vector2(h, bottom), Vector2(-h, bottom)]))
