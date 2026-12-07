@@ -353,7 +353,8 @@ func _run() -> void:
 	em.leave(false, [Vector2(400, 768)])
 	em.tick(STEP)
 	check(em.emotion == Customer.Emotion.SAD, "a crier who gives up walks out still crying")
-	check(em.emote.position.y < -40.0 and em.emote.position.y > -60.0, "bubble's tail tip sits just above the head")
+	var head_top: float = (Customer.HEAD_TOP_PX - Customer.FRAME_PX / 2.0 + Customer.VISUAL_OFFSET_Y) * Customer.SPRITE_SCALE
+	check(em.emote.position.y < head_top and em.emote.position.y > head_top - 6.0, "bubble's tail tip sits just above the head")
 	em.free()
 	var hot = Customer.new()
 	hot.setup(Vector2(400, 600), "Latte", 40.0, Color.WHITE)

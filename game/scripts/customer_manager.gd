@@ -25,9 +25,9 @@ const LINE_SPOTS := [Vector2(168, BACK_Y), Vector2(224, BACK_Y), Vector2(280, BA
 ## Waiting area by the Serve counter, best spot (nearest the counter) first. Customers keep
 ## their spot until they get their drink, so players can tell who ordered what. Needs at least
 ## one spot per open order (MAX_OPEN_ORDERS); the 4th is spare.
-const WAIT_SPOTS := [Vector2(824, BACK_Y), Vector2(768, BACK_Y), Vector2(880, BACK_Y), Vector2(712, BACK_Y)]
+const WAIT_SPOTS := [Vector2(487, BACK_Y), Vector2(543, BACK_Y), Vector2(599, BACK_Y), Vector2(655, BACK_Y)]
 ## Where a customer stands to take a drink from each of the Serve counter's drink spots.
-const PICKUP_SPOTS := [Vector2(792, FRONT_Y), Vector2(840, FRONT_Y)]
+const PICKUP_SPOTS := [Vector2(455, FRONT_Y), Vector2(503, FRONT_Y)]
 const EXIT := Vector2(1008, FRONT_Y) # off-screen right; happy customers walk out this way
 ## Placeholder until Sruti's recipes (#29).
 const RECIPES := ["drink"]

@@ -186,13 +186,15 @@ func get_customer_layout() -> Dictionary:
 	var serve_x: float = serve.position.x
 	var wait: Array = []
 	var right_edge := cell_rect(floor_layer.get_used_rect().end).position.x - TILE / 2.0 # last column's centre
-	# Nearest Serve first, alternating left and right; anything past the right edge goes left.
+	# Nearest Serve first, going right: the register line and the door are to the left of Serve,
+	# so waiting cows never stand in the queue or in the way of cows walking in. Past the right
+	# edge they fill in to the left of Serve instead.
 	var k := 0
 	while wait.size() < WAIT_SPOTS:
-		var x := serve_x + 8.0 + COW_SPACING * (ceili(k / 2.0) * (1 if k % 2 == 0 else -1))
+		var x := serve_x + 8.0 + COW_SPACING * k
 		k += 1
 		if x > right_edge:
-			continue
+			x = serve_x + 8.0 - COW_SPACING * (k - ceili((right_edge - serve_x - 8.0) / COW_SPACING) - 1)
 		wait.append(Vector2(x, back_y))
 	var pickup: Array = [Vector2(serve_x - 24, front_y), Vector2(serve_x + 24, front_y)]
 	return {"door": get_cow_entrance(), "front_y": front_y, "line": line, "wait": wait,
