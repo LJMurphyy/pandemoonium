@@ -396,6 +396,41 @@ func _run() -> void:
 				missing.append(f)
 		check(missing.is_empty(), "every %s emotion frame has its mask %s" % [pose, missing])
 
+	print("Order time depends on the drink")
+	var om_real = preload("res://scripts/order_manager.gd").new()
+	root.add_child(om_real)
+	for path in ["latte", "vanilla_coffee", "chai_latte", "matcha_latte"]:
+		var r = load("res://resources/recipes/%s.tres" % path)
+		om_real.menu.append(r.display_name)
+		om_real.recipes[r.display_name] = r
+	check(om_real.steps_for("Latte", false) == 3 and om_real.steps_for("Latte", true) == 3, "latte: 3 steps hot (coffee + steamed milk x2) or iced (coffee, milk, ice)")
+	check(om_real.steps_for("Vanilla Latte", false) == 4 and om_real.steps_for("Vanilla Latte", true) == 4, "vanilla latte: 4 steps")
+	check(om_real.order_time("Vanilla Latte", false) > om_real.order_time("Latte", false), "more steps -> more time")
+	check(om_real.order_time("Latte", false) > 45.0, "simple drinks get longer than the old 30-45 s")
+	check(om_real.order_time("Mystery", false) == 0.0, "unknown drink: no order time (falls back to the customer's patience)")
+	m = make()
+	m.order_manager = om_real
+	m.start_shift(180.0)
+	om_real.start_shift(180.0)
+	m.next_spawn = INF
+	m._spawn()
+	var oc = m.line[0]
+	oc.recipe = "Vanilla Latte"
+	oc.patience_scale = 1.0
+	check(until(m, func(): return oc.state == Customer.State.WAITING, 15.0), "customer orders")
+	var order: Dictionary = om_real.orders[0]
+	var want: float = om_real.order_time("Vanilla Latte", order["cold"])
+	check(is_equal_approx(order["patience"], want) and is_equal_approx(oc.patience_total, want), "the order and the customer's patience both use the drink's time (%.0f s)" % want)
+	om_real.orders.clear()
+	m._spawn()
+	var late = m.line.back()
+	m.shift_time = 180.0
+	m._spawn()
+	var later = m.line.back()
+	check(later.patience_scale < late.patience_scale or later.patience_scale <= 0.77, "customers get less patient late in the shift")
+	m.free()
+	om_real.free()
+
 	print("With Sruti's OrderManager")
 	var src := GDScript.new()
 	src.source_code = "extends Node\nsignal order_completed(customer)\nsignal order_expired(customer)\nvar calls := []\nfunc add_order(recipe, patience, customer):\n\tcalls.append([recipe, patience, customer])\n"

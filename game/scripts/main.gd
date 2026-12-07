@@ -122,6 +122,7 @@ func _ready() -> void:
 	order_manager.shift_ended.connect(func(): _shift_ended(impostor_caught))
 	for r in RECIPES:
 		order_manager.menu.append(r.display_name)
+		order_manager.recipes[r.display_name] = r
 	set_process(true)
 	meeting_overlay = Label.new()
 	meeting_overlay.position = Vector2(100, 270)
