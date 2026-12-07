@@ -8,31 +8,38 @@ extends Control
 ##   show_result() the votes are in: each vote as a numbered pip under who it went to
 ##   close()
 ##
-## The room's background is assets/sprites/meeting/meeting_room.png (board, frame and floor).
-## Its title and polaroids are painted out when it loads (BOARD_PX), so the board can show
-## any number of players and any title.
+## The room's background is assets/sprites/meeting/meeting_room.png: board, frame, floor and one
+## taped polaroid per player colour. The polaroids are cut out of it when it loads (POLAROIDS), so
+## they can be laid out for any number of players; each player's cow goes in their photo and
+## their name on the white strip. All lettering is Lilita One, the PandeMOOnium logo's font.
 
 const Palette = preload("res://scripts/map/cafe_palette.gd")
 const BACKGROUND := "res://assets/sprites/meeting/meeting_room.png"
-## Inside of the chalkboard, in the background image's own pixels. Cleared at load.
-const BOARD_PX := Rect2i(63, 55, 1015, 411)
+## Inside of the chalkboard, in the background image's own pixels.
+const BOARD_PX := Rect2i(64, 56, 1015, 411)
+## The polaroids in the background image, for player 1-4 (their photos are the player colours):
+## the strip of board each one sits in (cut out at load), the paper's centre and its tilt.
+const POLAROIDS := [
+	{"area": Rect2i(150, 150, 230, 222), "centre": Vector2(291.25, 262.75), "tilt": -2.7},
+	{"area": Rect2i(380, 150, 190, 222), "centre": Vector2(474.5, 262.0), "tilt": 3.1},
+	{"area": Rect2i(570, 150, 175, 222), "centre": Vector2(658.0, 262.0), "tilt": 0.0},
+	{"area": Rect2i(745, 150, 255, 222), "centre": Vector2(840.75, 262.0), "tilt": -5.4},
+]
+const PAPER_SIZE := Vector2(153, 186)  # a polaroid, untilted, in image px
+const PHOTO_SIZE := Vector2(131, 126)  # its photo
+const PHOTO_Y := -17.0                 # photo centre below the paper's centre (negative: above)
+const NAME_Y := 69.5                   # centre of the white strip under the photo
+const NAME_SIZE := Vector2(140, 40)
 ## The floor in the background image starts at this row (cows stand on it).
 const FLOOR_PX := 530
 const BELL_ART := preload("res://assets/sprites/stations/emergency_button.png")
 const COW_DIR := "res://assets/sprites/player/default/"
 const WALK_FRAMES := ["cow_walk_1", "cow_walk_2"]
 
-## Chalk lettering: macOS's Chalkduster. It's Apple's font, so it can't ship with the game; it's
-## used when the computer has it, and Cabin Sketch (bundled) stands in everywhere else.
-const CHALK_FALLBACK := preload("res://assets/fonts/CabinSketch-Bold.ttf")
-var CHALK_FONT := _chalk_font()
-const HAND_FONT := preload("res://assets/fonts/GochiHand-Regular.ttf")
-const MARKER_FONT := preload("res://assets/fonts/PermanentMarker-Regular.ttf")
-const BODY_FONT := preload("res://assets/fonts/Fredoka.ttf")
+## Every word on the meeting screens, in the PandeMOOnium logo's font.
+const LOGO_FONT := preload("res://assets/fonts/LilitaOne-Regular.ttf")
 
 const CHALK := Color("F4F1E6")
-const PAPER := Color("FBF8F0")
-const TAPE := Color(0.94, 0.87, 0.67, 0.75)
 const PEN := Color("2A2420")
 const GOLD := Color("FFC531")
 const TICK := Color("9FE3A5")
@@ -45,8 +52,7 @@ const DIM := Color(0.03, 0.02, 0.02, 0.38)
 
 ## How long the alert shows before the meeting room.
 const ALERT_SECONDS := 2.9
-const TILTS := [-3.0, 2.0, -1.5, 3.0] # polaroid tilt per player number, degrees
-const POLAROID_W := 136.0
+const POLAROID_W := 136.0        # paper width on screen; the cut-out art is scaled to it
 const RESULT_POLAROID_W := 120.0
 const CREW_COW := Vector2(148, 169)
 const CREW_STAND := 12.0 # how far above the floor line the crew's art starts (they stand on the floor)
@@ -55,6 +61,7 @@ var cow_tex := {}   # frame -> cropped AtlasTexture
 var cow_mask := {}  # frame -> mask
 var recolor_shader: Shader
 var background: Texture2D
+var polaroid_art := []     # player 1-4: {"texture", "offset"} (offset: the cut-out's corner in image px)
 var board_rect := Rect2() # the chalkboard's inside, on screen
 var floor_y := 0.0
 
@@ -98,8 +105,18 @@ func _ready() -> void:
 		cow_tex[frame] = crop
 	var img: Image = (load(BACKGROUND) as Texture2D).get_image()
 	img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
 	var board_color := img.get_pixelv(BOARD_PX.position + Vector2i(4, 4))
-	img.fill_rect(BOARD_PX, board_color)
+	for p in POLAROIDS:
+		var cut := img.get_region(p["area"])
+		for y in cut.get_height():
+			for x in cut.get_width():
+				if cut.get_pixel(x, y).is_equal_approx(board_color):
+					cut.set_pixel(x, y, Color(0, 0, 0, 0))
+		var kept := cut.get_used_rect()
+		polaroid_art.append({"texture": ImageTexture.create_from_image(cut.get_region(kept)),
+			"offset": Vector2(p["area"].position + kept.position)})
+		img.fill_rect(p["area"], board_color)
 	background = ImageTexture.create_from_image(img)
 
 func _screen_size() -> Vector2:
@@ -144,7 +161,7 @@ func show_result(votes: Dictionary, fired: String, seconds: float) -> void:
 	room.modulate.a = 1.0
 	board.queue_free()
 	board = _board_root()
-	var head := _label("THE VOTES ARE IN", CHALK_FONT, 46, CHALK)
+	var head := _label("THE VOTES ARE IN", LOGO_FONT, 46, CHALK)
 	board.add_child(head)
 	_write_in(head, 0.15)
 	var cols := HBoxContainer.new()
@@ -166,7 +183,7 @@ func show_result(votes: Dictionary, fired: String, seconds: float) -> void:
 			# the red chalk ring, over the card and its votes
 			var ring := Drawn.new()
 			ring.painter = func(c: Control): _draw_circled(c)
-			ring.position = Vector2(card.custom_minimum_size.x / 2.0, 88.0)
+			ring.position = card.custom_minimum_size / 2.0
 			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			card.add_child(ring)
 			ring.modulate.a = 0.0
@@ -184,8 +201,8 @@ func show_result(votes: Dictionary, fired: String, seconds: float) -> void:
 				_pop_in(pip, 0.8 + i * 0.5)
 		if not fired.is_empty() and target != fired:
 			col.create_tween().tween_property(col, "modulate:a", 0.35, 0.4).set_delay(3.0)
-	var who: String = names.get(fired, "P%d" % int(voters.get(fired, 0))) if not fired.is_empty() else ""
-	var headline := _label("Nobody gets fired." if fired.is_empty() else "%s is FIRED." % who, CHALK_FONT, 36, CHALK)
+	var who := _name(fired) if not fired.is_empty() else ""
+	var headline := _label("Nobody gets fired." if fired.is_empty() else "%s is FIRED." % who, LOGO_FONT, 36, CHALK)
 	headline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	headline.position = Vector2(0, board.size.y - 56)
 	headline.size = Vector2(board.size.x, 40)
@@ -306,13 +323,18 @@ func _build_alert() -> void:
 	face.position = Vector2(4, 40)
 	face.size = Vector2(252, 56)
 	desk.add_child(face)
+	# the button itself (its art has empty space below it), standing on the countertop
+	var bell_art := AtlasTexture.new()
+	bell_art.atlas = BELL_ART
+	bell_art.region = Rect2(BELL_ART.get_image().get_used_rect())
 	var bell := TextureRect.new()
-	bell.texture = BELL_ART
+	bell.texture = bell_art
 	bell.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bell.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	bell.size = Vector2(96, 144)
-	bell.position = Vector2(126, 0)
-	bell.pivot_offset = Vector2(48, 132)
+	bell.stretch_mode = TextureRect.STRETCH_SCALE
+	bell.size = bell_art.region.size * 0.5
+	var bell_base := Vector2(174, desk.position.y + 24) # on the top, in front of its back edge
+	bell.position = bell_base - Vector2(bell.size.x / 2.0, bell.size.y)
+	bell.pivot_offset = Vector2(bell.size.x / 2.0, bell.size.y)
 	caller.add_child(bell)
 	var hit := bell.create_tween().set_loops()
 	hit.tween_interval(0.7)
@@ -320,8 +342,8 @@ func _build_alert() -> void:
 	hit.tween_property(bell, "scale", Vector2.ONE, 0.3)
 	_pop_up(caller, 0.3)
 
-	var title := _label("EMERGENCY\nMEETING", MARKER_FONT, 94, CHALK)
-	title.add_theme_constant_override("line_spacing", -48)
+	var title := _label("EMERGENCY\nMEETING", LOGO_FONT, 94, CHALK)
+	title.add_theme_constant_override("line_spacing", -26)
 	title.add_theme_color_override("font_outline_color", MAROON)
 	title.add_theme_constant_override("outline_size", 12)
 	title.add_theme_color_override("font_shadow_color", MAROON)
@@ -344,7 +366,7 @@ func _build_alert() -> void:
 	pill_style.content_margin_top = 4
 	pill_style.content_margin_bottom = 4
 	pill.add_theme_stylebox_override("panel", pill_style)
-	var said := _label("%s rang the bell!" % _name(caller_id), _bold(BODY_FONT), 22, Color("1A1014"))
+	var said := _label("%s rang the bell!" % _name(caller_id), LOGO_FONT, 22, Color("1A1014"))
 	pill.add_child(said)
 	banner.add_child(pill)
 	pill.rotation = tilt
@@ -382,7 +404,7 @@ func _build_room() -> void:
 	room.add_child(bg)
 	board = _board_root()
 
-	var title := _label("EMERGENCY MEETING", CHALK_FONT, 50, CHALK)
+	var title := _label("EMERGENCY MEETING", LOGO_FONT, 50, CHALK)
 	timer_ring = Drawn.new()
 	timer_ring.custom_minimum_size = Vector2(84, 84)
 	timer_ring.painter = func(c: Control):
@@ -392,7 +414,7 @@ func _build_room() -> void:
 		if left > 0.0:
 			c.draw_arc(centre, 34, -PI / 2.0, -PI / 2.0 + TAU * left, 48, GOLD, 5.0, true)
 	board.add_child(timer_ring)
-	seconds_label = _label("", CHALK_FONT, 36, CHALK)
+	seconds_label = _label("", LOGO_FONT, 36, CHALK)
 	seconds_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	seconds_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	seconds_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -410,7 +432,7 @@ func _build_room() -> void:
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 8)
 		col.add_child(_polaroid(id, POLAROID_W))
-		var status := _label("", HAND_FONT, 34, TICK)
+		var status := _label("", LOGO_FONT, 34, TICK)
 		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(status)
 		status_labels[id] = status
@@ -452,46 +474,50 @@ func _board_root() -> Control:
 		room.move_child(c, crew.get_index()) # stay behind the cows
 	return c
 
-## Taped-on photo of a player: their cow on their colour, name written underneath.
+## A player's polaroid from the background art, `width` px wide on screen: their cow in the
+## photo, their name on the white strip, both tilted with the paper.
 func _polaroid(id: String, width: float) -> Control:
-	var photo_w := width - 14.0
-	var photo_h := photo_w * 100.0 / 122.0
-	var name_h := 30.0 if width >= POLAROID_W else 28.0
+	var n := clampi(int(voters.get(id, 1)) - 1, 0, 3)
+	var spot: Dictionary = POLAROIDS[n]
+	var art: Dictionary = polaroid_art[n]
+	var s := width / PAPER_SIZE.x
+	var tex: Texture2D = art["texture"]
 	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(width, 7 + photo_h + name_h)
-	var paper := Panel.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = PAPER
-	style.shadow_color = Color(0, 0, 0, 0.35)
-	style.shadow_offset = Vector2(0, 5)
-	paper.add_theme_stylebox_override("panel", style)
+	holder.custom_minimum_size = Vector2(tex.get_size()) * s
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var paper := TextureRect.new()
+	paper.texture = tex
+	paper.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	paper.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	paper.size = holder.custom_minimum_size
-	paper.pivot_offset = paper.size / 2.0
-	paper.rotation = deg_to_rad(TILTS[clampi(int(voters.get(id, 1)) - 1, 0, 3)])
 	holder.add_child(paper)
-	var photo := ColorRect.new()
-	photo.color = _color(id)
+	var centre: Vector2 = (spot["centre"] - art["offset"]) * s
+	var tilt := deg_to_rad(spot["tilt"])
+	var photo := _tilted(holder, centre + Vector2(0, PHOTO_Y * s).rotated(tilt), PHOTO_SIZE * s, tilt)
 	photo.clip_contents = true
-	photo.position = Vector2(7, 7)
-	photo.size = Vector2(photo_w, photo_h)
-	paper.add_child(photo)
-	var cow := _cow(id, Vector2(photo_w * 0.82, photo_w * 0.82 * 1.5))
-	cow.position = Vector2(photo_w * 0.09, 6)
+	var cow_w := photo.size.x * 0.8
+	var cow := _cow(id, Vector2(cow_w, cow_w * 1.5))
+	cow.position = Vector2((photo.size.x - cow_w) / 2.0, photo.size.y * 0.06)
 	photo.add_child(cow)
-	var label := _label(_name(id), MARKER_FONT, 19 if width >= POLAROID_W else 18, PEN)
+	var strip := _tilted(holder, centre + Vector2(0, NAME_Y * s).rotated(tilt), NAME_SIZE * s, tilt)
+	var label := _label(_name(id), LOGO_FONT, 20 if width >= POLAROID_W else 18, PEN)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.clip_text = true
-	label.position = Vector2(4, 7 + photo_h)
-	label.size = Vector2(width - 8, name_h)
-	paper.add_child(label)
-	var tape := ColorRect.new()
-	tape.color = TAPE
-	tape.size = Vector2(54, 18)
-	tape.position = Vector2(width / 2.0 - 27, -9)
-	tape.rotation = deg_to_rad(-3)
-	paper.add_child(tape)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	strip.add_child(label)
 	return holder
+
+## A box of `size` centred on `centre` and turned by `tilt` radians, added to `parent`.
+func _tilted(parent: Control, centre: Vector2, size: Vector2, tilt: float) -> Control:
+	var c := Control.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.size = size
+	c.position = centre - size / 2.0
+	c.pivot_offset = size / 2.0
+	c.rotation = tilt
+	parent.add_child(c)
+	return c
 
 func _skip_card(size: Vector2) -> Control:
 	var card := Drawn.new()
@@ -508,7 +534,7 @@ func _skip_card(size: Vector2) -> Control:
 	box.add_theme_constant_override("separation", -4)
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	card.add_child(box)
-	var skip := _label("SKIP", CHALK_FONT, 34, CHALK)
+	var skip := _label("SKIP", LOGO_FONT, 34, CHALK)
 	skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(skip)
 	return card
@@ -519,7 +545,7 @@ func _pip(number: int) -> Control:
 	var pip := Drawn.new()
 	pip.custom_minimum_size = Vector2(30, 30)
 	pip.painter = func(c: Control): c.draw_arc(c.size / 2.0, 13.5, 0, TAU, 32, color, 3.0, true)
-	var n := _label(str(number), HAND_FONT, 17, color)
+	var n := _label(str(number), LOGO_FONT, 17, color)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -576,7 +602,7 @@ func _gasp(holder: Control, delay: float) -> void:
 	style.content_margin_left = 12
 	style.content_margin_right = 12
 	bubble.add_theme_stylebox_override("panel", style)
-	bubble.add_child(_label("!", HAND_FONT, 28, Color("1A1014")))
+	bubble.add_child(_label("!", LOGO_FONT, 28, Color("1A1014")))
 	bubble.position = Vector2(holder.size.x / 2.0 - 18, -34)
 	holder.add_child(bubble)
 	bubble.modulate.a = 0.0
@@ -596,18 +622,6 @@ func _label(text: String, font: Font, size: int, color: Color) -> Label:
 	l.add_theme_color_override("font_color", color)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
-
-static func _chalk_font() -> Font:
-	var f := SystemFont.new()
-	f.font_names = PackedStringArray(["Chalkduster"])
-	f.fallbacks = [CHALK_FALLBACK]
-	return f
-
-func _bold(base: Font) -> FontVariation:
-	var f := FontVariation.new()
-	f.base_font = base
-	f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 700}
-	return f
 
 func _pop_up(node: Control, delay: float) -> void:
 	node.modulate.a = 0.0
