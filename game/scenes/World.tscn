@@ -1,6 +1,17 @@
-[gd_scene format=3 uid="uid://da6apjqu6wh48"]
+[gd_scene format=4 uid="uid://da6apjqu6wh48"]
 
 [ext_resource type="Script" uid="uid://cg7qqwdd62jr0" path="res://scripts/world.gd" id="1_world"]
+[ext_resource type="Texture2D" uid="uid://b25h47d0nd4v5" path="res://assets/sprites/stations/ice.png" id="2_32lhk"]
+[ext_resource type="TileSet" uid="uid://b4r4a6qqwbqhn" path="res://assets/sprites/tiles/kitchen_tileset.tres" id="2_d1c63"]
+[ext_resource type="Texture2D" uid="uid://hj7tg6jiaia2" path="res://assets/sprites/stations/cups.png" id="3_7g83o"]
+[ext_resource type="Texture2D" uid="uid://bx3mdormav260" path="res://assets/sprites/stations/chai_station.png" id="3_h1bdy"]
+[ext_resource type="Texture2D" uid="uid://cnk0hi3wcav0" path="res://assets/sprites/stations/coffee_station.png" id="4_7c4bj"]
+[ext_resource type="Texture2D" uid="uid://db4tbx0o6lnnb" path="res://assets/sprites/stations/matcha_station.png" id="5_nrtoj"]
+[ext_resource type="Texture2D" uid="uid://nriswyj7ld73" path="res://assets/sprites/stations/mixer.png" id="6_i4b1j"]
+[ext_resource type="Texture2D" uid="uid://6gndc30crj15" path="res://assets/sprites/stations/vanilla_syrup.png" id="7_c0d7e"]
+[ext_resource type="Texture2D" uid="uid://frytfi6yvnbi" path="res://assets/sprites/stations/milk.png" id="10_o1tcx"]
+[ext_resource type="Texture2D" uid="uid://dyh82p3tkmyoi" path="res://assets/sprites/stations/steamer.png" id="11_rpuxp"]
+[ext_resource type="Texture2D" uid="uid://ddknlfyu65cqg" path="res://assets/sprites/stations/emergency_button.png" id="12_7c4bj"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_960x48"]
 size = Vector2(960, 48)
@@ -96,6 +107,13 @@ offset_bottom = 720.0
 mouse_filter = 2
 color = Color(0.1686, 0.2471, 0.3333, 1)
 
+[node name="PaintedTiles" type="TileMapLayer" parent="Visuals" unique_id=1895025634]
+texture_filter = 4
+position = Vector2(0, 96)
+scale = Vector2(0.25, 0.25)
+tile_map_data = PackedByteArray("AAABAAQAAQAAAAAAAAAEAAYAAQAAAAAAAAAFAAYAAQAAAAAAAAAGAAYAAQAAAAAAAAAHAAYAAQAAAAAAAAAIAAYAAQAAAAAAAAAKAAYAAQAAAAAAAAALAAYAAQAAAAAAAAAMAAYAAQAAAAAAAAANAAYAAQAAAAAAAAAOAAYAAQAAAAAAAAAPAAYAAQAAAAAAAAASAAcAAQAAAAAAAAABAAMAAgAAAAAAAAAEAAQAAgAAAAAAAAAEAAUAAgAAAAAAAAAFAAUAAgAAAAAAAAAFAAQAAgAAAAAAAAAGAAQAAgAAAAAAAAAGAAUAAgAAAAAAAAAHAAUAAgAAAAAAAAAHAAQAAgAAAAAAAAAIAAUAAgAAAAAAAAAJAAQAAgAAAAAAAAAJAAUAAgAAAAAAAAAKAAUAAgAAAAAAAAAKAAQAAgAAAAAAAAALAAQAAgAAAAAAAAALAAUAAgAAAAAAAAAMAAUAAgAAAAAAAAAMAAQAAgAAAAAAAAANAAQAAgAAAAAAAAAOAAUAAgAAAAAAAAAOAAQAAgAAAAAAAAAPAAQAAgAAAAAAAAAPAAUAAgAAAAAAAAASAAYAAgAAAAAAAAASAAUAAAAAAAAAAAASAAQAAgAAAAAAAAASAAMAAgAAAAAAAAAAAAsAAAAAAAAAAAABAAsAAAAAAAAAAAACAAsAAAAAAAAAAAADAAsAAAAAAAAAAAAEAAsAAAAAAAAAAAAFAAsAAAAAAAAAAAAGAAsAAAAAAAAAAAAHAAsAAAAAAAAAAAAIAAsAAAAAAAAAAAAJAAsAAAAAAAAAAAAKAAsAAAAAAAAAAAALAAsAAAAAAAAAAAAMAAsAAAAAAAAAAAANAAsAAAAAAAAAAAAOAAsAAAAAAAAAAAAPAAsAAAAAAAAAAAAQAAsAAAAAAAAAAAARAAsAAAAAAAAAAAASAAsAAAAAAAAAAAATAAsAAAAAAAAAAAATAAwAAAAAAAAAAAASAAwAAAAAAAAAAAARAAwAAAAAAAAAAAAQAAwAAAAAAAAAAAAPAAwAAAAAAAAAAAAOAAwAAAAAAAAAAAANAAwAAAAAAAAAAAAMAAwAAAAAAAAAAAALAAwAAAAAAAAAAAAKAAwAAAAAAAAAAAAJAAwAAAAAAAAAAAAIAAwAAAAAAAAAAAAHAAwAAAAAAAAAAAAGAAwAAAAAAAAAAAAFAAwAAAAAAAAAAAAEAAwAAAAAAAAAAAADAAwAAAAAAAAAAAACAAwAAAAAAAAAAAABAAwAAAAAAAAAAAAAAAwAAAAAAAAAAAABAAIAAAAAAAAAAAACAAIAAAAAAAAAAAACAAMAAAAAAAAAAAACAAQAAAAAAAAAAAACAAUAAAAAAAAAAAABAAUAAAAAAAAAAAABAAYAAAAAAAAAAAABAAcAAAAAAAAAAAABAAgAAAAAAAAAAAACAAgAAAAAAAAAAAACAAcAAAAAAAAAAAACAAYAAAAAAAAAAAADAAYAAAAAAAAAAAADAAcAAAAAAAAAAAADAAgAAAAAAAAAAAAEAAgAAAAAAAAAAAAFAAgAAAAAAAAAAAAGAAgAAAAAAAAAAAAHAAgAAAAAAAAAAAAIAAgAAAAAAAAAAAAJAAgAAAAAAAAAAAAKAAgAAAAAAAAAAAALAAgAAAAAAAAAAAAMAAgAAAAAAAAAAAANAAgAAAAAAAAAAAAOAAgAAAAAAAAAAAAPAAgAAAAAAAAAAAAQAAgAAAAAAAAAAAARAAgAAAAAAAAAAAASAAgAAAAAAAAAAAARAAcAAAAAAAAAAAARAAYAAAAAAAAAAAARAAUAAAAAAAAAAAARAAQAAAAAAAAAAAARAAMAAAAAAAAAAAARAAIAAAAAAAAAAAAQAAIAAAAAAAAAAAAPAAIAAAAAAAAAAAAOAAIAAAAAAAAAAAANAAIAAAAAAAAAAAAMAAIAAAAAAAAAAAALAAIAAAAAAAAAAAAKAAIAAAAAAAAAAAAJAAIAAAAAAAAAAAAIAAIAAAAAAAAAAAAHAAIAAAAAAAAAAAAGAAIAAAAAAAAAAAAFAAIAAAAAAAAAAAAEAAIAAAAAAAAAAAADAAIAAAAAAAAAAAADAAMAAAAAAAAAAAADAAQAAAAAAAAAAAADAAUAAAAAAAAAAAAEAAMAAAAAAAAAAAAFAAMAAAAAAAAAAAAGAAMAAAAAAAAAAAAHAAMAAAAAAAAAAAAJAAMAAAAAAAAAAAAIAAMAAAAAAAAAAAAKAAMAAAAAAAAAAAALAAMAAAAAAAAAAAAMAAMAAAAAAAAAAAANAAMAAAAAAAAAAAAOAAMAAAAAAAAAAAAPAAMAAAAAAAAAAAAQAAMAAAAAAAAAAAAQAAQAAAAAAAAAAAAQAAUAAAAAAAAAAAAQAAYAAAAAAAAAAAAQAAcAAAAAAAAAAAAPAAcAAAAAAAAAAAAOAAcAAAAAAAAAAAANAAcAAAAAAAAAAAAMAAcAAAAAAAAAAAALAAcAAAAAAAAAAAAKAAcAAAAAAAAAAAAJAAcAAAAAAAAAAAAIAAcAAAAAAAAAAAAHAAcAAAAAAAAAAAAFAAcAAAAAAAAAAAAEAAcAAAAAAAAAAAAGAAcAAAAAAAAAAAASAAIAAAAAAAAAAAATAP7/AAAAAAAAAAASAP7/AAAAAAAAAAARAP7/AAAAAAAAAAAQAP7/AAAAAAAAAAAPAP7/AAAAAAAAAAAOAP7/AAAAAAAAAAANAP7/AAAAAAAAAAAMAP7/AAAAAAAAAAALAP7/AAAAAAAAAAAKAP7/AAAAAAAAAAAJAP7/AAAAAAAAAAAIAP7/AAAAAAAAAAAHAP7/AAAAAAAAAAAGAP7/AAAAAAAAAAAFAP7/AAAAAAAAAAAEAP7/AAAAAAAAAAADAP7/AAAAAAAAAAACAP7/AAAAAAAAAAABAP7/AAAAAAAAAAAAAP7/AAAAAAAAAAAAAP//AAAAAAAAAAABAP//AAAAAAAAAAACAP//AAAAAAAAAAADAP//AAAAAAAAAAAEAP//AAAAAAAAAAAFAP//AAAAAAAAAAAGAP//AAAAAAAAAAAHAP//AAAAAAAAAAAIAP//AAAAAAAAAAAJAP//AAAAAAAAAAAKAP//AAAAAAAAAAALAP//AAAAAAAAAAAMAP//AAAAAAAAAAANAP//AAAAAAAAAAAOAP//AAAAAAAAAAAPAP//AAAAAAAAAAAQAP//AAAAAAAAAAARAP//AAAAAAAAAAASAP//AAAAAAAAAAATAP//AAAAAAAAAAABAAEAAQAAAAAAAAACAAEAAQAAAAAAAAADAAEAAQAAAAAAAAAEAAEAAQAAAAAAAAAFAAEAAQAAAAAAAAAGAAEAAQAAAAAAAAAHAAEAAQAAAAAAAAAIAAEAAQAAAAAAAAAJAAEAAQAAAAAAAAAKAAEAAQAAAAAAAAALAAEAAQAAAAAAAAAMAAEAAQAAAAAAAAANAAEAAQAAAAAAAAAOAAEAAQAAAAAAAAAPAAEAAQAAAAAAAAAQAAEAAQAAAAAAAAARAAEAAQAAAAAAAAASAAEAAQAAAAAAAAABAAkAAgAAAAAAAAACAAkAAgAAAAAAAAADAAkAAgAAAAAAAAAEAAkAAgAAAAAAAAAFAAkAAgAAAAAAAAAGAAkAAgAAAAAAAAAHAAkAAgAAAAAAAAAIAAkAAgAAAAAAAAAJAAkAAgAAAAAAAAAKAAkAAgAAAAAAAAALAAkAAgAAAAAAAAAMAAkAAgAAAAAAAAANAAkAAgAAAAAAAAAOAAkAAgAAAAAAAAAPAAkAAgAAAAAAAAAQAAkAAgAAAAAAAAARAAkAAgAAAAAAAAASAAkAAgAAAAAAAAAAAAYAAgAAAAAAAAAAAAcAAgAAAAAAAAAAAAQAAgAAAAAAAAAAAAUAAgAAAAAAAAATAAkAAgAAAAAAAAATAAgAAgAAAAAAAAATAAcAAgAAAAAAAAATAAYAAgAAAAAAAAATAAUAAgAAAAAAAAATAAQAAgAAAAAAAAATAAMAAgAAAAAAAAATAAIAAgAAAAAAAAATAAEAAgAAAAAAAAATAAAAAgAAAAAAAAASAAAAAgAAAAAAAAARAAAAAgAAAAAAAAAQAAAAAgAAAAAAAAAPAAAAAgAAAAAAAAAOAAAAAgAAAAAAAAANAAAAAgAAAAAAAAAMAAAAAgAAAAAAAAALAAAAAgAAAAAAAAAKAAAAAgAAAAAAAAAJAAAAAgAAAAAAAAAIAAAAAgAAAAAAAAAHAAAAAgAAAAAAAAAGAAAAAgAAAAAAAAAFAAAAAgAAAAAAAAAEAAAAAgAAAAAAAAADAAAAAgAAAAAAAAACAAAAAgAAAAAAAAABAAAAAgAAAAAAAAAAAAAAAgAAAAAAAAAAAAEAAgAAAAAAAAAAAAIAAgAAAAAAAAAAAAMAAgAAAAAAAAAAAAgAAgAAAAAAAAAAAAkAAgAAAAAAAAAAAAoAAQAAAAAAAAABAAoAAQAAAAAAAAACAAoAAQAAAAAAAAADAAoAAQAAAAAAAAAEAAoAAQAAAAAAAAAFAAoAAQAAAAAAAAAGAAoAAQAAAAAAAAAHAAoAAQAAAAAAAAAIAAoAAQAAAAAAAAAJAAoAAQAAAAAAAAAKAAoAAQAAAAAAAAALAAoAAQAAAAAAAAAMAAoAAQAAAAAAAAANAAoAAQAAAAAAAAAOAAoAAQAAAAAAAAAPAAoAAQAAAAAAAAAQAAoAAQAAAAAAAAARAAoAAQAAAAAAAAASAAoAAQAAAAAAAAATAAoAAQAAAAAAAAAIAAQAAgAAAAAAAAAJAAYAAQAAAAAAAAANAAUAAgAAAAAAAAA=")
+tile_set = ExtResource("2_d1c63")
+
 [node name="Walls" type="StaticBody2D" parent="." unique_id=2131097485]
 collision_layer = 2
 collision_mask = 0
@@ -146,6 +164,7 @@ shape = SubResource("RectangleShape2D_48x96")
 position = Vector2(120, 168)
 
 [node name="Box" type="ColorRect" parent="Stations/Chai" unique_id=1568143046]
+visible = false
 offset_left = -24.0
 offset_top = -24.0
 offset_right = 24.0
@@ -154,6 +173,7 @@ mouse_filter = 2
 color = Color(0.8941, 0.6392, 0.4118, 1)
 
 [node name="Label" type="Label" parent="Stations/Chai" unique_id=1234342393]
+visible = false
 offset_left = -24.0
 offset_top = -24.0
 offset_right = 24.0
@@ -164,10 +184,18 @@ text = "CHAI"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="Art" type="Sprite2D" parent="Stations/Chai" unique_id=749054711]
+texture_filter = 4
+position = Vector2(1, -3)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("3_h1bdy")
+offset = Vector2(0, -48)
+
 [node name="Coffee" type="Marker2D" parent="Stations" unique_id=74692877]
 position = Vector2(168, 168)
 
 [node name="Box" type="ColorRect" parent="Stations/Coffee" unique_id=1515503653]
+visible = false
 offset_left = -24.0
 offset_top = -24.0
 offset_right = 24.0
@@ -176,6 +204,7 @@ mouse_filter = 2
 color = Color(0.949, 0.7412, 0.4, 1)
 
 [node name="Label" type="Label" parent="Stations/Coffee" unique_id=1044524000]
+visible = false
 offset_left = -24.0
 offset_top = -24.0
 offset_right = 24.0
@@ -186,10 +215,18 @@ text = "COFFEE"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="Art" type="Sprite2D" parent="Stations/Coffee" unique_id=1089689766]
+texture_filter = 4
+position = Vector2(0, -4)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("4_7c4bj")
+offset = Vector2(0, -48)
+
 [node name="Matcha" type="Marker2D" parent="Stations" unique_id=1217663001]
 position = Vector2(216, 168)
 
 [node name="Box" type="ColorRect" parent="Stations/Matcha" unique_id=2078142280]
+visible = false
 offset_left = -24.0
 offset_top = -24.0
 offset_right = 24.0
@@ -198,6 +235,7 @@ mouse_filter = 2
 color = Color(0.6118, 0.8118, 0.5412, 1)
 
 [node name="Label" type="Label" parent="Stations/Matcha" unique_id=744012154]
+visible = false
 offset_left = -24.0
 offset_top = -24.0
 offset_right = 24.0
@@ -207,6 +245,13 @@ theme_override_font_sizes/font_size = 10
 text = "MATCHA"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Art" type="Sprite2D" parent="Stations/Matcha" unique_id=1818366182]
+texture_filter = 4
+position = Vector2(0, -4)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("5_nrtoj")
+offset = Vector2(0, -48)
 
 [node name="Grinder" type="Marker2D" parent="Stations" unique_id=1510533940]
 position = Vector2(336, 168)
@@ -231,9 +276,10 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="MixDrink" type="Marker2D" parent="Stations" unique_id=1054140934]
-position = Vector2(480, 312)
+position = Vector2(502, 312)
 
 [node name="Box" type="ColorRect" parent="Stations/MixDrink" unique_id=1136314902]
+visible = false
 offset_left = -48.0
 offset_top = -24.0
 offset_right = 48.0
@@ -242,6 +288,7 @@ mouse_filter = 2
 color = Color(0.5059, 0.8196, 0.8549, 1)
 
 [node name="Label" type="Label" parent="Stations/MixDrink" unique_id=1368138324]
+visible = false
 offset_left = -48.0
 offset_top = -24.0
 offset_right = 48.0
@@ -252,10 +299,18 @@ text = "MIX DRINK"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="Art" type="Sprite2D" parent="Stations/MixDrink" unique_id=1745402760]
+texture_filter = 4
+position = Vector2(2, 0)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("6_i4b1j")
+offset = Vector2(0, -48)
+
 [node name="Syrups" type="Marker2D" parent="Stations" unique_id=143592563]
-position = Vector2(624, 312)
+position = Vector2(597, 313)
 
 [node name="Box" type="ColorRect" parent="Stations/Syrups" unique_id=1092043960]
+visible = false
 offset_left = -48.0
 offset_top = -24.0
 offset_right = 48.0
@@ -264,6 +319,7 @@ mouse_filter = 2
 color = Color(0.7882, 0.8196, 0.8549, 1)
 
 [node name="Label" type="Label" parent="Stations/Syrups" unique_id=1537946504]
+visible = false
 offset_left = -48.0
 offset_top = -24.0
 offset_right = 48.0
@@ -273,6 +329,13 @@ theme_override_font_sizes/font_size = 11
 text = "SYRUPS"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Art" type="Sprite2D" parent="Stations/Syrups" unique_id=1423081499]
+texture_filter = 4
+position = Vector2(3, -2)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("7_c0d7e")
+offset = Vector2(0, -48)
 
 [node name="CounterA" type="Marker2D" parent="Stations" unique_id=1973945285]
 position = Vector2(288, 312)
@@ -297,9 +360,10 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="MixDrink2" type="Marker2D" parent="Stations" unique_id=750863355]
-position = Vector2(384, 312)
+position = Vector2(408, 312)
 
 [node name="Box" type="ColorRect" parent="Stations/MixDrink2" unique_id=728124161]
+visible = false
 offset_left = -48.0
 offset_top = -24.0
 offset_right = 48.0
@@ -308,6 +372,7 @@ mouse_filter = 2
 color = Color(0.5059, 0.8196, 0.8549, 1)
 
 [node name="Label" type="Label" parent="Stations/MixDrink2" unique_id=1258948342]
+visible = false
 offset_left = -48.0
 offset_top = -24.0
 offset_right = 48.0
@@ -317,6 +382,13 @@ theme_override_font_sizes/font_size = 11
 text = "MIX DRINK"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Art" type="Sprite2D" parent="Stations/MixDrink2" unique_id=221414036]
+texture_filter = 4
+position = Vector2(0, -1)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("6_i4b1j")
+offset = Vector2(0, -48)
 
 [node name="Trash" type="Marker2D" parent="Stations" unique_id=1299182313]
 position = Vector2(720, 312)
@@ -363,9 +435,10 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Ice" type="Marker2D" parent="Stations" unique_id=436449174]
-position = Vector2(624, 408)
+position = Vector2(599, 407)
 
 [node name="Box" type="ColorRect" parent="Stations/Ice" unique_id=12817348]
+visible = false
 offset_left = -48.0
 offset_top = -24.0
 offset_right = 48.0
@@ -374,6 +447,7 @@ mouse_filter = 2
 color = Color(0.7882, 0.8196, 0.8549, 1)
 
 [node name="Label" type="Label" parent="Stations/Ice" unique_id=1644541650]
+visible = false
 offset_left = -48.0
 offset_top = -24.0
 offset_right = 48.0
@@ -383,6 +457,12 @@ theme_override_font_sizes/font_size = 11
 text = "ICE"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Art" type="Sprite2D" parent="Stations/Ice" unique_id=691028861]
+texture_filter = 4
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("2_32lhk")
+offset = Vector2(0, -48)
 
 [node name="Serve" type="Marker2D" parent="Stations" unique_id=828940297]
 position = Vector2(816, 552)
@@ -432,6 +512,7 @@ vertical_alignment = 1
 position = Vector2(72, 288)
 
 [node name="Box" type="ColorRect" parent="Stations/Cups" unique_id=109048246]
+visible = false
 offset_left = -24.0
 offset_top = -48.0
 offset_right = 24.0
@@ -440,6 +521,7 @@ mouse_filter = 2
 color = Color(0.7882, 0.8196, 0.8549, 1)
 
 [node name="Label" type="Label" parent="Stations/Cups" unique_id=1707689662]
+visible = false
 offset_left = -24.0
 offset_top = -48.0
 offset_right = 24.0
@@ -450,10 +532,18 @@ text = "CUPS"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="Art" type="Sprite2D" parent="Stations/Cups" unique_id=1106931846]
+texture_filter = 4
+position = Vector2(0, 17)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("3_7g83o")
+offset = Vector2(0, -48)
+
 [node name="Milk" type="Marker2D" parent="Stations" unique_id=1294938385]
 position = Vector2(888, 288)
 
 [node name="Box" type="ColorRect" parent="Stations/Milk" unique_id=1007572505]
+visible = false
 offset_left = -24.0
 offset_top = -48.0
 offset_right = 24.0
@@ -462,6 +552,7 @@ mouse_filter = 2
 color = Color(0.7882, 0.8196, 0.8549, 1)
 
 [node name="Label" type="Label" parent="Stations/Milk" unique_id=605955068]
+visible = false
 offset_left = -24.0
 offset_top = -48.0
 offset_right = 24.0
@@ -472,10 +563,18 @@ text = "MILK"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="Art" type="Sprite2D" parent="Stations/Milk" unique_id=1068085786]
+texture_filter = 4
+position = Vector2(0, 24)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("10_o1tcx")
+offset = Vector2(0, -48)
+
 [node name="Steamer" type="Marker2D" parent="Stations" unique_id=1849139994]
 position = Vector2(888, 432)
 
 [node name="Box" type="ColorRect" parent="Stations/Steamer" unique_id=232434818]
+visible = false
 offset_left = -24.0
 offset_top = -48.0
 offset_right = 24.0
@@ -484,6 +583,7 @@ mouse_filter = 2
 color = Color(0.7882, 0.8196, 0.8549, 1)
 
 [node name="Label" type="Label" parent="Stations/Steamer" unique_id=1828976448]
+visible = false
 offset_left = -24.0
 offset_top = -48.0
 offset_right = 24.0
@@ -494,12 +594,20 @@ text = "STEAM"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="Art" type="Sprite2D" parent="Stations/Steamer" unique_id=1415802728]
+texture_filter = 4
+position = Vector2(0, -10)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("11_rpuxp")
+offset = Vector2(0, -48)
+
 [node name="Markers" type="Node2D" parent="." unique_id=227260846]
 
 [node name="MeetingBell" type="Marker2D" parent="Markers" unique_id=2079045764]
-position = Vector2(480, 408)
+position = Vector2(455, 407)
 
 [node name="Box" type="ColorRect" parent="Markers/MeetingBell" unique_id=675728774]
+visible = false
 offset_left = -14.0
 offset_top = -14.0
 offset_right = 14.0
@@ -508,6 +616,7 @@ mouse_filter = 2
 color = Color(0.9098, 0.5294, 0.4196, 1)
 
 [node name="Label" type="Label" parent="Markers/MeetingBell" unique_id=252473982]
+visible = false
 offset_left = -14.0
 offset_top = -14.0
 offset_right = 14.0
@@ -517,6 +626,13 @@ theme_override_font_sizes/font_size = 9
 text = "BELL"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Art" type="Sprite2D" parent="Markers/MeetingBell" unique_id=1327927804]
+texture_filter = 4
+position = Vector2(1, 0)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("12_7c4bj")
+offset = Vector2(0, -48)
 
 [node name="OrderRail" type="Marker2D" parent="Markers" unique_id=104618470]
 position = Vector2(16, 12)
