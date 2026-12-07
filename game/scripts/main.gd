@@ -40,12 +40,15 @@ var bell_cooldown := 0.0
 var bell_calls := 0
 var bell_visual: Node2D
 var bell_sfx: AudioStreamPlayer # mixer-finished ding (assets/audio/bell.mp3)
+var meeting_music: AudioStreamPlayer # plays through an emergency meeting (assets/audio/emergency_meeting.mp3)
+var meeting_music_tween: Tween
 var round_music: AudioStreamPlayer # in-round music (assets/audio/round_bgm.mp3)
 var round_music_tween: Tween
 ## Music levels are normalized: each track's volume_db brings it to about -21 dBFS (measured
 ## loudness), so lobby, round and win music all sound equally loud. Re-measure if a track changes.
 const ROUND_MUSIC_DB := -2.0 # round_bgm.mp3 measures -18.9 dBFS (quiet start, builds up)
-const MEETING_MUSIC_DB := ROUND_MUSIC_DB - 12.0 # quieter while everyone talks during a meeting
+const MEETING_MUSIC_DB := -60.0 # round music goes silent under the meeting music (keeps its place)
+const EMERGENCY_MUSIC_DB := 4.0 # emergency_meeting.mp3 measures -25.4 dBFS
 var meeting_state := "idle"
 var meeting_id := 0
 var meeting_left := 0.0
@@ -101,6 +104,9 @@ func _ready() -> void:
 	bell_sfx.max_polyphony = 3 # two mixers can finish together
 	bell_sfx.volume_db = 6.0 # bell.mp3 is a quiet recording (peak -9.4 dBFS); this sits it just above the music
 	add_child(bell_sfx)
+	meeting_music = AudioStreamPlayer.new()
+	meeting_music.stream = load("res://assets/audio/emergency_meeting.mp3")
+	add_child(meeting_music)
 	var round_stream: AudioStreamMP3 = load("res://assets/audio/round_bgm.mp3")
 	round_stream.loop = true
 	round_music = AudioStreamPlayer.new()
@@ -203,6 +209,7 @@ func _build_stations() -> void:
 ## A new room is being made, or the connection is gone: clear the old round.
 func _reset_round() -> void:
 	_fade_round_music(-80.0, 0.0)
+	_meeting_music(false)
 	for player in characters.values():
 		player.queue_free()
 	characters.clear()
@@ -444,6 +451,7 @@ func _call_meeting(id: String) -> void:
 func _set_meeting_pause(value: bool) -> void:
 	if phase == "playing":
 		_fade_round_music(MEETING_MUSIC_DB if value else ROUND_MUSIC_DB, 0.6)
+	_meeting_music(value)
 	_pause_rumbles(value)
 	order_manager.set_paused(value)
 	customers.set_paused(value)
@@ -743,9 +751,24 @@ func _fade_round_music(db: float, seconds: float) -> void:
 	if db <= -80.0:
 		round_music_tween.tween_callback(round_music.stop)
 
+## Emergency meeting music: starts from the top when a meeting opens, fades out when it ends.
+func _meeting_music(on: bool) -> void:
+	if meeting_music == null:
+		return
+	if meeting_music_tween:
+		meeting_music_tween.kill()
+	if on:
+		meeting_music.volume_db = EMERGENCY_MUSIC_DB
+		meeting_music.play()
+	elif meeting_music.playing:
+		meeting_music_tween = create_tween()
+		meeting_music_tween.tween_property(meeting_music, "volume_db", -40.0, 0.8)
+		meeting_music_tween.tween_callback(meeting_music.stop)
+
 func _shift_ended(won: bool) -> void:
 	phase = "finished"
 	_fade_round_music(-80.0, 0.8) # the win music takes over
+	_meeting_music(false)
 	_pause_rumbles(true)
 	station_users.clear()
 	_clear_targets()
