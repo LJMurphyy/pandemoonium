@@ -21,7 +21,7 @@ const RECIPES: Array = [
 ]
 var lobby: Control
 const MEETING_SECONDS := 30.0
-const RESULT_SECONDS := 5.0
+const RESULT_SECONDS := 8.0 # long enough for the result animation (meeting_screen.gd)
 var bell_position := Vector2.ZERO # from World.tscn Markers/MeetingBell (set in _build_world)
 const BELL_REACH := 65.0
 const MEETING_INITIAL_COOLDOWN := 20.0
@@ -40,6 +40,7 @@ var round_music_tween: Tween
 const ROUND_MUSIC_DB := -2.0 # round_bgm.mp3 measures -18.9 dBFS (quiet start, builds up)
 const MEETING_MUSIC_DB := -60.0 # round music goes silent under the meeting music (keeps its place)
 const EMERGENCY_MUSIC_DB := 4.0 # emergency_meeting.mp3 measures -25.4 dBFS
+const GONG_DB := 0.0 # undertaker_gong.mp3 measures -19.7 dBFS, a touch over the music on purpose
 var meeting_state := "idle"
 var meeting_id := 0
 var meeting_left := 0.0
@@ -52,7 +53,8 @@ var connected_players: Dictionary = {}
 var meeting_result := ""
 var meeting_caller := ""
 var impostor_caught := false # voted out at some meeting this shift; only revealed on the results screen
-var meeting_overlay: Label
+var meeting_screen: Control # meeting_screen.gd: the alert, the voting board and the result
+var gong_sfx: AudioStreamPlayer # the meeting bell (assets/audio/undertaker_gong.mp3)
 var meeting_sync := 0.0
 ## Solo test mode (debug builds only): see _input(). TEMPORARY dev tool, remove before release.
 const SOLO_ID := "solo"
@@ -94,6 +96,10 @@ func _ready() -> void:
 	bell_sfx.max_polyphony = 3 # two mixers can finish together
 	bell_sfx.volume_db = 6.0 # bell.mp3 is a quiet recording (peak -9.4 dBFS); this sits it just above the music
 	add_child(bell_sfx)
+	gong_sfx = AudioStreamPlayer.new()
+	gong_sfx.stream = load("res://assets/audio/undertaker_gong.mp3")
+	gong_sfx.volume_db = GONG_DB
+	add_child(gong_sfx)
 	meeting_music = AudioStreamPlayer.new()
 	meeting_music.stream = load("res://assets/audio/emergency_meeting.mp3")
 	add_child(meeting_music)
@@ -118,23 +124,11 @@ func _ready() -> void:
 	for r in RECIPES:
 		order_manager.menu.append(r.display_name)
 	set_process(true)
-	meeting_overlay = Label.new()
-	meeting_overlay.position = Vector2(100, 270)
-	meeting_overlay.size = Vector2(760, 300)
-	meeting_overlay.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	meeting_overlay.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	meeting_overlay.add_theme_font_size_override("font_size", 28)
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
-	var shade := ColorRect.new()
-	shade.color = Color(0.04, 0.08, 0.12, 0.96)
-	shade.position = Vector2(60, 220)
-	shade.size = Vector2(840, 400)
-	layer.add_child(shade)
-	shade.add_child(meeting_overlay)
-	meeting_overlay.position = Vector2(40, 50)
-	shade.hide()
+	meeting_screen = preload("res://scripts/meeting_screen.gd").new()
+	layer.add_child(meeting_screen)
 
 func _build_world() -> void:
 	world = WORLD_SCENE.instantiate()
@@ -200,8 +194,8 @@ func _reset_round() -> void:
 	_clear_targets()
 	meeting_votes.clear()
 	meeting_voters.clear()
-	if is_instance_valid(meeting_overlay):
-		meeting_overlay.get_parent().hide()
+	if is_instance_valid(meeting_screen):
+		meeting_screen.close()
 	if is_instance_valid(order_manager):
 		order_manager.running = false
 		order_manager.set_paused(false)
@@ -425,7 +419,8 @@ func _call_meeting(id: String) -> void:
 		meeting_voters[pid] = characters[pid].player_number
 		meeting_names[pid] = _player_name(characters[pid])
 	_set_meeting_pause(true)
-	meeting_overlay.get_parent().show()
+	meeting_screen.open(id, meeting_voters, meeting_names, MEETING_SECONDS)
+	gong_sfx.play()
 	_sync_meeting()
 
 func _set_meeting_pause(value: bool) -> void:
@@ -473,22 +468,21 @@ func _resolve_meeting() -> void:
 			characters.erase(winner)
 	meeting_state = "result"
 	meeting_left = RESULT_SECONDS
+	meeting_screen.show_result(meeting_votes, winner, RESULT_SECONDS)
 	_sync_meeting()
 
 func _tick_meeting(delta: float) -> void:
 	meeting_left = maxf(0.0, meeting_left - delta)
 	if meeting_state == "voting":
-		meeting_overlay.text = "EMERGENCY MEETING — %s\n\nDiscuss and vote on your phones\n%d / %d voted    |    %ds" % [meeting_caller, meeting_votes.size(), meeting_voters.size(), ceili(meeting_left)]
+		meeting_screen.update(meeting_votes, meeting_left)
 		if meeting_left <= 0.0:
 			_resolve_meeting()
-	else:
-		meeting_overlay.text = "MEETING RESULT\n\n%s\n\n%ds" % [meeting_result, ceili(meeting_left)]
-		if meeting_left <= 0.0:
-			meeting_state = "idle"
-			meeting_overlay.get_parent().hide()
-			bell_cooldown = MEETING_COOLDOWN
-			_set_meeting_pause(false)
-			_sync_meeting()
+	elif meeting_left <= 0.0:
+		meeting_state = "idle"
+		meeting_screen.close()
+		bell_cooldown = MEETING_COOLDOWN
+		_set_meeting_pause(false)
+		_sync_meeting()
 	meeting_sync += delta
 	if meeting_sync >= 0.5:
 		meeting_sync = 0.0
@@ -796,15 +790,19 @@ func _fade_round_music(db: float, seconds: float) -> void:
 	if db <= -80.0:
 		round_music_tween.tween_callback(round_music.stop)
 
-## Emergency meeting music: starts from the top when a meeting opens, fades out when it ends.
+## Emergency meeting music: starts from the top once the meeting room shows, fades out when it ends.
 func _meeting_music(on: bool) -> void:
 	if meeting_music == null:
 		return
 	if meeting_music_tween:
 		meeting_music_tween.kill()
 	if on:
-		meeting_music.volume_db = EMERGENCY_MUSIC_DB
-		meeting_music.play()
+		# after the gong and the alert (meeting_screen.gd), when the meeting room shows
+		meeting_music_tween = create_tween()
+		meeting_music_tween.tween_interval(meeting_screen.ALERT_SECONDS)
+		meeting_music_tween.tween_callback(func():
+			meeting_music.volume_db = EMERGENCY_MUSIC_DB
+			meeting_music.play())
 	elif meeting_music.playing:
 		meeting_music_tween = create_tween()
 		meeting_music_tween.tween_property(meeting_music, "volume_db", -40.0, 0.8)
