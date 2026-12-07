@@ -1,11 +1,11 @@
 class_name CafePalette
 extends RefCounted
 ## Colours for the café map, from the "Gameplay map · polished" board of the
-## "PandeMOOnium Lobby" design. The tile generator (tools/build_cafe_tiles.gd) and the decor
+## "PandeMOOnium Lobby" design. The tile generator (tools/build_cafe_tiles.gd) and the map
 ## scripts (scripts/map/) read these, so a colour change happens in one place.
 
-const INK := Color("3A2418")          # outlines on wood, counters, tables
-const INK_DARK := Color("1C2636")     # outlines on signs, plants, mugs (matches the HUD)
+const INK := Color("3A2418")          # outlines on wood and counters
+const INK_DARK := Color("1C2636")     # outlines on metal decor like the service bell (matches the HUD)
 const CREAM := Color("FFF6E8")
 
 # floor
@@ -26,17 +26,9 @@ const COUNTER_GRAIN := Color(0.55, 0.35, 0.16, 0.18)
 const COUNTER_FACE := Color("7A4A2C")
 
 # decor
-const WOOD := Color("8A5A3B")
-const CHALKBOARD := Color("22302A")
-const CHALK := Color("F4F1E6")
-const COHO_RED := Color("C8102E")
-const LEAF := Color("4E9A5B")
-const LEAF_LIGHT := Color("5FB06C")
 const BULB := Color("FFD27A")
 const WIRE := Color("1C2A28")
-const MAT := Color("7A2E3A")
 const MAT_EDGE := Color("E6C69D")
-const TABLE_TOP := Color("E8D9C0")
 const SHADOW := Color(0.16, 0.08, 0.04, 0.28)
 
 ## Same order as the lobby and HUD (player 1-4).

@@ -47,7 +47,7 @@ The map is placed in the editor; game code reads it, so nothing needs a code cha
 | Add, move or reshape a counter | Select `Visuals/Counters`, open the **Terrains** tab, pick **Counter** and paint. Edges and corners pick themselves, the front face appears on the floor tile in front, collision comes with the tile, and every free counter tile a player can reach becomes a place to put one item. |
 | Add a station | Instance `scenes/map/WorkStation.tscn` under `Stations`, put it on a tile centre, and set **Kind**, **Supply Id** (ingredients) and **Art** in the Inspector. Two-tile stations (Serve) sit on the line between two tiles with **Size** 96 × 48. |
 | Add something that isn't used (register, cups) | Instance `scenes/map/Prop.tscn` under `Props`, set **Texture** and **Height**. |
-| Add decoration | Instance a scene from `scenes/map/decor/` (string lights, menu board, sign, plant, mug shelf, queue mat, table, service bell). Wall and floor decor goes under `Visuals/Decor`; anything cows walk past goes under `Props` so it sorts with them. |
+| Add decoration | Instance a scene from `scenes/map/decor/` (string lights, service bell, vignette). Wall and floor decor goes under `Visuals/Decor`; anything cows walk past goes under `Props` so it sorts with them. |
 
 - Each tile says what it is through the TileSet's custom data (`kind`: floor / planks / wall / counter / counter_front). Code asks `world.gd` (`tile_kind()`, `is_walkable()`, `get_counter_spots()`, `get_play_bounds()`), never row numbers.
 - How big stations, the bell and cows are drawn is set in one place, `scripts/map/art_scale.gd`.
