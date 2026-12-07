@@ -15,7 +15,7 @@ const BODY_FONT = preload("res://assets/fonts/Fredoka.ttf")
 var body_font: FontVariation
 const SLIDES := [
 	["WELCOME TO THE COHO", "Serve drinks before the shift ends.", "Move with the joystick. INTERACT picks up or places items."],
-	["READ THE TICKET", "Make the drink shown on the order ticket.", "Use the ingredient icons. Watch the patience bar."],
+	["READ THE TICKET", "Match the ingredients before time runs out.", ""],
 	["HOT OR ICED", "Hot = steamed milk.", "Iced = milk + ice."],
 	["MIX AND SERVE", "Ingredients → mixer → drink → serve tray.", "Hold INTERACT to mix."],
 	["WATCH FOR SABOTAGE", "The impostor can jam machines.", "Red machine = sabotaged."],
@@ -78,14 +78,31 @@ func _draw() -> void:
 		0:
 			_asset(COW, Vector2(480,318), 195)
 		1:
-			_panel(Rect2(334,202,292,250), Color("F7E6C2"), 16)
-			draw_string(font, Vector2(342,237), "HOT LATTE", HORIZONTAL_ALIGNMENT_CENTER,276,23,INK)
-			_drink(false,480,320,92)
-			_item("coffee",408,398,68)
-			_item("steamed_milk",552,398,68)
-			draw_string(font,Vector2(469,378),"+",HORIZONTAL_ALIGNMENT_LEFT,-1,34,INK)
-			draw_string(font, Vector2(388, 246), "TICKET", HORIZONTAL_ALIGNMENT_CENTER, 190, 18, MUTED)
-			_panel(Rect2(360,423,240,9), Color("5bbf6a"),4)
+			# TICKET_SLIDE_FIXED: one clear card, with three visual callouts.
+			_panel(Rect2(100,188,760,276), Color("2E1B12"), 22)
+			_panel(Rect2(344,207,272,240), Color("120A06"), 15)
+			_panel(Rect2(340,202,272,240), Color("F6D9A8"), 15)
+			_panel(Rect2(350,212,252,32), Color("D9534F"), 9)
+			draw_string(TITLE_FONT, Vector2(350,235), "HOT LATTE", HORIZONTAL_ALIGNMENT_CENTER, 252, 22, CREAM)
+			_drink(false,476,324,72)
+			_item("coffee",414,393,62)
+			_item("steamed_milk",538,393,62)
+			draw_string(font, Vector2(460,374), "+", HORIZONTAL_ALIGNMENT_CENTER, 32, 30, INK)
+			_panel(Rect2(359,418,234,10), Color("B89A82"), 5)
+			_panel(Rect2(359,418,175,10), Color("5BBF6A"), 5)
+			# Arrows point to the drink, recipe ingredients, and time bar.
+			draw_string(TITLE_FONT, Vector2(118,284), "DRINK", HORIZONTAL_ALIGNMENT_CENTER, 185, 24, CREAM)
+			draw_line(Vector2(260,295), Vector2(424,295), LATTE, 3, true)
+			draw_line(Vector2(424,295), Vector2(413,287), LATTE, 3, true)
+			draw_line(Vector2(424,295), Vector2(413,303), LATTE, 3, true)
+			draw_string(TITLE_FONT, Vector2(628,346), "INGREDIENTS", HORIZONTAL_ALIGNMENT_CENTER, 214, 22, CREAM)
+			draw_line(Vector2(702,360), Vector2(579,360), LATTE, 3, true)
+			draw_line(Vector2(579,360), Vector2(590,352), LATTE, 3, true)
+			draw_line(Vector2(579,360), Vector2(590,368), LATTE, 3, true)
+			draw_string(TITLE_FONT, Vector2(118,410), "PATIENCE", HORIZONTAL_ALIGNMENT_CENTER, 185, 23, CREAM)
+			draw_line(Vector2(260,423), Vector2(350,423), LATTE, 3, true)
+			draw_line(Vector2(350,423), Vector2(339,415), LATTE, 3, true)
+			draw_line(Vector2(350,423), Vector2(339,431), LATTE, 3, true)
 		2:
 			_item("steamed_milk",315,318,105)
 			_drink(false,315,430,96)
