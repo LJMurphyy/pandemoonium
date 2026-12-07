@@ -400,11 +400,17 @@ func _bell_wins(p) -> bool:
 	return p.target == null or d < p.position.distance_to(p.target.position)
 
 func _call_meeting(id: String) -> void:
-	if phase != "playing" or meeting_state != "idle" or not characters.has(id) or not connected_players.has(id) or eliminated.has(id):
+	# Solo test (F9): the keyboard player can ring it alone, as often as they like.
+	var testing := solo and id == SOLO_ID
+	if phase != "playing" or meeting_state != "idle" or not characters.has(id) or eliminated.has(id):
+		return
+	if not testing and not connected_players.has(id):
 		return
 	if characters[id].position.distance_to(bell_position) > BELL_REACH:
 		return
-	if meeting_used.has(id) or bell_calls >= MEETING_LIMIT or bell_cooldown > 0.0 or characters.size() < 2:
+	if bell_cooldown > 0.0:
+		return
+	if not testing and (meeting_used.has(id) or bell_calls >= MEETING_LIMIT or characters.size() < 2):
 		return
 	meeting_used[id] = true
 	bell_calls += 1
@@ -542,6 +548,7 @@ func _clear_targets() -> void:
 ## Only works in debug builds (running from the Godot editor); release exports ignore F9.
 ## Press F9 in the lobby to start a round with one keyboard player:
 ## arrows/WASD move, Space = INTERACT, Q = sabotage (the only player is always the impostor).
+## Space at the bell calls a meeting (no cooldown, as often as you like); vote with 1-4, or 0 to skip.
 ## Press F9 again to stop and go back to the lobby.
 ## Tuning sabotage while in solo: [ and ] change how long a station stays jammed,
 ## - and = change the sabotage cooldown. Changes last until the game is closed.
@@ -565,6 +572,15 @@ func _input(event: InputEvent) -> void:
 				sabotage_cooldown_total = clampf(sabotage_cooldown_total + (2.0 if event.physical_keycode == KEY_EQUAL else -2.0), 2.0, 60.0)
 				sabotage_cooldown = minf(sabotage_cooldown, sabotage_cooldown_total)
 				_announce_tuning()
+		KEY_0, KEY_1, KEY_2, KEY_3, KEY_4: # solo meeting: 1-4 votes for that player, 0 skips
+			if solo and meeting_state == "voting":
+				var number := int(event.physical_keycode - KEY_0)
+				var target = null
+				for pid in meeting_voters:
+					if int(meeting_voters[pid]) == number:
+						target = pid
+				if number == 0 or target != null:
+					_cast_vote(SOLO_ID, target, meeting_id)
 		KEY_F10, KEY_F11: # jump straight to the Baristas Win / Impostor Wins screen
 			if solo and phase == "playing":
 				order_manager.running = false
@@ -579,7 +595,8 @@ func _start_solo() -> void:
 	lobby._fade_music(false)
 	_spawn_player(SOLO_ID, 1)
 	_start_round()
-	announce("Solo: WASD move, Space interact, Q sabotage, [ ] jam time, - = cooldown, F10/F11 win screens, F9 quit.")
+	bell_cooldown = 0.0 # the bell works right away when testing
+	announce("Solo: WASD move, Space interact (and ring the bell), Q sabotage, 1 or 0 vote/skip in a meeting, [ ] jam time, - = cooldown, F10/F11 win screens, F9 quit.")
 
 func _end_solo() -> void:
 	solo = false
