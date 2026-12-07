@@ -2,10 +2,9 @@ extends Control
 ## End-of-shift results screen ("Baristas Win!" / "Impostor Wins!"), following the
 ## "Victory" boards of the PandeMOOnium Lobby design. Built in code like lobby.gd and
 ## reuses the lobby's fonts and widget helpers (passed in as `ui`).
-## Main calls show_result(); Play Again emits play_again, Back to lobby emits back_to_lobby.
+## Main calls show_result(); Play Again emits play_again.
 
 signal play_again
-signal back_to_lobby
 
 const PLAYER_COLORS := [Color("ffbd69"), Color("72d6ba"), Color("8eafff"), Color("ff8ab0")]
 const CREAM := Color("FFF6E8")
@@ -228,15 +227,11 @@ func show_result(result: Dictionary) -> void:
 	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(fill)
 
-	# Footer: Back to lobby + Play Again, right-aligned.
+	# Footer: Play Again, right-aligned.
 	var footer: HBoxContainer = ui._hbox(14)
 	footer.alignment = BoxContainer.ALIGNMENT_END
 	footer.custom_minimum_size.y = 70
 	col.add_child(footer)
-	var back: Button = ui._button("Back to lobby", ui.f_semi, 20, CREAM, ui._pad(ui._bordered(ui._box(Color.TRANSPARENT, 20), 4, t["line"]), 24, 0), Vector2(0, 60))
-	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	back.pressed.connect(func(): back_to_lobby.emit())
-	footer.add_child(back)
 	var again: Button = ui._button("Play Again", ui.f_title, 34, NAVY, ui._ledge(ui._box(GOLD, 22), 8, GOLD_LEDGE), Vector2(250, 70))
 	again.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	again.pressed.connect(func(): play_again.emit())
