@@ -205,13 +205,13 @@ func _build_stations() -> void:
 	var register_marker := world.get_node("Stations/Register") as Node2D
 	var register_art := Sprite2D.new()
 	register_art.texture = preload("res://assets/sprites/stations/register.png")
-	register_art.scale = Vector2(0.25, 0.25)
-	register_art.position = Vector2(0, -12)
+	register_art.scale = Vector2(0.064, 0.064)
+	register_art.position = Vector2(0, -5)
 	register_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	register_marker.add_child(register_art)
 	(register_marker.get_node("Box") as ColorRect).hide()
 	var register_label := register_marker.get_node("Label") as Label
-	register_label.position.y = -58
+	register_label.position.y = -37
 	register_label.add_theme_color_override("font_color", Color.WHITE)
 	_build_counter_tiles()
 
