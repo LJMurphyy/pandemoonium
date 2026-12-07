@@ -78,6 +78,7 @@ var order_manager: Node
 ## the red station is the only clue, so players have to notice it and work out who was near.
 const JAM_SECONDS := 4.0
 const SABOTAGE_COOLDOWN := 10.0 # tested solo: 8-12 s felt right
+const SERVE_LINGER := 2.5 # seconds a served drink sits on the counter before its customer walks over
 ## Solo test mode can change these with [ ] and - = to try out different times.
 var jam_seconds := JAM_SECONDS
 var sabotage_cooldown_total := SABOTAGE_COOLDOWN
@@ -883,7 +884,12 @@ func serve_drink(p, drink, station = null) -> void:
 	if slot == -1:
 		return
 	station.put_drink(slot, drink, customer)
-	customers.collect(customer, slot)
+	# let the drink sit on the counter for a moment before the customer comes to take it
+	get_tree().create_timer(SERVE_LINGER).timeout.connect(func():
+		if phase == "playing" and is_instance_valid(customer) and is_instance_valid(customers) \
+				and is_instance_valid(station) and station.drink_spots[slot] != null \
+				and station.drink_spots[slot]["customer"] == customer:
+			customers.collect(customer, slot))
 
 ## A customer reached the Serve counter: hand them their drink off the counter.
 func _on_drink_collected(customer, slot: int) -> void:
