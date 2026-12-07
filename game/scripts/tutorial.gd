@@ -14,14 +14,15 @@ const TITLE_FONT = preload("res://assets/fonts/LilitaOne-Regular.ttf")
 const BODY_FONT = preload("res://assets/fonts/Fredoka.ttf")
 var body_font: FontVariation
 const SLIDES := [
-	["WELCOME TO THE COHO", "Work together to serve drinks before the shift ends.", "Move with your phone joystick. Tap INTERACT to pick up or place an item."],
-	["READ THE ORDER TICKETS", "Match the drink and its HOT or ICED label.", "The ingredient icons tell you exactly what to collect. Watch the patience bar!"],
-	["HOT OR ICED?", "For hot drinks, hold INTERACT at the steamer with milk.", "For iced drinks, use plain milk and ice instead. Follow your ticket."],
-	["MIX AND SERVE", "Add the listed ingredients to a mixer, then hold INTERACT to mix.", "Pick up the finished drink and place it at the serving counter. Customers collect it."],
-	["WATCH FOR THE IMPOSTOR", "One player can secretly sabotage machines. A jammed machine turns red.", "Baristas: watch for suspicious behavior while earning points by serving drinks."],
-	["CALL AN EMERGENCY MEETING", "Walk up to the red bell and tap INTERACT when it is available.", "Discuss and vote on your phones. A majority can vote someone out. Calls are limited."],
-	["READY TO PLAY?", "Serve drinks, earn points and stars, and watch the three-minute clock.", "Baristas win if the impostor is voted out. Otherwise the impostor wins."]
+	["WELCOME TO THE COHO", "Serve drinks before the shift ends.", "Move with the joystick. INTERACT picks up or places items."],
+	["READ THE TICKET", "Make the drink shown on the order ticket.", "Use the ingredient icons. Watch the patience bar."],
+	["HOT OR ICED", "Hot = steamed milk.", "Iced = milk + ice."],
+	["MIX AND SERVE", "Ingredients → mixer → drink → serve tray.", "Hold INTERACT to mix."],
+	["WATCH FOR SABOTAGE", "The impostor can jam machines.", "Red machine = sabotaged."],
+	["CALL A MEETING", "Use the bell when you need to vote.", "Vote out the impostor."],
+	["START YOUR SHIFT", "Serve drinks. Earn stars. Beat the clock.", "Player 1 starts when ready."]
 ]
+# VISUAL_REFRESH_DONE
 var page := 0
 var recipes: Array = []
 var keyboard := false
@@ -70,39 +71,44 @@ func _draw() -> void:
 	_center("PANDEMOONIUM  /  HOW TO PLAY", 92, 18, LATTE)
 	draw_string(body_font, Vector2(790,92), "%d / %d" % [page+1, SLIDES.size()], HORIZONTAL_ALIGNMENT_CENTER, 90, 17, MUTED)
 	_center(str(SLIDES[page][0]), 155, 35)
-	_panel(Rect2(100,188,760,276), Color("FFF6E8"))
+	_panel(Rect2(100,188,760,276), Color("E8D0A8"), 22)
+	_panel(Rect2(118,206,724,240), Color("F4E5C8"), 18)
 	var font: Font = body_font
 	match page:
 		0:
-			_asset(COW, Vector2(480,310), 150)
+			_asset(COW, Vector2(480,318), 195)
 		1:
-			_panel(Rect2(342,205,276,243), Color.WHITE, 12)
+			_panel(Rect2(334,202,292,250), Color("F7E6C2"), 16)
 			draw_string(font, Vector2(342,237), "HOT LATTE", HORIZONTAL_ALIGNMENT_CENTER,276,23,INK)
-			_drink(false,480,323,75)
-			_item("coffee",420,400,58)
-			_item("steamed_milk",540,400,58)
-			draw_string(font,Vector2(467,380),"+",HORIZONTAL_ALIGNMENT_LEFT,-1,28,INK)
+			_drink(false,480,320,92)
+			_item("coffee",408,398,68)
+			_item("steamed_milk",552,398,68)
+			draw_string(font,Vector2(469,378),"+",HORIZONTAL_ALIGNMENT_LEFT,-1,34,INK)
+			draw_string(font, Vector2(388, 246), "TICKET", HORIZONTAL_ALIGNMENT_CENTER, 190, 18, MUTED)
 			_panel(Rect2(360,423,240,9), Color("5bbf6a"),4)
 		2:
-			_item("steamed_milk",340,330)
-			_drink(false,340,430,82)
-			_item("milk",570,330)
-			_item("ice",680,330)
-			_drink(true,625,430,82)
-			draw_string(font,Vector2(270,224),"HOT",HORIZONTAL_ALIGNMENT_CENTER,140,22,Color("d9534f"))
-			draw_string(font,Vector2(555,224),"ICED",HORIZONTAL_ALIGNMENT_CENTER,140,22,Color("4a90d9"))
+			_item("steamed_milk",315,318,105)
+			_drink(false,315,430,96)
+			_item("milk",560,318,100)
+			_item("ice",690,318,100)
+			_drink(true,625,430,96)
+			draw_string(font,Vector2(238,224),"HOT",HORIZONTAL_ALIGNMENT_CENTER,140,24,Color("d9534f"))
+			draw_string(font,Vector2(390,327),"↓",HORIZONTAL_ALIGNMENT_CENTER,30,34,INK)
+			draw_string(font,Vector2(555,224),"ICED",HORIZONTAL_ALIGNMENT_CENTER,140,24,Color("4a90d9"))
+			draw_string(font,Vector2(625,327),"↓",HORIZONTAL_ALIGNMENT_CENTER,30,34,INK)
 		3:
-			_item("coffee",235,355)
-			_item("steamed_milk",365,355)
-			_asset(MIXER,Vector2(520,320),140)
-			_drink(false,725,365,100)
-			draw_string(font,Vector2(425,325),">",HORIZONTAL_ALIGNMENT_LEFT,-1,35,INK)
-			draw_string(font,Vector2(610,325),">",HORIZONTAL_ALIGNMENT_LEFT,-1,35,INK)
+			_item("coffee",220,355,92)
+			_item("steamed_milk",355,355,92)
+			_asset(MIXER,Vector2(520,320),150)
+			_drink(false,730,365,112)
+			draw_string(font,Vector2(424,325),"→",HORIZONTAL_ALIGNMENT_LEFT,-1,38,INK)
+			draw_string(font,Vector2(610,325),"→",HORIZONTAL_ALIGNMENT_LEFT,-1,38,INK)
 		4:
-			_asset(MIXER,Vector2(480,320),155)
+			_asset(MIXER,Vector2(480,320),165)
 			draw_arc(Vector2(480,320),95,0,TAU,64,Color("d9534f"),7,true)
 		5:
-			_asset(BELL,Vector2(480,320),150)
+			_asset(BELL,Vector2(480,320),160)
+			draw_string(font, Vector2(375, 414), "BELL  →  VOTE", HORIZONTAL_ALIGNMENT_CENTER, 210, 22, INK)
 		6:
 			for i in range(3):
 				var points := PackedVector2Array()
@@ -111,8 +117,9 @@ func _draw() -> void:
 					var angle := -PI/2 + j*PI/5
 					points.append(center + Vector2(cos(angle),sin(angle))*(52.0 if j%2==0 else 23.0))
 				draw_colored_polygon(points,Color("eab34f"))
-	_center(str(SLIDES[page][1]), 510, 21)
-	_center(str(SLIDES[page][2]), 548, 18, MUTED)
+	_center(str(SLIDES[page][1]), 504, 23)
+	if not str(SLIDES[page][2]).is_empty():
+		_center(str(SLIDES[page][2]), 538, 18, MUTED)
 	for i in range(SLIDES.size()):
 		draw_circle(Vector2(480+(i-3)*24,580),6,LATTE if i==page else LINE)
 	_panel(Rect2(200,617,560,52), Color("C9A57A"), 16)
