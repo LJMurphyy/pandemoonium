@@ -9,6 +9,7 @@ const INGREDIENTS := {
 	"milk": {"label": "Milk", "color": Color("e8eef2")},
 	"chai": {"label": "Chai", "color": Color("c98a4b")},
 	"vanilla": {"label": "Vanilla", "color": Color("f3e5ab")},
+	"ice": {"label": "Ice", "color": Color("cfe8f5")},
 	"steamed_milk": {"label": "Steamed Milk", "color": Color("fff1d6")},
 }
 
@@ -17,6 +18,7 @@ var id := ""            # ingredient id ("coffee") or recipe name for drinks
 var label := ""
 var color := Color.WHITE
 var recipe: Resource = null  # set for finished drinks
+var cold := false            # finished drinks: made the iced way (milk + ice) instead of hot
 
 static func ingredient(ingredient_id: String, display: String, tint: Color):
 	var it = load("res://scripts/item.gd").new()
@@ -31,13 +33,14 @@ static func from_id(ingredient_id: String):
 	var info: Dictionary = INGREDIENTS[ingredient_id]
 	return ingredient(ingredient_id, info["label"], info["color"])
 
-static func drink(r: Resource):
+static func drink(r: Resource, is_cold := false):
 	var it = load("res://scripts/item.gd").new()
 	it.kind = Kind.DRINK
 	it.id = r.display_name
 	it.label = r.display_name
 	it.color = r.color
 	it.recipe = r
+	it.cold = is_cold
 	return it
 
 #r emembers each sprite after the first look-up, so drawing every frame stays cheap
@@ -47,6 +50,8 @@ static var _icons := {}
 # returns null if there's no art for it yet, so callers can fall back to the coloured circle
 func get_icon() -> Texture2D:
 	var key := id.to_lower().replace(" ", "_")
+	if kind == Kind.DRINK and cold:
+		key = "iced_" + key # cold drinks have their own art (drinks/iced_<name>.svg)
 	if not _icons.has(key):
 		var path := "res://assets/sprites/items/%s.png" % key
 		if kind == Kind.DRINK:

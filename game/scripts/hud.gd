@@ -1,10 +1,18 @@
 extends Control
 ## Order tickets (top left) and the satisfaction bar, drawn above the World scene.
 ## main.gd sets `order_manager` and `rail` (World.get_order_rail_rect()) after creating this.
-const TICKET_SIZE := Vector2(96, 60)
+const TICKET_SIZE := Vector2(132, 108)
 const TICKET_GAP := 6.0
-const TICKET_FONT := 16
-const TICKET_MIN_FONT := 8
+const NAME_FONT := 13   # same size on every card; TICKET_SIZE.x is wide enough for the longest name
+const TEMP_FONT := 11
+const DRINK_BOX := 34.0 # the finished-drink picture
+const ItemScript = preload("res://scripts/item.gd")
+const INK := Color("1c2636")
+const PAPER := Color("f7f0dc")
+const HOT_COL := Color("d9534f")
+const COLD_COL := Color("4a90d9")
+## main.gd hands over the menu (same recipe resources the mixer uses).
+var recipe_resources: Array = []
 
 var order_manager: Node = null
 var rail := Rect2(16, 12, 410, 72)
@@ -34,64 +42,77 @@ func _draw_orders() -> void:
 		var order: Dictionary = orders[i]
 		var frac: float = clampf(order["left"] / order["patience"], 0.0, 1.0)
 		var rect := Rect2(rail.position + Vector2(i * (TICKET_SIZE.x + TICKET_GAP), 0), TICKET_SIZE)
-		draw_rect(rect, Color("f4ecd8"))
-		draw_rect(rect, Color("1c2636"), false, 2.0)
-		var name_text := str(order["recipe"])
-		_draw_recipe_ticket(name_text, rect, font)
-		var bar_rect := Rect2(rect.position + Vector2(6, rect.size.y - 14), Vector2((rect.size.x - 12.0) * frac, 8))
-		draw_rect(bar_rect, Color("e0524d") if frac < 0.3 else Color("5bbf6a"))
+		var cold := bool(order.get("cold", false))
+		_draw_ticket(font, rect, str(order["recipe"]), cold)
+		var track := Rect2(rect.position + Vector2(10, rect.size.y - 9), Vector2(rect.size.x - 20, 5))
+		_pill(track, Color("d9cdb0"))
+		if frac > 0.02:
+			_pill(Rect2(track.position, Vector2(track.size.x * frac, track.size.y)), Color("e0524d") if frac < 0.3 else Color("5bbf6a"))
 	if orders.size() > shown:
 		var more_at := rail.position + Vector2(shown * (TICKET_SIZE.x + TICKET_GAP), 34)
 		draw_string(font, more_at, "+%d" % (orders.size() - shown), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
 
-# Use the same recipe resources and artwork as the mixer.
-const TICKET_ITEM_SCRIPT = preload("res://scripts/item.gd")
-var recipe_resources: Array = []
-var _ticket_drinks: Dictionary = {}
-var _ticket_ingredients: Dictionary = {}
-
-func _draw_recipe_ticket(recipe_name: String, ticket: Rect2, font: Font) -> void:
-	var recipe: Resource = null
-	for candidate in recipe_resources:
-		if candidate.display_name == recipe_name:
-			recipe = candidate
-			break
-	var ink := Color("1c2636")
+## One order ticket: rounded card, name strip (red = hot, blue = iced), HOT/ICED under the name,
+## the finished drink, then the ingredients for that temperature in a row joined by "+".
+func _draw_ticket(font: Font, rect: Rect2, recipe_name: String, cold: bool) -> void:
+	var accent := COLD_COL if cold else HOT_COL
+	# soft drop shadow + card body
+	_round(Rect2(rect.position + Vector2(0, 2), rect.size), Color(0, 0, 0, 0.25), 7)
+	_round(rect, PAPER, 7, INK, 2)
+	# name strip (top corners rounded, tinted by temperature)
+	var strip := Rect2(rect.position + Vector2(2, 2), Vector2(rect.size.x - 4, 21))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = accent
+	sb.corner_radius_top_left = 5
+	sb.corner_radius_top_right = 5
+	draw_style_box(sb, strip)
+	var name_text := recipe_name.to_upper()
+	var name_w := font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_FONT).x
+	draw_string(font, Vector2(rect.position.x + (rect.size.x - name_w) / 2.0, strip.position.y + 15), name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_FONT, Color.WHITE)
+	# HOT / ICED under the title
+	var temp_text := "ICED" if cold else "HOT"
+	var temp_w := font.get_string_size(temp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEMP_FONT).x
+	draw_string(font, Vector2(rect.position.x + (rect.size.x - temp_w) / 2.0, strip.position.y + strip.size.y + 13), temp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEMP_FONT, accent.darkened(0.15))
+	var recipe: Resource = _recipe_for(recipe_name)
 	if recipe == null:
-		draw_string(font, ticket.position + Vector2(5, 30), recipe_name, HORIZONTAL_ALIGNMENT_CENTER, ticket.size.x - 10.0, _fit_font(font, recipe_name, ticket.size.x - 10.0), ink)
 		return
-	if not _ticket_drinks.has(recipe_name):
-		_ticket_drinks[recipe_name] = TICKET_ITEM_SCRIPT.drink(recipe)
-	# Finished drink at the top left; title beside it.
-	_ticket_drinks[recipe_name].draw_at(self, ticket.position + Vector2(16, 25), 22.0)
-	var name_width := ticket.size.x - 34.0
-	var font_px := mini(12, _fit_font(font, recipe_name, name_width))
-	draw_string(font, ticket.position + Vector2(31, 16), recipe_name, HORIZONTAL_ALIGNMENT_LEFT, name_width, font_px, ink)
-	# Ingredient row fits inside the existing 96 x 60 ticket.
-	var ingredients: Array = recipe.ingredients
-	if ingredients.is_empty():
+	# the finished drink (iced drinks use the iced_* sprite, see item.gd)
+	ItemScript.drink(recipe, cold).draw_at(self, rect.position + Vector2(rect.size.x / 2.0, 71), DRINK_BOX)
+	# ingredients for this temperature
+	var ingredients: Array = recipe.ingredients_for(cold)
+	var n := ingredients.size()
+	if n == 0:
 		return
-	var step := minf(25.0, (ticket.size.x - 10.0) / ingredients.size())
-	var icon_size := minf(18.0, step - 4.0)
-	var first_x := (ticket.size.x - step * ingredients.size()) / 2.0 + step / 2.0
-	for i in ingredients.size():
-		var ingredient_id := str(ingredients[i])
-		var x := first_x + i * step
-		if not _ticket_ingredients.has(ingredient_id) and TICKET_ITEM_SCRIPT.INGREDIENTS.has(ingredient_id):
-			_ticket_ingredients[ingredient_id] = TICKET_ITEM_SCRIPT.from_id(ingredient_id)
-		if _ticket_ingredients.has(ingredient_id):
-			_ticket_ingredients[ingredient_id].draw_at(self, ticket.position + Vector2(x, 44), icon_size)
-		else:
-			draw_string(font, ticket.position + Vector2(x - 5, 40), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ink)
-		if i < ingredients.size() - 1:
-			draw_string(font, ticket.position + Vector2(x + step / 2.0 - 3, 39), "+", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, ink)
+	var box := 22.0
+	var sep := 14.0 if n <= 3 else 10.0
+	var total := n * box + (n - 1) * sep
+	var x := rect.position.x + (rect.size.x - total) / 2.0
+	var bottom := rect.position.y + 94.0
+	for i in n:
+		ItemScript.from_id(ingredients[i]).draw_at(self, Vector2(x + box / 2.0, bottom), box)
+		if i < n - 1:
+			var mid := Vector2(x + box + sep / 2.0, bottom - box / 2.0)
+			draw_line(mid - Vector2(2.5, 0), mid + Vector2(2.5, 0), INK, 1.5)
+			draw_line(mid - Vector2(0, 2.5), mid + Vector2(0, 2.5), INK, 1.5)
+		x += box + sep
 
-## Biggest font size (down to TICKET_MIN_FONT) that keeps the text inside `width`.
-func _fit_font(font: Font, text: String, width: float) -> int:
-	var px := TICKET_FONT
-	while px > TICKET_MIN_FONT and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
-		px -= 1
-	return px
+func _round(r: Rect2, fill: Color, radius: int, border := Color.TRANSPARENT, border_w := 0) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = fill
+	sb.set_corner_radius_all(radius)
+	if border_w > 0:
+		sb.border_color = border
+		sb.set_border_width_all(border_w)
+	draw_style_box(sb, r)
+
+func _pill(r: Rect2, fill: Color) -> void:
+	_round(r, fill, int(r.size.y / 2.0))
+
+func _recipe_for(recipe_name: String) -> Resource:
+	for r in recipe_resources:
+		if r.display_name == recipe_name:
+			return r
+	return null
 
 func _draw_satisfaction_bar() -> void:
 	var f := clampf(order_manager.satisfaction / 100.0, 0.0, 1.0)

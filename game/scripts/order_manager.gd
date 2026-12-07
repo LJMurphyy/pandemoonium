@@ -16,7 +16,7 @@ const EXPIRED_PENALTY := 5
 const UPSET_FRACTION := 0.3
 const UPSET_DRAIN_PER_SECOND := 1.0
 
-var orders: Array = []   # each: {recipe, patience, left, customer}
+var orders: Array = []   # each: {recipe, patience, left, customer, cold}
 var satisfaction := MAX_SATISFACTION
 var shift_length := 180.0
 var time_left := 180.0
@@ -49,20 +49,22 @@ func add_order(recipe, patience_seconds: float, customer = null) -> void:
 		# Give the customer (customer.gd `recipe`) the real drink, so the pickup matches the ticket.
 		if customer != null and "recipe" in customer:
 			customer.recipe = recipe
-	var order := {"recipe": recipe, "patience": patience_seconds, "left": patience_seconds, "customer": customer}
+	# real menu drinks come out hot or iced at random; the drink served must match
+	var cold: bool = menu.has(str(recipe)) and randf() < 0.5
+	var order := {"recipe": recipe, "patience": patience_seconds, "left": patience_seconds, "customer": customer, "cold": cold}
 	orders.append(order)
 	order_added.emit(order)
 
 ## Orders carry the recipe NAME (customers order by name, see customer_manager.gd).
 ## Returns true if the drink matched an open order (oldest matching first).
-func serve(drink_recipe: Resource) -> bool:
-	return not serve_order(drink_recipe).is_empty()
+func serve(drink_recipe: Resource, cold := false) -> bool:
+	return not serve_order(drink_recipe, cold).is_empty()
 
 ## Same as serve(), but returns the order it filled ({recipe, patience, left, customer}),
 ## or {} if nobody ordered that drink. main.gd uses the customer to know who picks it up.
-func serve_order(drink_recipe: Resource) -> Dictionary:
+func serve_order(drink_recipe: Resource, cold := false) -> Dictionary:
 	for order in orders:
-		if str(order["recipe"]) == drink_recipe.display_name:
+		if str(order["recipe"]) == drink_recipe.display_name and bool(order.get("cold", false)) == cold:
 			orders.erase(order)
 			served += 1
 			change_satisfaction(ON_TIME_BONUS)
