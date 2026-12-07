@@ -58,7 +58,6 @@ var meeting_sync := 0.0
 ## Solo test mode (debug builds only): see _input(). TEMPORARY dev tool, remove before release.
 const SOLO_ID := "solo"
 var solo := false
-var hud_label: Label
 var hud: Control # order tickets, points, clock (hud.gd), drawn above the world
 var world: Node2D # the World.tscn scene: map, collision, spawns, markers
 var characters: Dictionary = {}
@@ -76,8 +75,7 @@ const SABOTAGE_COOLDOWN := 10.0 # tested solo: 8-12 s felt right
 var jam_seconds := JAM_SECONDS
 var sabotage_cooldown_total := SABOTAGE_COOLDOWN
 var sabotage_cooldown := 0.0
-var event_message := ""
-var event_timer := 0.0
+var event_message := "" # last announcement (sent to phones as game_event)
 var victory: Control # victory.gd: results screen at the end of a shift
 var shift_number := 0
 var drinks_by_number: Dictionary = {} # player number -> drinks served this shift
@@ -152,16 +150,6 @@ func _build_world() -> void:
 	bell_visual.position = bell_position
 	world.add_child(bell_visual)
 	# Announcements, right-aligned under the clock panel (the tickets use the top left).
-	hud_label = Label.new()
-	hud_label.position = Vector2(448, 90)
-	hud_label.custom_minimum_size = Vector2(498, 0)
-	hud_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hud_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hud_label.add_theme_color_override("font_outline_color", Color("1C2636"))
-	hud_label.add_theme_constant_override("outline_size", 6)
-	hud_label.add_theme_font_size_override("font_size", 16)
-	hud_label.text = ""
-	add_child(hud_label)
 	hud = HUD_SCRIPT.new()
 	hud.rail = world.get_order_rail_rect()
 	add_child(hud)
@@ -312,7 +300,6 @@ func _reset_round() -> void:
 	sabotage_cooldown = 0.0
 	shift_number = 0
 	victory.visible = false
-	hud_label.text = ""
 	hud.set_status_visible(false)
 
 # every station back to empty and ready.
@@ -451,7 +438,6 @@ func _process(delta: float) -> void:
 	bell_cooldown = maxf(0.0, bell_cooldown - delta)
 	if solo:
 		_read_solo_keys()
-	event_timer = maxf(0.0, event_timer - delta)
 	if not order_manager.paused:
 		sabotage_cooldown = maxf(0.0, sabotage_cooldown - delta)
 		for st in stations:
@@ -494,7 +480,6 @@ func _process(delta: float) -> void:
 				announce("P%d: Move closer to a station." % p.player_number)
 		if sabotage_pressed and p.impostor:
 			_sabotage(str(id), p)
-	hud_label.text = event_message if event_timer > 0 else ""
 
 ## The bell takes a press when the player is within reach of it and it's closer than their
 ## targeted station (so a station right next to the bell still works).
@@ -697,7 +682,6 @@ func _end_solo() -> void:
 		characters.erase(SOLO_ID)
 	phase = "lobby"
 	victory.visible = false
-	hud_label.text = ""
 	hud.set_status_visible(false)
 	lobby.visible = true
 	lobby._fade_music(true)
@@ -810,7 +794,6 @@ func _send_cooldown(id: String) -> void:
 
 func announce(message: String) -> void:
 	event_message = message
-	event_timer = 4.0
 	NetworkManager.send_message({"type":"game_event", "event":message})
 
 ## Fade the round music to `db` over `seconds`; fading to -80 stops it.
@@ -856,7 +839,6 @@ func _shift_ended(won: bool) -> void:
 	customers.stop_shift()
 	_sync_meeting()
 	var ending := "BARISTAS WIN" if won else "IMPOSTOR WINS"
-	hud_label.text = ""
 	hud.set_status_visible(false)
 	NetworkManager.send_message({"type":"game_event", "event":ending})
 	# Everyone who started the shift gets a card, including anyone voted out.

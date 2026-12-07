@@ -24,7 +24,6 @@ var time_label: Label
 var served_label: Label
 var status_box: PanelContainer
 ## Short controls reminder, drawn on the blue wall under the service counter.
-var help_text := "Move: joystick   |   Interact: combine 2 ingredients in the mixer -> serve the ticket"
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -132,7 +131,6 @@ func _on_points_changed(value: int, delta: int) -> void:
 func _draw() -> void:
 	if order_manager != null:
 		_draw_orders()
-	draw_string(ThemeDB.fallback_font, Vector2(25, 606), help_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 
 func _draw_orders() -> void:
 	var font := ThemeDB.fallback_font
