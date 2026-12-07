@@ -63,6 +63,10 @@ var world: Node2D # the World.tscn scene: map, collision, spawns, markers
 var characters: Dictionary = {}
 var role_map: Dictionary = {}
 var phase := "lobby"
+var tutorial: Control
+var tutorial_armed := false
+var tutorial_down := false
+var release_gate: Dictionary = {}
 var stations: Array = []
 var station_users: Dictionary = {} # mixer/steamer -> id of the player who started it (their phone rumbles)
 var order_manager: Node
@@ -136,6 +140,12 @@ func _ready() -> void:
 	shade.add_child(meeting_overlay)
 	meeting_overlay.position = Vector2(40, 50)
 	shade.hide()
+	var tutorial_layer := CanvasLayer.new()
+	tutorial_layer.layer = 20
+	add_child(tutorial_layer)
+	tutorial = preload("res://scripts/tutorial.gd").new()
+	tutorial.recipes = RECIPES
+	tutorial_layer.add_child(tutorial)
 
 func _build_world() -> void:
 	world = WORLD_SCENE.instantiate()
@@ -269,6 +279,9 @@ func _tile_rect(layer: TileMapLayer, cell: Vector2i) -> Rect2:
 
 ## A new room is being made, or the connection is gone: clear the old round.
 func _reset_round() -> void:
+	if is_instance_valid(tutorial):
+		tutorial.hide()
+	release_gate.clear()
 	_fade_round_music(-80.0, 0.0)
 	_meeting_music(false)
 	for player in characters.values():
@@ -318,6 +331,11 @@ func _network_message(msg: Dictionary) -> void:
 		"player_joined":
 			var id := str(msg.get("playerId", ""))
 			connected_players[id] = int(msg.get("number", 1))
+			if phase == "tutorial" and int(connected_players[id]) == 1:
+				tutorial_armed = false
+				tutorial_down = false
+			if phase == "playing":
+				release_gate[id] = true
 			if not eliminated.has(id):
 				_spawn_player(id, int(msg.get("number", 1)))
 				if characters.has(id):
@@ -330,18 +348,43 @@ func _network_message(msg: Dictionary) -> void:
 				_send_meeting(id)
 		"player_left":
 			var id := str(msg.get("playerId", ""))
+			if phase == "tutorial" and int(connected_players.get(id, 0)) == 1:
+				tutorial_armed = false
+				tutorial_down = false
 			connected_players.erase(id)
+			release_gate.erase(id)
 			if characters.has(id):
 				characters[id].queue_free()
 				characters.erase(id)
+			if meeting_state == "voting" and meeting_voters.has(id):
+				meeting_voters.erase(id)
+				meeting_votes.erase(id)
+				meeting_names.erase(id)
+				for voter in meeting_votes.keys():
+					if meeting_votes[voter] == id:
+						meeting_votes.erase(voter)
+				if meeting_voters.is_empty() or meeting_votes.size() == meeting_voters.size():
+					_resolve_meeting()
+				else:
+					_sync_meeting()
 		"game_started":
-			_start_round()
+			if phase == "lobby":
+				_begin_tutorial()
 		"vote":
 			_cast_vote(str(msg.get("playerId", "")), msg.get("target"), int(msg.get("meetingId", -1)))
 		"input":
+			var id := str(msg.get("playerId", ""))
+			if phase == "tutorial":
+				if int(connected_players.get(id, 0)) == 1:
+					_tutorial_button(bool(msg.get("action", false)))
+				return
 			if phase != "playing" or meeting_state != "idle":
 				return
-			var id := str(msg.get("playerId", ""))
+			if release_gate.has(id):
+				if not bool(msg.get("action", false)) and not bool(msg.get("sabotage", false)):
+					release_gate.erase(id)
+				else:
+					return
 			if characters.has(id):
 				characters[id].apply_input(msg)
 
@@ -361,7 +404,50 @@ func _spawn_player(id: String, number: int) -> void:
 	world.add_child(p)
 	characters[id] = p
 
+func _begin_tutorial() -> void:
+	phase = "tutorial"
+	meeting_state = "idle"
+	eliminated.clear()
+	meeting_voters.clear()
+	meeting_votes.clear()
+	meeting_names.clear()
+	meeting_result = ""
+	_sync_meeting() # clear last-round voting/finished overlays on phones
+	tutorial.page = 0
+	tutorial.keyboard = solo
+	tutorial.owner_present = solo or 1 in connected_players.values()
+	tutorial_armed = false
+	tutorial_down = false
+	tutorial.show()
+	tutorial.queue_redraw()
+	for p in characters.values():
+		p.direction = Vector2.ZERO
+		p.clear_presses()
+		p.set_physics_process(false)
+
+func _tutorial_button(down: bool) -> void:
+	# Require release before the first slide, and advance once per full tap.
+	if not tutorial_armed:
+		if not down:
+			tutorial_armed = true
+		return
+	if down:
+		tutorial_down = true
+	elif tutorial_down:
+		tutorial_down = false
+		if tutorial.page + 1 >= tutorial.SLIDES.size():
+			tutorial.hide()
+			_start_round()
+		else:
+			tutorial.page += 1
+			tutorial.queue_redraw()
+
 func _start_round() -> void:
+	if characters.is_empty():
+		return
+	release_gate.clear()
+	for id in connected_players:
+		release_gate[id] = true
 	phase = "playing"
 	round_music.volume_db = -40.0
 	round_music.play() # from the top each round
@@ -425,9 +511,17 @@ func _start_round() -> void:
 	_sync_meeting()
 
 func _process(delta: float) -> void:
+	if phase == "tutorial":
+		var present := solo or 1 in connected_players.values()
+		if tutorial.owner_present != present:
+			tutorial.owner_present = present
+			tutorial.queue_redraw()
+		if solo:
+			_tutorial_button(Input.is_physical_key_pressed(KEY_SPACE))
+		return
 	if is_instance_valid(bell_visual):
 		bell_visual.visible = phase == "playing"
-		bell_visual.call("update_status", bell_cooldown, bell_calls, MEETING_LIMIT, meeting_state != "idle")
+		bell_visual.call("update_status", bell_cooldown, bell_calls, MEETING_LIMIT, meeting_state != "idle" or characters.size() < 2 or connected_players.size() < 2)
 	if meeting_state != "idle":
 		_tick_meeting(delta)
 		queue_redraw()
@@ -460,7 +554,7 @@ func _process(delta: float) -> void:
 		if order_manager.paused:
 			continue
 		# Emergency bell: in reach and closer than any station = this press rings it.
-		if action_pressed and _bell_wins(p):
+		if action_pressed and _bell_ready(str(id)) and _bell_wins(p):
 			_call_meeting(str(id))
 			if meeting_state != "idle":
 				break # everyone's frozen for the meeting
@@ -484,18 +578,25 @@ func _process(delta: float) -> void:
 
 ## The bell takes a press when the player is within reach of it and it's closer than their
 ## targeted station (so a station right next to the bell still works).
+func _bell_ready(id: String) -> bool:
+	return phase == "playing" and meeting_state == "idle" and characters.has(id) and connected_players.has(id) and not eliminated.has(id) and not meeting_used.has(id) and bell_calls < MEETING_LIMIT and bell_cooldown <= 0.0 and characters.size() >= 2 and connected_players.size() >= 2
+
 func _bell_wins(p) -> bool:
-	var d: float = p.position.distance_to(bell_position)
+	var offset: Vector2 = bell_position - (p.position + PLAYER_BODY_OFFSET)
+	var d := offset.length()
 	if d > BELL_REACH:
 		return false
-	return p.target == null or d < p.position.distance_to(p.target.position)
+	if p.target == null:
+		return true
+	var station_offset: Vector2 = p.target.position - (p.position + PLAYER_BODY_OFFSET)
+	var bell_score := d - 20.0 * maxf(0.0, p.facing.dot(offset.normalized()))
+	var station_score := station_offset.length() - 15.0 * maxf(0.0, p.facing.dot(station_offset.normalized()))
+	return bell_score <= station_score
 
 func _call_meeting(id: String) -> void:
-	if phase != "playing" or meeting_state != "idle" or not characters.has(id) or not connected_players.has(id) or eliminated.has(id):
+	if not _bell_ready(id):
 		return
-	if characters[id].position.distance_to(bell_position) > BELL_REACH:
-		return
-	if meeting_used.has(id) or bell_calls >= MEETING_LIMIT or bell_cooldown > 0.0 or characters.size() < 2:
+	if (characters[id].position + PLAYER_BODY_OFFSET).distance_to(bell_position) > BELL_REACH:
 		return
 	meeting_used[id] = true
 	bell_calls += 1
@@ -507,6 +608,8 @@ func _call_meeting(id: String) -> void:
 	meeting_votes.clear()
 	meeting_names.clear()
 	for pid in characters:
+		if not connected_players.has(pid) or eliminated.has(pid):
+			continue
 		meeting_voters[pid] = characters[pid].player_number
 		meeting_names[pid] = _player_name(characters[pid])
 	_set_meeting_pause(true)
@@ -520,6 +623,9 @@ func _set_meeting_pause(value: bool) -> void:
 	_pause_rumbles(value)
 	order_manager.set_paused(value)
 	customers.set_paused(value)
+	if not value:
+		for id in connected_players:
+			release_gate[id] = true
 	for p in characters.values():
 		p.direction = Vector2.ZERO
 		p.velocity = Vector2.ZERO
@@ -529,7 +635,7 @@ func _set_meeting_pause(value: bool) -> void:
 		p.set_physics_process(not value)
 
 func _cast_vote(id: String, target, ballot_id: int) -> void:
-	if meeting_state != "voting" or ballot_id != meeting_id or not meeting_voters.has(id) or meeting_votes.has(id):
+	if meeting_state != "voting" or ballot_id != meeting_id or not connected_players.has(id) or not meeting_voters.has(id) or meeting_votes.has(id):
 		return
 	if target != null and not meeting_voters.has(str(target)):
 		return
@@ -669,10 +775,12 @@ func _start_solo() -> void:
 	lobby.visible = false
 	lobby._fade_music(false)
 	_spawn_player(SOLO_ID, 1)
-	_start_round()
+	_begin_tutorial()
 	announce("Solo: WASD move, Space interact, Q sabotage, [ ] jam time, - = cooldown, F10/F11 win screens, F9 quit.")
 
 func _end_solo() -> void:
+	if is_instance_valid(tutorial):
+		tutorial.hide()
 	solo = false
 	_fade_round_music(-80.0, 0.8)
 	order_manager.running = false
