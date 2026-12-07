@@ -1,5 +1,5 @@
 extends SceneTree
-## Tests for sabotage (impostor): jamming a station instead of draining satisfaction.
+## Tests for sabotage (impostor): jamming a station instead of taking points directly.
 ## Run from the repo root (use the path to your Godot app if `godot` isn't on your PATH):
 ##   godot --headless --path game -s res://tests/test_sabotage.gd
 ## Exits with code 0 if everything passes, 1 if a check fails, 2 if it timed out.
@@ -139,12 +139,12 @@ func _run() -> void:
 	check(imp.impostor, "the solo player is the impostor")
 	var target = main.stations.filter(func(st): return st.kind == Station.Kind.MIX)[0]
 	imp.target = target
-	var sat_before: int = main.order_manager.satisfaction
+	var points_before: int = main.order_manager.points
 	var msg_before: String = main.event_message
 	main._sabotage("solo", imp)
 	check(target.is_jammed(), "sabotage jams the targeted station")
 	check(is_equal_approx(target.jam_left, main.JAM_SECONDS), "...for JAM_SECONDS (%.0fs)" % main.JAM_SECONDS)
-	check(main.order_manager.satisfaction == sat_before, "satisfaction is NOT changed directly")
+	check(main.order_manager.points == points_before, "points are NOT changed directly")
 	check(main.event_message == msg_before, "no announcement: the red station is the only clue")
 	check(is_equal_approx(main.sabotage_cooldown, main.SABOTAGE_COOLDOWN) and main.sabotage_count == 1, "cooldown starts and the sabotage is counted")
 	var other = main.stations.filter(func(st): return st.kind == Station.Kind.SUPPLY)[0]

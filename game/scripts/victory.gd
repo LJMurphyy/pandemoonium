@@ -22,7 +22,8 @@ const CONFETTI_COLORS := [Color("ffbd69"), Color("72d6ba"), Color("8eafff"), Col
 const COW_FRAMES := ["cow_walk_1", "cow_walk_2"] # the winners' dance
 const COW_DIR := "res://assets/sprites/player/default/"
 const COW_SIZE := Vector2(123, 141)
-const CARD_WIDTH := 212.0 # four cards fill the 960 px base width exactly
+const CARD_WIDTH := 212.0
+const STAR_PATH := "res://assets/sprites/hud/star.png" # four cards fill the 960 px base width exactly
 const CROWN_SVG := """<svg xmlns="http://www.w3.org/2000/svg" width="58" height="40" viewBox="0 0 58 40"><path d="M5 34 L3 9 L17 20 L29 4 L41 20 L55 9 L53 34 Z" fill="#FFC531" stroke="#3A2300" stroke-width="3.5" stroke-linejoin="round"/><circle cx="29" cy="24" r="4" fill="#FF8AB0"/><rect x="5" y="31" width="48" height="6" rx="3" fill="#C98F00"/></svg>"""
 
 var ui # lobby.gd instance: fonts and _label/_box/_button helpers
@@ -86,8 +87,8 @@ func _process(delta: float) -> void:
 			(cow.material as ShaderMaterial).set_shader_parameter("mask", cow_mask[frame_name])
 
 
-## result = {won: bool, shift: int, length: float, drinks: int, sabotages: int,
-##           players: [{number: int, impostor: bool, stat: int}]}
+## result = {won: bool, shift: int, length: float, drinks: int, sabotages: int, points: int, stars: int,
+##           players: [{number: int, impostor: bool, voted_out: bool, stat: int}]}
 func show_result(result: Dictionary) -> void:
 	for child in get_children():
 		if child != music:
@@ -101,11 +102,12 @@ func show_result(result: Dictionary) -> void:
 	for p in players:
 		if p["impostor"]:
 			impostor_number = p["number"]
-	# MVP: best stat on the winning side (ties go to the lower player number).
+	# Crown: the barista who served the most drinks, whoever won (ties go to the lower
+	# player number; no crown if nobody served anything).
 	var mvp := -1
-	var best := -1
+	var best := 0
 	for p in players:
-		if bool(p["impostor"]) == impostor_won and int(p["stat"]) > best:
+		if not bool(p["impostor"]) and int(p["stat"]) > best:
 			best = int(p["stat"])
 			mvp = p["number"]
 
@@ -129,7 +131,7 @@ func show_result(result: Dictionary) -> void:
 	for side in [["left", 32], ["top", 26], ["right", 32], ["bottom", 28]]:
 		margin.add_theme_constant_override("margin_" + side[0], side[1])
 	add_child(margin)
-	var col: VBoxContainer = ui._vbox(14)
+	var col: VBoxContainer = ui._vbox(8)
 	margin.add_child(col)
 
 	# Header: logo + shift pill
@@ -150,17 +152,37 @@ func show_result(result: Dictionary) -> void:
 	# Result text
 	var over: Label = ui._centered(ui._label("SHIFT OVER", ui.f_caps, 18, t["accent"]))
 	col.add_child(over)
-	var title: Label = ui._centered(ui._label("Impostor Wins!" if impostor_won else "Baristas Win!", ui.f_title, 92, t["accent"], 8))
+	var title: Label = ui._centered(ui._label("Impostor Wins!" if impostor_won else "Baristas Win!", ui.f_title, 76, t["accent"], 7))
 	title.add_theme_color_override("font_shadow_color", t["shadow"])
 	col.add_child(title)
 	var who := "Player %d was the saboteur." % impostor_number if impostor_number > 0 else ""
 	var subtitle: Label = ui._centered(ui._label(("The espresso machines never stood a chance. " if impostor_won else "The CoHo survived the rush. ") + who, ui.f_semi, 22, CREAM))
 	col.add_child(subtitle)
 
+	# Stars: 1 / 2 / 3 at 50 / 150 / 250 points; the ones not earned stay dark.
+	var stars_row: HBoxContainer = ui._hbox(10)
+	stars_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(stars_row)
+	var earned := int(result.get("stars", 0))
+	var star_tex: Texture2D = load(STAR_PATH)
+	var star_pics: Array[Control] = []
+	for i in 3:
+		var star: TextureRect = ui._pic(star_tex, Vector2(46, 44))
+		if i >= earned:
+			star.modulate = Color(0.25, 0.27, 0.35, 0.8)
+		stars_row.add_child(star)
+		star_pics.append(star)
+	var points_label: Label = ui._label("%d points" % int(result.get("points", 0)), ui.f_title, 30, CREAM)
+	points_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 8
+	stars_row.add_child(gap)
+	stars_row.add_child(points_label)
+
 	# Player cards: fixed width, centred, so 2-4 players look the same at any window width.
 	# The top margin leaves room for the MVP crown above the cards.
 	var cards_margin := MarginContainer.new()
-	cards_margin.add_theme_constant_override("margin_top", 30)
+	cards_margin.add_theme_constant_override("margin_top", 26)
 	cards_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(cards_margin)
 	var cards: HBoxContainer = ui._hbox(16)
@@ -175,7 +197,7 @@ func show_result(result: Dictionary) -> void:
 	footer.custom_minimum_size.y = 80
 	col.add_child(footer)
 	var totals: Label = ui._label("%d drinks served · %d %s" % [int(result.get("drinks", 0)), int(result.get("sabotages", 0)),
-		"machines sabotaged" if impostor_won else "sabotages survived"], ui.f_semi, 19, t["muted"])
+		"machines jammed" if impostor_won else "jams survived"], ui.f_semi, 19, t["muted"])
 	totals.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	totals.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	footer.add_child(totals)
@@ -184,15 +206,20 @@ func show_result(result: Dictionary) -> void:
 	again.pressed.connect(func(): play_again.emit())
 	footer.add_child(again)
 
+	set_meta("impostor_won", impostor_won) # for tests
+	set_meta("cards", card_list.size())
 	visible = true
 	_play_music(impostor_won)
 	# Intro timeline (design): rays 0 s, SHIFT OVER 0.2 s, title 0.4 s, subtitle 0.9 s,
 	# cards from 1.1 s (0.12 s apart), crown + stamp 2.1 s, footer 2.3 s, Play Again pulses from 3 s.
-	for node in [over, subtitle, footer]:
+	for node in [over, subtitle, footer, points_label]:
 		node.modulate.a = 0.0
 	_tween(over, "modulate:a", 1.0, 0.4, 0.2)
 	_pop(title, 0.4)
 	_tween(subtitle, "modulate:a", 1.0, 0.5, 0.9)
+	for i in star_pics.size(): # earned stars pop in one by one
+		_pop(star_pics[i], 1.0 + i * 0.25, 0.0)
+	_tween(points_label, "modulate:a", 1.0, 0.4, 1.0)
 	for i in card_list.size():
 		_slide_up(card_list[i], 1.1 + i * 0.12)
 	_tween(footer, "modulate:a", 1.0, 0.5, 2.3)

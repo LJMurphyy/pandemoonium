@@ -10,7 +10,7 @@ const WALK_SPEED := 130.0
 ## removed until there's art for them.
 enum Mood { HAPPY, OK, SAD }
 const MOOD_OK_BELOW := 0.6 # OK once less than 60% of their patience is left...
-const MOOD_SAD_BELOW := 0.3 # ...SAD below 30% (same point the satisfaction meter starts draining)
+const MOOD_SAD_BELOW := 0.3 # ...SAD below 30%
 const VISUAL_SCENE := preload("res://scenes/CustomerVisual.tscn")
 const SPRITE_SCALE := 0.2 # players are 0.25; a little smaller so two rows of customers fit the bottom strip
 var state := State.IN_LINE

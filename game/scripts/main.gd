@@ -52,14 +52,14 @@ var eliminated: Dictionary = {}
 var connected_players: Dictionary = {}
 var meeting_result := ""
 var meeting_caller := ""
-var meeting_won := false
+var impostor_caught := false # voted out at some meeting this shift; only revealed on the results screen
 var meeting_overlay: Label
 var meeting_sync := 0.0
 ## Solo test mode (debug builds only): see _input(). TEMPORARY dev tool, remove before release.
 const SOLO_ID := "solo"
 var solo := false
 var hud_label: Label
-var hud: Control # order tickets + satisfaction bar (hud.gd), drawn above the world
+var hud: Control # order tickets, points, clock (hud.gd), drawn above the world
 var world: Node2D # the World.tscn scene: map, collision, spawns, markers
 var characters: Dictionary = {}
 var role_map: Dictionary = {}
@@ -68,7 +68,7 @@ var stations: Array = []
 var station_users: Dictionary = {} # mixer/steamer -> id of the player who started it (their phone rumbles)
 var order_manager: Node
 ## Sabotage jams the impostor's targeted station: it turns red and can't be used for
-## JAM_SECONDS (anything it's making pauses). No satisfaction hit and no announcement:
+## JAM_SECONDS (anything it's making pauses). No points lost directly and no announcement:
 ## the red station is the only clue, so players have to notice it and work out who was near.
 const JAM_SECONDS := 4.0
 const SABOTAGE_COOLDOWN := 10.0 # tested solo: 8-12 s felt right
@@ -81,6 +81,7 @@ var event_timer := 0.0
 var victory: Control # victory.gd: results screen at the end of a shift
 var shift_number := 0
 var drinks_by_number: Dictionary = {} # player number -> drinks served this shift
+var round_roster: Dictionary = {} # id -> {number, impostor} for everyone who started the shift (voted-out players too)
 var sabotage_count := 0
 var customers: Node2D # customer_manager.gd (#27), created when the first round starts
 
@@ -111,7 +112,11 @@ func _ready() -> void:
 	order_manager = ORDER_MANAGER_SCRIPT.new()
 	add_child(order_manager)
 	hud.order_manager = order_manager
-	order_manager.shift_ended.connect(_shift_ended)
+	hud.ui = lobby
+	hud.build()
+	# The shift always runs to the end of the timer. Baristas win only if they voted the
+	# impostor out at some point; otherwise the impostor got away with it.
+	order_manager.shift_ended.connect(func(): _shift_ended(impostor_caught))
 	for r in RECIPES:
 		order_manager.menu.append(r.display_name)
 	set_process(true)
@@ -145,11 +150,14 @@ func _build_world() -> void:
 	bell_visual = preload("res://scripts/meeting_bell.gd").new()
 	bell_visual.position = bell_position
 	world.add_child(bell_visual)
-	# Top right: status line above the satisfaction bar (the tickets use the top left).
+	# Announcements, right-aligned under the clock panel (the tickets use the top left).
 	hud_label = Label.new()
-	hud_label.position = Vector2(448, 8)
-	hud_label.custom_minimum_size = Vector2(480, 0)
+	hud_label.position = Vector2(448, 90)
+	hud_label.custom_minimum_size = Vector2(498, 0)
+	hud_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hud_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hud_label.add_theme_color_override("font_outline_color", Color("1C2636"))
+	hud_label.add_theme_constant_override("outline_size", 6)
 	hud_label.add_theme_font_size_override("font_size", 16)
 	hud_label.text = ""
 	add_child(hud_label)
@@ -233,6 +241,7 @@ func _reset_round() -> void:
 	shift_number = 0
 	victory.visible = false
 	hud_label.text = ""
+	hud.set_status_visible(false)
 
 # every station back to empty and ready.
 func _reset_stations() -> void:
@@ -308,8 +317,10 @@ func _start_round() -> void:
 	sabotage_cooldown = 0.0
 	shift_number += 1
 	drinks_by_number.clear()
+	impostor_caught = false
 	sabotage_count = 0
 	victory.visible = false
+	hud.set_status_visible(true)
 	if customers == null:
 		customers = preload("res://scripts/customer_manager.gd").new()
 		var layout: Dictionary = world.get_customer_layout()
@@ -348,6 +359,9 @@ func _start_round() -> void:
 		p.held_sabotage = false
 		p.set_physics_process(true) # _shift_ended turned it off
 		p.position = world.get_spawn_position(p.player_number)
+	round_roster.clear()
+	for id in characters.keys():
+		round_roster[id] = {"number": characters[id].player_number, "impostor": characters[id].impostor}
 	NetworkManager.send_message({"type":"assign_roles", "roles":role_map})
 	announce("Round started! Make drinks. One player is the impostor.")
 	_sync_meeting()
@@ -408,7 +422,7 @@ func _process(delta: float) -> void:
 				announce("P%d: Move closer to a station." % p.player_number)
 		if sabotage_pressed and p.impostor:
 			_sabotage(str(id), p)
-	hud_label.text = "Drinks served: %d   |   Satisfaction: %d%%   |   Time: %ds   |   %s" % [order_manager.served, order_manager.satisfaction, maxi(0, ceili(order_manager.time_left)), event_message if event_timer > 0 else ""]
+	hud_label.text = event_message if event_timer > 0 else ""
 
 ## The bell takes a press when the player is within reach of it and it's closer than their
 ## targeted station (so a station right next to the bell still works).
@@ -433,7 +447,6 @@ func _call_meeting(id: String) -> void:
 	meeting_caller = _player_name(characters[id])
 	meeting_voters.clear()
 	meeting_votes.clear()
-	meeting_won = false
 	meeting_names.clear()
 	for pid in characters:
 		meeting_voters[pid] = characters[pid].player_number
@@ -479,12 +492,12 @@ func _resolve_meeting() -> void:
 	if not winner.is_empty():
 		eliminated[winner] = true
 		meeting_result = "%s was voted out." % meeting_names.get(winner, "P%d" % int(meeting_voters[winner]))
-		meeting_won = role_map.get(winner) == "impostor"
+		# Nobody is told whether that was the impostor: the results screen reveals it.
+		if role_map.get(winner) == "impostor":
+			impostor_caught = true
 		if characters.has(winner):
 			characters[winner].queue_free()
 			characters.erase(winner)
-		if meeting_won:
-			meeting_result += " The impostor was caught!"
 	meeting_state = "result"
 	meeting_left = RESULT_SECONDS
 	_sync_meeting()
@@ -500,12 +513,8 @@ func _tick_meeting(delta: float) -> void:
 		if meeting_left <= 0.0:
 			meeting_state = "idle"
 			meeting_overlay.get_parent().hide()
-			if meeting_won:
-				order_manager.running = false
-				_shift_ended(true)
-			else:
-				bell_cooldown = MEETING_COOLDOWN
-				_set_meeting_pause(false)
+			bell_cooldown = MEETING_COOLDOWN
+			_set_meeting_pause(false)
 			_sync_meeting()
 	meeting_sync += delta
 	if meeting_sync >= 0.5:
@@ -615,6 +624,7 @@ func _end_solo() -> void:
 	phase = "lobby"
 	victory.visible = false
 	hud_label.text = ""
+	hud.set_status_visible(false)
 	lobby.visible = true
 	lobby._fade_music(true)
 
@@ -672,10 +682,10 @@ func _pause_rumbles(paused: bool) -> void:
 func serve_drink(p, drink, station = null) -> void:
 	var order: Dictionary = order_manager.serve_order(drink.recipe)
 	if order.is_empty():
-		announce("P%d served a drink nobody ordered! Satisfaction down." % p.player_number)
+		announce("P%d served a drink nobody ordered." % p.player_number)
 		return
 	drinks_by_number[p.player_number] = int(drinks_by_number.get(p.player_number, 0)) + 1
-	announce("P%d served a %s! Satisfaction up." % [p.player_number, drink.label])
+	announce("P%d served a %s! +%d" % [p.player_number, drink.label, order_manager.SERVED_POINTS])
 	var customer = order["customer"]
 	if station == null or not is_instance_valid(customer) or not is_instance_valid(customers):
 		return
@@ -773,13 +783,17 @@ func _shift_ended(won: bool) -> void:
 	_sync_meeting()
 	var ending := "BARISTAS WIN" if won else "IMPOSTOR WINS"
 	hud_label.text = ""
+	hud.set_status_visible(false)
 	NetworkManager.send_message({"type":"game_event", "event":ending})
+	# Everyone who started the shift gets a card, including anyone voted out.
 	var players: Array = []
-	for p in characters.values():
-		players.append({"number": p.player_number, "impostor": p.impostor,
-			"stat": sabotage_count if p.impostor else int(drinks_by_number.get(p.player_number, 0))})
+	for id in round_roster:
+		var r: Dictionary = round_roster[id]
+		players.append({"number": r["number"], "impostor": r["impostor"], "voted_out": eliminated.has(id),
+			"stat": sabotage_count if r["impostor"] else int(drinks_by_number.get(r["number"], 0))})
 	victory.show_result({"won": won, "shift": shift_number, "length": order_manager.shift_length,
-		"drinks": order_manager.served, "sabotages": sabotage_count, "players": players})
+		"drinks": order_manager.served, "sabotages": sabotage_count, "players": players,
+		"points": order_manager.points, "stars": order_manager.stars_for(order_manager.points)})
 
 ## Results screen (Play Again): everyone back to the ready-up screen
 ## in the same room; the next round starts from there like the first one.
