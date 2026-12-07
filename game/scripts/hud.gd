@@ -75,23 +75,15 @@ func build() -> void:
 	order_manager.points_changed.connect(_on_points_changed)
 	set_status_visible(false)
 
-## The coffee beans (items/coffee.png sits small in a big empty canvas: crop to the beans)
-## on a cream circle, so they read against the dark panel.
+## The served-drinks icon: a latte mug (drinks/latte.svg, cropped to the mug).
 func _coffee_badge() -> Control:
-	var tex: Texture2D = load("res://assets/sprites/items/coffee.png")
+	var tex: Texture2D = load("res://assets/sprites/drinks/latte.svg")
 	var crop := AtlasTexture.new()
 	crop.atlas = tex
 	crop.region = Rect2(tex.get_image().get_used_rect())
-	var badge := PanelContainer.new()
-	var circle := StyleBoxFlat.new()
-	circle.bg_color = CREAM
-	circle.set_corner_radius_all(19)
-	circle.set_content_margin_all(5)
-	badge.add_theme_stylebox_override("panel", circle)
-	badge.custom_minimum_size = Vector2(38, 38)
-	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	badge.add_child(ui._pic(crop, Vector2(28, 28)))
-	return badge
+	var cup: TextureRect = ui._pic(crop, Vector2(38, 38))
+	cup.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return cup
 
 func _panel_style(pad_h: int, radius_override: int) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
