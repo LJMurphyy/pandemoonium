@@ -330,8 +330,6 @@ func _draw() -> void:
 		Kind.SERVE:
 			for i in drink_spots.size():
 				var at := drink_spot_offset(i) + Vector2(0, 6)
-				if not is_jammed():
-					draw_arc(at, 12, 0, TAU, 20, Color("203144"), 1.5) # empty spot outline
 				if drink_spots[i] != null:
 					drink_spots[i]["drink"].draw_at(self, at + Vector2(0, 10))
 		Kind.COUNTER:
