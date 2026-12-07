@@ -454,9 +454,11 @@ func _process(delta: float) -> void:
 			action_pressed = false
 		# Input buffer: a press with no target is remembered for BUFFER_SECONDS instead of
 		# thrown away, and happens as soon as a station comes in range (Celeste's jump buffering).
+		_tick_hold(str(id), p, delta)
 		if action_pressed:
 			if p.target != null:
-				_interact(str(id), p)
+				if not _begin_hold(p):
+					_interact(str(id), p)
 			else:
 				p.buffer_press(BUFFER_SECONDS)
 		match p.tick_buffer(delta, p.target != null):
@@ -614,6 +616,9 @@ func _refresh_highlights() -> void:
 func _clear_targets() -> void:
 	for p in characters.values():
 		p.target = null
+		p.hold_target = null
+		p.hold_time = 0.0
+		p.hold_rumbling = false
 	_refresh_highlights()
 
 ## Solo test mode: a TEMPORARY dev tool so one person can test without phones, the server or a
@@ -692,6 +697,58 @@ func _read_solo_keys() -> void:
 		"action": Input.is_physical_key_pressed(KEY_SPACE),
 		"sabotage": Input.is_physical_key_pressed(KEY_Q)})
 
+## Mixing is HOLD-to-mix, like chopping in Overcooked: hold INTERACT next to a mixer that has a full
+## recipe in it and the progress bar fills. Let go and it pauses where it is, hold again to carry
+## on. A quick tap (under TAP_SECONDS) on a waiting mixer takes the last ingredient back out
+## instead, so a wrong ingredient is easy to fix. Phones send "button held" with every input,
+## and the keyboard test uses Space.
+const TAP_SECONDS := 0.2
+
+## An empty-handed press on a mixer that can be held starts a hold instead of acting right away.
+func _begin_hold(p) -> bool:
+	var st = p.target
+	if st == null or p.carried != null or not st.can_hold():
+		return false
+	p.hold_target = st
+	p.hold_time = 0.0
+	p.hold_rumbling = false
+	return true
+
+## Stop holding. The mixer keeps its progress. `quiet` skips the rumble-stop (the "done" tap
+## already stops it).
+func _end_hold(id: String, p, quiet := false) -> void:
+	if p.hold_rumbling and not quiet:
+		_haptic(id, "rumble_stop")
+	p.hold_target = null
+	p.hold_time = 0.0
+	p.hold_rumbling = false
+
+func _tick_hold(id: String, p, delta: float) -> void:
+	var st = p.hold_target
+	if st == null:
+		return
+	if not is_instance_valid(st) or p.target != st or p.carried != null or not st.can_hold():
+		_end_hold(id, p) # walked away, or something changed: cancel
+		return
+	if not p.held_action:
+		var was_tap: bool = st.state == WORKSTATION_SCRIPT.State.IDLE and p.hold_time < TAP_SECONDS
+		_end_hold(id, p)
+		if was_tap:
+			_interact(id, p) # a tap, not a hold: take the last ingredient back out
+		return
+	p.hold_time += delta
+	if st.state == WORKSTATION_SCRIPT.State.IDLE:
+		if p.hold_time < TAP_SECONDS:
+			return
+		st.begin_mixing()
+	if not p.hold_rumbling:
+		p.hold_rumbling = true
+		_haptic(id, "rumble", st.work_left) # the phone rumbles for as long as they hold
+	if st.mix_progress(delta):
+		bell_sfx.play() # ding: a drink is ready in the mixer
+		_haptic(id, "done")
+		_end_hold(id, p, true)
+
 func _interact(id: String, p) -> void:
 	var station = p.target
 	if station == null:
@@ -725,6 +782,14 @@ func _pause_rumbles(paused: bool) -> void:
 			_haptic(station_users[st], "rumble_stop")
 		elif st.state == WORKSTATION_SCRIPT.State.WORKING:
 			_haptic(station_users[st], "rumble" if st.kind == WORKSTATION_SCRIPT.Kind.MIX else "rumble_soft", st.work_left)
+	# players holding a mixer: their rumble stops for the meeting and carries on after
+	for id in characters.keys():
+		var p = characters[id]
+		if p.hold_rumbling:
+			if paused:
+				_haptic(str(id), "rumble_stop")
+			elif is_instance_valid(p.hold_target):
+				_haptic(str(id), "rumble", p.hold_target.work_left)
 
 ## Called by the SERVE station when a player puts a drink down (it has checked there's a free
 ## drink spot). The serve counts right away; the drink then waits on the counter until the

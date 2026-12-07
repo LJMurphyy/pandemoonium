@@ -66,7 +66,7 @@ func tick(delta: float) -> void:
 		jam_left = maxf(0.0, jam_left - delta)
 		queue_redraw()
 		return # paused while jammed
-	if state == State.WORKING:
+	if state == State.WORKING and kind != Kind.MIX: # the mixer only moves while someone holds the button
 		work_left -= delta
 		if work_left <= 0.0:
 			state = State.DONE
@@ -158,7 +158,6 @@ func _interact_steam(player, game) -> void:
 				player.carried = null
 				state = State.WORKING
 				work_left = 3.0
-				game.announce("Steaming milk...")
 			elif player.carried != null:
 				game.announce("P%d: the steamer only takes milk." % player.player_number)
 			else:
@@ -180,9 +179,6 @@ func _interact_mix(player, game) -> void:
 			if c == null:
 				if contents.is_empty():
 					game.announce("P%d: the mixer is empty. Add an ingredient." % player.player_number)
-				elif _matching_recipe(contents, true) != null:
-					# a full recipe is in: an empty-handed press starts it (nothing starts by itself)
-					_start_mixing(game)
 				else:
 					# Take the last ingredient back out, so a wrong one can't block the mixer.
 					player.carried = ItemScript.from_id(contents.pop_back())
@@ -199,9 +195,6 @@ func _interact_mix(player, game) -> void:
 				return
 			contents.append(c.id)
 			player.carried = null
-			var ready = _matching_recipe(contents, true)
-			if ready != null:
-				game.announce("%s is ready. Press with empty hands to start, or add more to make something else." % ready.display_name)
 		State.WORKING:
 			game.announce("P%d: the mixer is still working." % player.player_number)
 		State.DONE:
@@ -215,13 +208,36 @@ func _interact_mix(player, game) -> void:
 			else:
 				game.announce("P%d: hands full. Put that down first." % player.player_number)
 
-## MIX: start making the drink that is in the mixer right now.
-func _start_mixing(game) -> void:
+## MIX: a full recipe is inside and nobody has started it yet.
+func can_start() -> bool:
+	return kind == Kind.MIX and state == State.IDLE and not is_jammed() \
+			and not contents.is_empty() and _matching_recipe(contents, true) != null
+
+## MIX: can a player hold the button here? (a full recipe waiting, or a drink half mixed)
+func can_hold() -> bool:
+	return kind == Kind.MIX and not is_jammed() and (can_start() or state == State.WORKING)
+
+## MIX: begin the drink that is in the mixer. It only moves while the button is held.
+func begin_mixing() -> void:
 	recipe = _matching_recipe(contents, true)
 	mix_cold = recipe.is_cold_mix(contents)
 	state = State.WORKING
 	work_left = recipe.work_seconds
-	game.announce("Mixing a %s %s..." % ["cold" if mix_cold else "hot", recipe.display_name])
+	queue_redraw()
+
+## MIX: add `delta` seconds of holding. Returns true on the frame the drink is finished.
+## Let go and it just stays where it is, hold again to carry on.
+func mix_progress(delta: float) -> bool:
+	if kind != Kind.MIX or state != State.WORKING or is_jammed():
+		return false
+	work_left -= delta
+	queue_redraw()
+	if work_left > 0.0:
+		return false
+	work_left = 0.0
+	state = State.DONE
+	held = ItemScript.drink(recipe, mix_cold)
+	return true
 
 ## A recipe whose hot or cold ingredients are exactly `have` (exact) or a superset of it (partial).
 func _matching_recipe(have: Array, exact: bool):
@@ -258,20 +274,20 @@ func _draw() -> void:
 	var status_y := 38.0 if has_art else 5.0
 	var bar_y := 42.0 if has_art else size.y / 2.0 - 16.0
 	var status_px := 16 if size.x >= 90.0 else 10 # narrow stations (the steamer) get smaller text
-	draw_string(font, Vector2(-size.x / 2.0 + 6, label_y), station_name, HORIZONTAL_ALIGNMENT_LEFT, size.x, 14, Color.WHITE)
+	if kind != Kind.MIX: # the mixer shows what is inside instead of a name
+		draw_string(font, Vector2(-size.x / 2.0 + 6, label_y), station_name, HORIZONTAL_ALIGNMENT_LEFT, size.x, 14, Color.WHITE)
 	var status := ""
 	match kind:
 		Kind.MIX:
-			status = ["READY", "WORKING", "DONE!"][state]
-			if state == State.IDLE:
-				status = "+".join(contents) if not contents.is_empty() else "EMPTY"
-				if not contents.is_empty() and _matching_recipe(contents, true) != null:
-					status = "START!" # a full recipe is in: an empty-handed press begins mixing
+			# one word only: HOLD while it is waiting for a hold, then just the progress bar
+			if can_hold():
+				status = "HOLD"
+			_draw_mixer_contents(22.0 if has_art else size.y / 2.0 - 22.0)
 			if state == State.WORKING and recipe:
 				var frac := float(1.0 - work_left / recipe.work_seconds)
 				draw_rect(Rect2(-size.x / 2.0 + 8, bar_y, (size.x - 16) * frac, 8), Color("203144"))
 		Kind.STEAM:
-			status = ["READY", "STEAMING", "DONE!"][state]
+			status = ["", "STEAMING", "DONE!"][state]
 			if state == State.WORKING:
 				draw_rect(Rect2(-size.x / 2.0 + 8, bar_y, (size.x - 16) * (1.0 - work_left / 3.0), 8), Color("203144"))
 		Kind.SERVE:
@@ -295,6 +311,29 @@ func _draw() -> void:
 		draw_string(font, Vector2(-size.x / 2.0 + 8, status_y), status, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12, status_px, Color("1c2636") if not has_art else Color.WHITE)
 	if held != null:
 		held.draw_at(self, Vector2(size.x / 2.0 - 16, 10))
+
+## MIX: small sprites of the ingredients inside, in a row along the bottom of the mixer.
+## They squeeze together (overlap a little) when there are more than will fit.
+func _draw_mixer_contents(bottom_y: float) -> void:
+	var n := contents.size()
+	if n == 0:
+		return
+	var box := 18.0
+	var step := box if n == 1 else minf(box, (44.0 - box) / (n - 1))
+	var x := -step * (n - 1) / 2.0
+	for id in contents:
+		var steamed: bool = id == "steamed_milk" # no sprite of its own: milk with an orange glow
+		var item = ItemScript.from_id("milk" if steamed else id)
+		var at := Vector2(x, bottom_y)
+		if steamed:
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(0.95, 0.55, 0.16, 0.0)
+			sb.set_corner_radius_all(4)
+			sb.shadow_color = Color(0.95, 0.55, 0.16, 0.7)
+			sb.shadow_size = 5
+			draw_style_box(sb, item.drawn_rect(at, box).grow(1))
+		item.draw_at(self, at, box)
+		x += step
 
 ## Soft glow hugging the station a player is about to interact with: fades out from the edges.
 func _draw_highlight() -> void:
