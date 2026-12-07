@@ -83,5 +83,5 @@ func drawn_rect(at: Vector2, box_px := 22.0) -> Rect2:
 		var img := icon.get_image()
 		_icon_rects[icon] = Rect2(img.get_used_rect()) if img != null and not img.is_empty() else Rect2(Vector2.ZERO, icon.get_size())
 	var src: Rect2 = _icon_rects[icon]
-	var dest_size := src.size * 1.3 * (box_px / maxf(src.size.x, src.size.y))
+	var dest_size := src.size * (box_px / maxf(src.size.x, src.size.y))
 	return Rect2(at - Vector2(dest_size.x / 2.0, dest_size.y), dest_size)
