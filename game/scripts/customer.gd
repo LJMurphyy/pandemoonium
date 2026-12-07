@@ -6,6 +6,7 @@ extends Node2D
 ## Uses Logan's cow sprite (CustomerVisual.tscn), recolored per customer.
 enum State { IN_LINE, ORDERING, WAITING, LEAVING, PICKUP }
 const WALK_SPEED := 130.0
+const GroundShadow = preload("res://scripts/map/ground_shadow.gd")
 ## How they feel. Only SAD shows for now (the cow turns red); mood faces were tried and
 ## removed until there's art for them.
 enum Mood { HAPPY, OK, SAD }
@@ -101,7 +102,11 @@ func _update_look() -> void:
 		_was_upset = upset
 		visual.material.set_shader_parameter("tint", color.lerp(Color("e06666"), 0.45) if upset else color)
 
+## Oval shadow under the cow's feet (CustomerVisual, a child, draws on top of it).
+const SHADOW_WIDTH := 34.0
+
 func _draw() -> void:
+	GroundShadow.draw_at(self, Vector2.ZERO, SHADOW_WIDTH)
 	if carrying != null:
 		# the cup they just took off the Serve counter, held in front of them
 		carrying.draw_at(self, Vector2(0, 2), 16.0)

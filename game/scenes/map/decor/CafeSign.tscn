@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/decor/cafe_sign.gd" id="1_c4jwy"]
+
+[node name="CafeSign" type="Node2D" unique_id=1850318333]
+texture_filter = 4
+script = ExtResource("1_c4jwy")

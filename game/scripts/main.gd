@@ -5,7 +5,6 @@ const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const LOBBY_SCRIPT = preload("res://scripts/lobby.gd")
 const WORLD_SCENE = preload("res://scenes/World.tscn")
 const HUD_SCRIPT = preload("res://scripts/hud.gd")
-const MIXER_ART = preload("res://assets/sprites/stations/mixer.png")
 const VICTORY_SCRIPT = preload("res://scripts/victory.gd")
 const WORKSTATION_SCRIPT = preload("res://scripts/workstation.gd")
 const ItemScript = preload("res://scripts/item.gd")
@@ -154,118 +153,34 @@ func _build_world() -> void:
 	hud.rail = world.get_order_rail_rect()
 	add_child(hud)
 
-func _add_station(kind: int, label: String, pos: Vector2, size: Vector2, tint: Color, extra: String = "") -> void:
+## Code-made stations (the counter spaces); everything else is placed in World.tscn.
+func _add_station(kind: int, label: String, pos: Vector2, size: Vector2, tint: Color) -> Node2D:
 	var st := Node2D.new()
 	st.set_script(WORKSTATION_SCRIPT)
 	st.call("setup", kind, label, pos, size, tint)
-	if kind == WORKSTATION_SCRIPT.Kind.SUPPLY:
-		st.supply_id = extra
-	if kind == WORKSTATION_SCRIPT.Kind.MIX:
-		st.recipes = RECIPES
-		st.set_art(MIXER_ART)
-	if kind == WORKSTATION_SCRIPT.Kind.TRASH:
-		st.set_art(preload("res://assets/sprites/stations/trash.png"))
 	world.add_child(st)
 	stations.append(st)
+	return st
 
-## Stations sit on the markers in World.tscn (Stations/...), so moving a marker in the editor
-## moves the station. Each entry: [marker name, kind, supply id, name shown (optional)].
-## Markers not listed here (Grinder, Cups, Register) stay grey scenery. Counter space is not a
-## marker: see _build_counter_tiles().
+## Stations are WorkStation.tscn instances placed in World.tscn under Stations (kind, ingredient
+## and art are set in the Inspector), so adding or moving one needs no code here. Counter space
+## comes from the painted counter tiles: see world.gd get_counter_spots().
 func _build_stations() -> void:
 	var K = WORKSTATION_SCRIPT.Kind
-	var entries := [
-		["Coffee", K.SUPPLY, "coffee"],
-		["Matcha", K.SUPPLY, "matcha"],
-		["Chai", K.SUPPLY, "chai"],
-		["Milk", K.SUPPLY, "milk"],
-		["Ice", K.SUPPLY, "ice"],
-		["Syrups", K.SUPPLY, "vanilla", "VANILLA"],
-		["MixDrink", K.MIX, ""],
-		["MixDrink2", K.MIX, ""],
-		["Serve", K.SERVE, ""],
-		["Trash", K.TRASH, ""],
-		["Steamer", K.STEAM, ""],
-	]
-	for e in entries:
-		var marker: Node2D = world.get_node("Stations/" + str(e[0]))
-		var box: ColorRect = marker.get_node("Box")
-		var shown_name: String = str(e[3]) if e.size() > 3 else str((marker.get_node("Label") as Label).text)
-		var station_size: Vector2 = Vector2(48, 48) if e[1] == K.SUPPLY else box.size
-		_add_station(e[1], shown_name, marker.global_position, station_size, box.color, str(e[2]))
-		# the art comes from the marker's "Art" sprite in World.tscn, so the editor shows it too
-		var art_sprite := marker.get_node_or_null("Art") as Sprite2D
-		if art_sprite != null:
-			stations.back().set_art(art_sprite.texture)
-		marker.hide() # the real station draws itself in its place
-	# Station visual polish: register (decorative; existing customer queue is unchanged).
-	var register_marker := world.get_node("Stations/Register") as Node2D
-	var register_art := Sprite2D.new()
-	register_art.texture = preload("res://assets/sprites/stations/register.png")
-	register_art.scale = Vector2(0.064, 0.064)
-	register_art.position = Vector2(0, -5)
-	register_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	register_marker.add_child(register_art)
-	(register_marker.get_node("Box") as ColorRect).hide()
-	(register_marker.get_node("Label") as Label).hide() # no station text on screen
-	_build_counter_tiles()
+	for st in world.get_stations():
+		if st.kind == K.MIX:
+			st.recipes = RECIPES
+		stations.append(st)
+	for spot in world.get_counter_spots():
+		var tile := _add_station(K.COUNTER, "", spot["rect"].get_center(), spot["rect"].size, Color.WHITE)
+		tile.capacity = 1
+		tile.stand_rects.assign(spot["stand"])
+		tile.outline_rect = spot["outline"]
+		tile.reach_extra = 20.0 # a player can be at the far edge of the neighbouring tile
 
-## Every counter-top tile painted in World.tscn (PaintedTiles, source 2) is a place to set ONE item down and pick it back up, as long as
-##   - a player can stand on a floor tile (source 0) right next to it (up, down, left or right), and
-##   - nothing is on it (a machine, the grinder, cups, register...).
-## A player uses a counter tile from one of those floor tiles. Repaint tiles in the editor and
-## this follows, nothing here lists tiles by hand.
-const COUNTER_TILE_SOURCES := [1, 2] # counter-top only; the counter-back tiles are not counter space
-const FLOOR_TILE_SOURCE := 0
-const COUNTER_BACK_SOURCE := 1
-const COUNTER_BACK_TOP_PX := 25.0 # the dark part of counter_back_tile.png (top 102 of 192 px, drawn at 0.25)
 ## The player's body (collider) sits 10 px above the node origin, see player.gd. Pressed against
 ## a wall below them, the origin ends up a few px inside that wall's tile, but the body is not.
 const PLAYER_BODY_OFFSET := Vector2(0, -10)
-const NEXT_TO := [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
-func _build_counter_tiles() -> void:
-	var layer := world.get_node_or_null("Visuals/PaintedTiles") as TileMapLayer
-	if layer == null:
-		return
-	var K = WORKSTATION_SCRIPT.Kind
-	# everything standing on the map: each marker's box, plus the round ingredient pots
-	var blocked: Array = []
-	for marker in world.get_node("Stations").get_children():
-		var box := marker.get_node_or_null("Box") as ColorRect
-		if box != null:
-			blocked.append(Rect2(marker.global_position + box.position, box.size))
-	for st in stations:
-		if st.kind == K.SUPPLY:
-			blocked.append(Rect2(st.position - st.size / 2.0, st.size))
-	for cell in layer.get_used_cells():
-		if not COUNTER_TILE_SOURCES.has(layer.get_cell_source_id(cell)):
-			continue
-		var rect := _tile_rect(layer, cell)
-		var covered := false
-		for r in blocked:
-			var overlap: Rect2 = r.intersection(rect)
-			if overlap.get_area() > rect.get_area() * 0.2:
-				covered = true
-		if covered:
-			continue
-		var stand: Array[Rect2] = []
-		for step in NEXT_TO:
-			if layer.get_cell_source_id(cell + step) == FLOOR_TILE_SOURCE:
-				stand.append(_tile_rect(layer, cell + step))
-		if stand.is_empty():
-			continue # walled in: nobody can get next to it
-		_add_station(K.COUNTER, "", rect.get_center(), rect.size, Color.WHITE)
-		var tile = stations.back()
-		tile.capacity = 1
-		tile.stand_rects = stand
-		# a counter-back tile has a wooden front along the bottom, only its dark top is counter space
-		if layer.get_cell_source_id(cell) == COUNTER_BACK_SOURCE:
-			tile.outline_rect = Rect2(-24, -24, 48, COUNTER_BACK_TOP_PX)
-		tile.reach_extra = 20.0 # a player can be at the far edge of the neighbouring tile
-
-func _tile_rect(layer: TileMapLayer, cell: Vector2i) -> Rect2:
-	var center: Vector2 = layer.to_global(layer.map_to_local(cell))
-	return Rect2(center - Vector2(24, 24), Vector2(48, 48))
 
 ## A new room is being made, or the connection is gone: clear the old round.
 func _reset_round() -> void:
@@ -358,6 +273,7 @@ func _spawn_player(id: String, number: int) -> void:
 	p.set_script(PLAYER_SCRIPT)
 	p.call("configure", number, false)
 	p.position = world.get_spawn_position(number)
+	p.bounds = world.get_play_bounds()
 	world.add_child(p)
 	characters[id] = p
 
@@ -390,9 +306,8 @@ func _start_round() -> void:
 				pickup.append(Vector2(serve.position.x + serve.drink_spot_offset(i).x, layout["front_y"]))
 			layout["pickup"] = pickup
 		customers.set_layout(layout)
+		customers.y_sort_enabled = true # cows sort with the tables and props in the customer area
 		world.add_child(customers)
-		# Above the map's visuals, under the stations and players.
-		world.move_child(customers, world.get_node("Visuals").get_index() + 1)
 		customers.child_entered_tree.connect(_on_customer_spawned)
 		customers.drink_collected.connect(_on_drink_collected)
 	order_manager.start_shift(180.0)

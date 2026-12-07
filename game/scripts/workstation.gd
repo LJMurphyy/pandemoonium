@@ -1,18 +1,38 @@
+@tool
 extends Node2D
-# a cafe station , Stations are driven by main.gd: `interact(player, game)` and `tick(delta)`.
+## A café station. Place WorkStation.tscn (scenes/map/) in World.tscn and set Kind, Supply Id
+## and Art in the Inspector; main.gd finds every station under World/Stations. Stations are
+## driven by main.gd: `interact(player, game)` and `tick(delta)`. Counter spaces are made in code
+## (one per free counter tile, see world.gd get_counter_spots()).
+## @tool only so the editor draws the art; nothing game-related runs in the editor.
 const ItemScript = preload("res://scripts/item.gd")
+const GroundShadow = preload("res://scripts/map/ground_shadow.gd")
 const SERVE_VISUAL_ART = preload("res://assets/sprites/stations/serve_tray.svg")
 var _mixer_icon_items: Dictionary = {}
 
 enum Kind { SUPPLY, COUNTER, MIX, SERVE, TRASH, STEAM }
 enum State { IDLE, WORKING, DONE }
 
-var kind: int = Kind.COUNTER
+@export var kind: Kind = Kind.COUNTER:
+	set(value):
+		kind = value
+		queue_redraw()
+@export var station_name := ""
+## Footprint on the map in px (48 = one tile). Counter tiles under it can't hold items.
+@export var size := Vector2(48, 48):
+	set(value):
+		size = value
+		queue_redraw()
+## SUPPLY: which ingredient it hands out (an id from item.gd INGREDIENTS).
+@export var supply_id := ""
+## Machine art: a 192 x 288 artboard whose bottom 192 px is the tile it stands on
+## (docs/STYLE_GUIDE.md). Drawn at 0.25 in ART_RECT. Without art, a tinted box is drawn.
+@export var art: Texture2D = null:
+	set(value):
+		art = value
+		queue_redraw()
+@export var tint := Color.WHITE
 var state: int = State.IDLE
-var station_name := ""
-var size := Vector2(120, 80)
-var tint := Color.WHITE
-var supply_id := ""              # SUPPLY: which ingredient it hands out
 var recipes: Array = []          # MIX: every drink it can make
 var recipe: Resource = null      # MIX: the drink currently being made
 var mix_cold := false            # MIX: that drink is the cold version
@@ -37,8 +57,20 @@ var highlighted := false:        # a player is currently targeting this station 
 var jam_left := 0.0
 var jam_total := 1.0
 const JAM_RED := Color(0.9, 0.18, 0.18, 0.55) # drawn over a jammed station
-var art: Texture2D = null        # optional sprite (192x288, see docs/STYLE_GUIDE.md); replaces the tinted box
+## Where station art is drawn: a 192 x 288 artboard at 0.25, its bottom tile centred on the station.
+const ART_RECT := Rect2(-24, -48, 48, 72)
+## Mixer wobble while it runs, and steam puffs over the steamer (see _draw).
+const JIGGLE_DEG := 2.0
+const JIGGLE_HZ := 2.0
+const STEAM_PUFFS := 3
+const STEAM_PERIOD := 1.6
+## Visible part of each art texture inside ART_RECT (cached; the PNGs have empty margins).
+static var _bounds_cache := {}
 
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+## For stations made in code (counter spaces).
 func setup(p_kind: int, p_name: String, pos: Vector2, p_size: Vector2, p_tint: Color) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	kind = p_kind
@@ -264,7 +296,7 @@ func _draw() -> void:
 	_draw_highlight()
 	if kind == Kind.SUPPLY:
 		if art != null:
-			draw_texture_rect(art, Rect2(-24, -48, 48, 72), false)
+			_draw_art()
 		else:
 			# Small round ingredient pot that sits on a table.
 			draw_circle(Vector2.ZERO, size.x / 2.0 - 4, tint)
@@ -277,14 +309,14 @@ func _draw() -> void:
 	var has_art := art != null
 	var rect := Rect2(-size / 2.0, size)
 	if has_art:
-		draw_texture_rect(art, Rect2(-24, -48, 48, 72), false)
+		_draw_art()
 	elif kind == Kind.SERVE:
 		draw_texture_rect(SERVE_VISUAL_ART, rect, false)
 	elif kind != Kind.COUNTER: # counters are painted tiles now, only their items are drawn
 		draw_rect(rect, tint)
 		draw_rect(rect, Color("203144"), false, 3.0)
 	if is_jammed():
-		draw_rect(Rect2(-24, -48, 48, 72) if has_art else rect, JAM_RED)
+		draw_rect(art_bounds() if has_art else rect, JAM_RED)
 	# No name or status text on stations: the art, contents, progress bars and jam overlay say it all.
 	var bar_y := 42.0 if has_art else size.y / 2.0 - 16.0
 	match kind:
@@ -385,7 +417,7 @@ func _draw_highlight() -> void:
 			draw_circle(Vector2.ZERO, radius + 2.0 + 8.0 * t, Color(glow, 0.16 * (1.0 - t) + 0.02))
 		return
 	# With art, hug the visible pixels of the sprite (the png has empty margins around the mixer).
-	var r := Rect2(-14, -40, 34, 39) if art != null else Rect2(-size / 2.0, size)
+	var r := art_bounds() if art != null else Rect2(-size / 2.0, size)
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(glow, 0.0)
 	box.set_corner_radius_all(8)
@@ -397,3 +429,41 @@ func _draw_highlight() -> void:
 func _draw_jam_bar(r: Rect2) -> void:
 	draw_rect(r, Color("1c2636"))
 	draw_rect(Rect2(r.position, Vector2(r.size.x * jam_left / jam_total, r.size.y)), Color("ff6b6b"))
+
+## Shadow, then the art. A working mixer wobbles; a working steamer puffs steam.
+func _draw_art() -> void:
+	var bounds := art_bounds()
+	GroundShadow.draw_under(self, bounds)
+	var working := state == State.WORKING and not Engine.is_editor_hint()
+	if working and kind == Kind.MIX:
+		var pivot := Vector2(bounds.get_center().x, bounds.end.y)
+		var angle := deg_to_rad(JIGGLE_DEG) * sin(Time.get_ticks_msec() / 1000.0 * TAU * JIGGLE_HZ)
+		draw_set_transform(pivot, angle, Vector2.ONE)
+		draw_texture_rect(art, Rect2(ART_RECT.position - pivot, ART_RECT.size), false)
+		draw_set_transform(Vector2.ZERO)
+	else:
+		draw_texture_rect(art, ART_RECT, false)
+	if working and kind == Kind.STEAM:
+		_draw_steam(Vector2(bounds.get_center().x, bounds.position.y))
+
+func _draw_steam(top: Vector2) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	for i in STEAM_PUFFS:
+		var k := fposmod(t / STEAM_PERIOD + float(i) / STEAM_PUFFS, 1.0) # 0..1 through one puff's life
+		var at := top + Vector2((i - 1) * 5.0, -k * 18.0)
+		var alpha := sin(k * PI) * 0.85
+		draw_circle(at, 4.0 + 3.0 * k, Color(1.0, 0.97, 0.92, alpha))
+
+## The visible pixels of `art` inside ART_RECT, so highlights, shadows and jam overlays hug the
+## machine instead of its empty artboard.
+func art_bounds() -> Rect2:
+	if art == null:
+		return ART_RECT
+	if not _bounds_cache.has(art):
+		var used := Rect2(Vector2.ZERO, art.get_size())
+		var img := art.get_image()
+		if img != null:
+			used = Rect2(img.get_used_rect())
+		var k := ART_RECT.size / art.get_size()
+		_bounds_cache[art] = Rect2(ART_RECT.position + used.position * k, used.size * k)
+	return _bounds_cache[art]

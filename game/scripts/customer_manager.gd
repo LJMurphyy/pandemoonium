@@ -21,7 +21,7 @@ const FRONT_Y := 648.0
 const BACK_Y := 696.0
 const DOOR := Vector2(432, 768) # off-screen below; they walk straight up into the back row
 ## LINE_SPOTS[0] is the register; the rest is the line behind it (to its right).
-const LINE_SPOTS := [Vector2(96, BACK_Y), Vector2(152, BACK_Y), Vector2(208, BACK_Y), Vector2(264, BACK_Y), Vector2(320, BACK_Y)]
+const LINE_SPOTS := [Vector2(168, BACK_Y), Vector2(224, BACK_Y), Vector2(280, BACK_Y), Vector2(336, BACK_Y), Vector2(392, BACK_Y)]
 ## Waiting area by the Serve counter, best spot (nearest the counter) first. Customers keep
 ## their spot until they get their drink, so players can tell who ordered what. One spot per
 ## open order (MAX_OPEN_ORDERS).

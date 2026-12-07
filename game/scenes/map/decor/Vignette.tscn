@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/decor/vignette.gd" id="1_bvpi8"]
+
+[node name="Vignette" type="Node2D" unique_id=283680946]
+texture_filter = 4
+script = ExtResource("1_bvpi8")

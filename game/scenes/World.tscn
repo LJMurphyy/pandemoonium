@@ -1,602 +1,174 @@
-[gd_scene format=4 uid="uid://da6apjqu6wh48"]
+[gd_scene format=4]
 
-[ext_resource type="Script" uid="uid://cg7qqwdd62jr0" path="res://scripts/world.gd" id="1_world"]
-[ext_resource type="Texture2D" uid="uid://b25h47d0nd4v5" path="res://assets/sprites/stations/ice.png" id="2_32lhk"]
-[ext_resource type="TileSet" uid="uid://b4r4a6qqwbqhn" path="res://assets/sprites/tiles/kitchen_tileset.tres" id="2_d1c63"]
-[ext_resource type="Texture2D" uid="uid://hj7tg6jiaia2" path="res://assets/sprites/stations/cups.png" id="3_7g83o"]
-[ext_resource type="Texture2D" uid="uid://bx3mdormav260" path="res://assets/sprites/stations/chai_station.png" id="3_h1bdy"]
-[ext_resource type="Texture2D" uid="uid://cnk0hi3wcav0" path="res://assets/sprites/stations/coffee_station.png" id="4_7c4bj"]
-[ext_resource type="Texture2D" uid="uid://db4tbx0o6lnnb" path="res://assets/sprites/stations/matcha_station.png" id="5_nrtoj"]
-[ext_resource type="Texture2D" uid="uid://nriswyj7ld73" path="res://assets/sprites/stations/mixer.png" id="6_i4b1j"]
-[ext_resource type="Texture2D" uid="uid://6gndc30crj15" path="res://assets/sprites/stations/vanilla_syrup.png" id="7_c0d7e"]
-[ext_resource type="Texture2D" uid="uid://frytfi6yvnbi" path="res://assets/sprites/stations/milk.png" id="10_o1tcx"]
-[ext_resource type="Texture2D" uid="uid://dyh82p3tkmyoi" path="res://assets/sprites/stations/steamer.png" id="11_rpuxp"]
-[ext_resource type="Texture2D" uid="uid://ddknlfyu65cqg" path="res://assets/sprites/stations/emergency_button.png" id="12_7c4bj"]
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_7c4bj"]
-size = Vector2(240, 47)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_960x48"]
-size = Vector2(960, 48)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_48x480"]
-size = Vector2(48, 480)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_864x48"]
-size = Vector2(864, 48)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_576x144"]
-size = Vector2(576, 144)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_48x96"]
-size = Vector2(48, 95)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_nrtoj"]
-size = Vector2(48, 142)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_i4b1j"]
-size = Vector2(48, 47.5)
+[ext_resource type="Script" path="res://scripts/world.gd" id="1_world"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stations/ice.png" id="2_32lhk"]
+[ext_resource type="TileSet" path="res://assets/sprites/tiles/cafe/cafe_tileset.tres" id="2_jgbtq"]
+[ext_resource type="PackedScene" path="res://scenes/map/decor/StringLights.tscn" id="3_4q8dg"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stations/cups.png" id="3_7g83o"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stations/chai_station.png" id="3_h1bdy"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stations/coffee_station.png" id="4_7c4bj"]
+[ext_resource type="PackedScene" path="res://scenes/map/decor/Plant.tscn" id="4_lawxi"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stations/matcha_station.png" id="5_nrtoj"]
+[ext_resource type="PackedScene" path="res://scenes/map/decor/MenuBoard.tscn" id="5_uni40"]
+[ext_resource type="PackedScene" path="res://scenes/map/decor/CafeSign.tscn" id="6_aqlsr"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stations/mixer.png" id="6_i4b1j"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stations/vanilla_syrup.png" id="7_c0d7e"]
+[ext_resource type="PackedScene" path="res://scenes/map/decor/MugShelf.tscn" id="7_n2fr6"]
+[ext_resource type="PackedScene" path="res://scenes/map/decor/QueueMat.tscn" id="8_128ka"]
+[ext_resource type="PackedScene" path="res://scenes/map/WorkStation.tscn" id="9_ngql4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stations/milk.png" id="10_o1tcx"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stations/steamer.png" id="11_rpuxp"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stations/emergency_button.png" id="12_7c4bj"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stations/trash.png" id="15_b64vv"]
+[ext_resource type="PackedScene" path="res://scenes/map/Prop.tscn" id="19_agajo"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stations/register.png" id="20_2pad8"]
+[ext_resource type="PackedScene" path="res://scenes/map/decor/ServiceBell.tscn" id="22_e4yt5"]
+[ext_resource type="PackedScene" path="res://scenes/map/decor/CafeTable.tscn" id="23_x70b3"]
+[ext_resource type="PackedScene" path="res://scenes/map/decor/Vignette.tscn" id="25_5w2bu"]
 
 [node name="World" type="Node2D" unique_id=227590891]
 script = ExtResource("1_world")
 
 [node name="Visuals" type="Node2D" parent="." unique_id=159601849]
 
-[node name="Background" type="ColorRect" parent="Visuals" unique_id=862647727]
-offset_right = 960.0
-offset_bottom = 720.0
-mouse_filter = 2
-color = Color(0.0941, 0.1725, 0.2314, 1)
-
-[node name="Floor" type="ColorRect" parent="Visuals" unique_id=325651176]
-offset_left = 48.0
-offset_top = 96.0
-offset_right = 912.0
-offset_bottom = 528.0
-mouse_filter = 2
-color = Color(0.1333, 0.2196, 0.302, 1)
-
-[node name="BackWall" type="ColorRect" parent="Visuals" unique_id=689571764]
-offset_top = 96.0
-offset_right = 960.0
-offset_bottom = 144.0
-mouse_filter = 2
-color = Color(0.2941, 0.4, 0.5059, 1)
-
-[node name="LeftWall" type="ColorRect" parent="Visuals" unique_id=1073831415]
-offset_top = 96.0
-offset_right = 48.0
-offset_bottom = 576.0
-mouse_filter = 2
-color = Color(0.2941, 0.4, 0.5059, 1)
-
-[node name="RightWall" type="ColorRect" parent="Visuals" unique_id=531350239]
-offset_left = 912.0
-offset_top = 96.0
-offset_right = 960.0
-offset_bottom = 576.0
-mouse_filter = 2
-color = Color(0.2941, 0.4, 0.5059, 1)
-
-[node name="BackBar" type="ColorRect" parent="Visuals" unique_id=313271804]
-offset_left = 48.0
-offset_top = 144.0
-offset_right = 912.0
-offset_bottom = 192.0
-mouse_filter = 2
-color = Color(0.3569, 0.4353, 0.5216, 1)
-
-[node name="Island" type="ColorRect" parent="Visuals" unique_id=1877105829]
-offset_left = 192.0
-offset_top = 288.0
-offset_right = 768.0
-offset_bottom = 432.0
-mouse_filter = 2
-color = Color(0.2941, 0.4, 0.5059, 1)
-
-[node name="Counter" type="ColorRect" parent="Visuals" unique_id=1762815349]
-offset_left = 48.0
-offset_top = 528.0
-offset_right = 912.0
-offset_bottom = 576.0
-mouse_filter = 2
-color = Color(0.4275, 0.498, 0.5804, 1)
-
-[node name="FrontWall" type="ColorRect" parent="Visuals" unique_id=2064124248]
-offset_top = 576.0
-offset_right = 960.0
-offset_bottom = 624.0
-mouse_filter = 2
-color = Color(0.2941, 0.4, 0.5059, 1)
-
-[node name="CustomerStrip" type="ColorRect" parent="Visuals" unique_id=1299517872]
-offset_top = 624.0
-offset_right = 960.0
-offset_bottom = 720.0
-mouse_filter = 2
-color = Color(0.1686, 0.2471, 0.3333, 1)
-
-[node name="PaintedTiles" type="TileMapLayer" parent="Visuals" unique_id=1895025634]
+[node name="Floor" type="TileMapLayer" parent="Visuals" unique_id=1739736423]
 texture_filter = 4
-position = Vector2(0, 96)
 scale = Vector2(0.25, 0.25)
-tile_map_data = PackedByteArray("AAAEAAYAAQAAAAAAAAAFAAYAAQAAAAAAAAAGAAYAAQAAAAAAAAAHAAYAAQAAAAAAAAAIAAYAAQAAAAAAAAAKAAYAAQAAAAAAAAALAAYAAQAAAAAAAAAMAAYAAQAAAAAAAAANAAYAAQAAAAAAAAAOAAYAAQAAAAAAAAAPAAYAAQAAAAAAAAAEAAQAAgAAAAAAAAAEAAUAAgAAAAAAAAAFAAUAAgAAAAAAAAAFAAQAAgAAAAAAAAAGAAQAAgAAAAAAAAAGAAUAAgAAAAAAAAAHAAUAAgAAAAAAAAAHAAQAAgAAAAAAAAAIAAUAAgAAAAAAAAAJAAQAAgAAAAAAAAAJAAUAAgAAAAAAAAAKAAUAAgAAAAAAAAAKAAQAAgAAAAAAAAALAAQAAgAAAAAAAAALAAUAAgAAAAAAAAAMAAUAAgAAAAAAAAAMAAQAAgAAAAAAAAANAAQAAgAAAAAAAAAOAAUAAgAAAAAAAAAOAAQAAgAAAAAAAAAPAAQAAgAAAAAAAAAPAAUAAgAAAAAAAAASAAUAAAAAAAAAAAASAAQAAAAAAAAAAAASAAMAAAAAAAAAAAAAAAsAAAAAAAAAAAABAAsAAAAAAAAAAAACAAsAAAAAAAAAAAADAAsAAAAAAAAAAAAEAAsAAAAAAAAAAAAFAAsAAAAAAAAAAAAGAAsAAAAAAAAAAAAHAAsAAAAAAAAAAAAIAAsAAAAAAAAAAAAJAAsAAAAAAAAAAAAKAAsAAAAAAAAAAAALAAsAAAAAAAAAAAAMAAsAAAAAAAAAAAANAAsAAAAAAAAAAAAOAAsAAAAAAAAAAAAPAAsAAAAAAAAAAAAQAAsAAAAAAAAAAAARAAsAAAAAAAAAAAASAAsAAAAAAAAAAAATAAsAAAAAAAAAAAATAAwAAAAAAAAAAAASAAwAAAAAAAAAAAARAAwAAAAAAAAAAAAQAAwAAAAAAAAAAAAPAAwAAAAAAAAAAAAOAAwAAAAAAAAAAAANAAwAAAAAAAAAAAAMAAwAAAAAAAAAAAALAAwAAAAAAAAAAAAKAAwAAAAAAAAAAAAJAAwAAAAAAAAAAAAIAAwAAAAAAAAAAAAHAAwAAAAAAAAAAAAGAAwAAAAAAAAAAAAFAAwAAAAAAAAAAAAEAAwAAAAAAAAAAAADAAwAAAAAAAAAAAACAAwAAAAAAAAAAAABAAwAAAAAAAAAAAAAAAwAAAAAAAAAAAABAAIAAAAAAAAAAAACAAIAAAAAAAAAAAACAAQAAAAAAAAAAAACAAUAAAAAAAAAAAABAAUAAAAAAAAAAAABAAYAAAAAAAAAAAABAAcAAAAAAAAAAAABAAgAAAAAAAAAAAACAAgAAAAAAAAAAAACAAcAAAAAAAAAAAACAAYAAAAAAAAAAAADAAYAAAAAAAAAAAADAAcAAAAAAAAAAAADAAgAAAAAAAAAAAAEAAgAAAAAAAAAAAAFAAgAAAAAAAAAAAAGAAgAAAAAAAAAAAAHAAgAAAAAAAAAAAAIAAgAAAAAAAAAAAAJAAgAAAAAAAAAAAAKAAgAAAAAAAAAAAALAAgAAAAAAAAAAAAMAAgAAAAAAAAAAAANAAgAAAAAAAAAAAAOAAgAAAAAAAAAAAAPAAgAAAAAAAAAAAAQAAgAAAAAAAAAAAARAAgAAAAAAAAAAAASAAgAAAAAAAAAAAARAAcAAAAAAAAAAAARAAYAAAAAAAAAAAARAAUAAAAAAAAAAAARAAQAAAAAAAAAAAARAAMAAAAAAAAAAAARAAIAAAAAAAAAAAAQAAIAAAAAAAAAAAAPAAIAAAAAAAAAAAAOAAIAAAAAAAAAAAANAAIAAAAAAAAAAAAMAAIAAAAAAAAAAAALAAIAAAAAAAAAAAAKAAIAAAAAAAAAAAAJAAIAAAAAAAAAAAAIAAIAAAAAAAAAAAAHAAIAAAAAAAAAAAAGAAIAAAAAAAAAAAAFAAIAAAAAAAAAAAAEAAIAAAAAAAAAAAADAAIAAAAAAAAAAAADAAMAAAAAAAAAAAADAAQAAAAAAAAAAAADAAUAAAAAAAAAAAAEAAMAAAAAAAAAAAAFAAMAAAAAAAAAAAAGAAMAAAAAAAAAAAAHAAMAAAAAAAAAAAAJAAMAAAAAAAAAAAAIAAMAAAAAAAAAAAAKAAMAAAAAAAAAAAALAAMAAAAAAAAAAAAMAAMAAAAAAAAAAAANAAMAAAAAAAAAAAAOAAMAAAAAAAAAAAAPAAMAAAAAAAAAAAAQAAMAAAAAAAAAAAAQAAQAAAAAAAAAAAAQAAUAAAAAAAAAAAAQAAYAAAAAAAAAAAAQAAcAAAAAAAAAAAAPAAcAAAAAAAAAAAAOAAcAAAAAAAAAAAANAAcAAAAAAAAAAAAMAAcAAAAAAAAAAAALAAcAAAAAAAAAAAAKAAcAAAAAAAAAAAAJAAcAAAAAAAAAAAAIAAcAAAAAAAAAAAAHAAcAAAAAAAAAAAAFAAcAAAAAAAAAAAAEAAcAAAAAAAAAAAAGAAcAAAAAAAAAAAASAAIAAAAAAAAAAAATAP7/AAAAAAAAAAASAP7/AAAAAAAAAAARAP7/AAAAAAAAAAAQAP7/AAAAAAAAAAAPAP7/AAAAAAAAAAAOAP7/AAAAAAAAAAANAP7/AAAAAAAAAAAMAP7/AAAAAAAAAAALAP7/AAAAAAAAAAAKAP7/AAAAAAAAAAAJAP7/AAAAAAAAAAAIAP7/AAAAAAAAAAAHAP7/AAAAAAAAAAAGAP7/AAAAAAAAAAAFAP7/AAAAAAAAAAAEAP7/AAAAAAAAAAADAP7/AAAAAAAAAAACAP7/AAAAAAAAAAABAP7/AAAAAAAAAAAAAP7/AAAAAAAAAAAAAP//AAAAAAAAAAABAP//AAAAAAAAAAACAP//AAAAAAAAAAADAP//AAAAAAAAAAAEAP//AAAAAAAAAAAFAP//AAAAAAAAAAAGAP//AAAAAAAAAAAHAP//AAAAAAAAAAAIAP//AAAAAAAAAAAJAP//AAAAAAAAAAAKAP//AAAAAAAAAAALAP//AAAAAAAAAAAMAP//AAAAAAAAAAANAP//AAAAAAAAAAAOAP//AAAAAAAAAAAPAP//AAAAAAAAAAAQAP//AAAAAAAAAAARAP//AAAAAAAAAAASAP//AAAAAAAAAAATAP//AAAAAAAAAAABAAEAAQAAAAAAAAADAAEAAQAAAAAAAAAEAAEAAQAAAAAAAAAFAAEAAQAAAAAAAAAGAAEAAQAAAAAAAAAHAAEAAQAAAAAAAAAIAAEAAQAAAAAAAAAJAAEAAQAAAAAAAAAKAAEAAQAAAAAAAAALAAEAAQAAAAAAAAAMAAEAAQAAAAAAAAANAAEAAQAAAAAAAAAOAAEAAQAAAAAAAAAPAAEAAQAAAAAAAAAQAAEAAQAAAAAAAAARAAEAAQAAAAAAAAASAAEAAQAAAAAAAAABAAkAAgAAAAAAAAACAAkAAgAAAAAAAAADAAkAAgAAAAAAAAAEAAkAAgAAAAAAAAAFAAkAAgAAAAAAAAAGAAkAAgAAAAAAAAAHAAkAAgAAAAAAAAAIAAkAAgAAAAAAAAAJAAkAAgAAAAAAAAAKAAkAAgAAAAAAAAALAAkAAgAAAAAAAAAMAAkAAgAAAAAAAAANAAkAAgAAAAAAAAAOAAkAAgAAAAAAAAAPAAkAAgAAAAAAAAAQAAkAAgAAAAAAAAARAAkAAgAAAAAAAAASAAkAAgAAAAAAAAAAAAYAAgAAAAAAAAAAAAcAAgAAAAAAAAAAAAQAAgAAAAAAAAAAAAUAAgAAAAAAAAATAAkAAgAAAAAAAAATAAgAAgAAAAAAAAATAAcAAgAAAAAAAAATAAYAAgAAAAAAAAATAAUAAgAAAAAAAAATAAQAAgAAAAAAAAATAAMAAgAAAAAAAAATAAIAAgAAAAAAAAATAAEAAgAAAAAAAAATAAAAAgAAAAAAAAASAAAAAgAAAAAAAAARAAAAAgAAAAAAAAAQAAAAAgAAAAAAAAAPAAAAAgAAAAAAAAAOAAAAAgAAAAAAAAANAAAAAgAAAAAAAAAMAAAAAgAAAAAAAAALAAAAAgAAAAAAAAAKAAAAAgAAAAAAAAAJAAAAAgAAAAAAAAAIAAAAAgAAAAAAAAAHAAAAAgAAAAAAAAAGAAAAAgAAAAAAAAAFAAAAAgAAAAAAAAAEAAAAAgAAAAAAAAADAAAAAgAAAAAAAAACAAAAAgAAAAAAAAABAAAAAgAAAAAAAAAAAAAAAgAAAAAAAAAAAAEAAgAAAAAAAAAAAAIAAgAAAAAAAAAAAAMAAgAAAAAAAAAAAAgAAgAAAAAAAAAAAAkAAgAAAAAAAAAAAAoAAQAAAAAAAAABAAoAAQAAAAAAAAACAAoAAQAAAAAAAAADAAoAAQAAAAAAAAAEAAoAAQAAAAAAAAAFAAoAAQAAAAAAAAAGAAoAAQAAAAAAAAAHAAoAAQAAAAAAAAAIAAoAAQAAAAAAAAAJAAoAAQAAAAAAAAAKAAoAAQAAAAAAAAALAAoAAQAAAAAAAAAMAAoAAQAAAAAAAAANAAoAAQAAAAAAAAAOAAoAAQAAAAAAAAAPAAoAAQAAAAAAAAAQAAoAAQAAAAAAAAARAAoAAQAAAAAAAAASAAoAAQAAAAAAAAATAAoAAQAAAAAAAAAIAAQAAgAAAAAAAAAJAAYAAQAAAAAAAAANAAUAAgAAAAAAAAABAAQAAAAAAAAAAAABAAMAAAAAAAAAAAACAAMAAAAAAAAAAAASAAYAAAAAAAAAAAASAAcAAAAAAAAAAAACAAEAAQAAAAAAAAA=")
-tile_set = ExtResource("2_d1c63")
+tile_map_data = PackedByteArray("AAAAAAAAAgAAAAAAAAAAAAEAAgAAAAAAAAAAAAIAAwAAAAAAAAAAAAMAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAAoAAAAAAAAAAAAAAAsAAAAAAAAAAAAAAAwAAQAAAAAAAAAAAA0AAQAAAAAAAAAAAA4AAQAAAAAAAAABAAAAAgAAAAAAAAABAAEAAgAAAAAAAAABAAIAAwAAAAAAAAABAAMAAAAAAAAAAAABAAQAAAAAAAAAAAABAAUAAAAAAAAAAAABAAYAAAAAAAAAAAABAAcAAAAAAAAAAAABAAgAAAAAAAAAAAABAAkAAAAAAAAAAAABAAoAAAAAAAAAAAABAAsAAAAAAAAAAAABAAwAAQAAAAAAAAABAA0AAQAAAAAAAAABAA4AAQAAAAAAAAACAAAAAgAAAAAAAAACAAEAAgAAAAAAAAACAAIAAwAAAAAAAAACAAMAAAAAAAAAAAACAAQAAAAAAAAAAAACAAUAAAAAAAAAAAACAAYAAAAAAAAAAAACAAcAAAAAAAAAAAACAAgAAAAAAAAAAAACAAkAAAAAAAAAAAACAAoAAAAAAAAAAAACAAsAAAAAAAAAAAACAAwAAQAAAAAAAAACAA0AAQAAAAAAAAACAA4AAQAAAAAAAAADAAAAAgAAAAAAAAADAAEAAgAAAAAAAAADAAIAAwAAAAAAAAADAAMAAAAAAAAAAAADAAQAAAAAAAAAAAADAAUAAAAAAAAAAAADAAYAAAAAAAAAAAADAAcAAAAAAAAAAAADAAgAAAAAAAAAAAADAAkAAAAAAAAAAAADAAoAAAAAAAAAAAADAAsAAAAAAAAAAAADAAwAAQAAAAAAAAADAA0AAQAAAAAAAAADAA4AAQAAAAAAAAAEAAAAAgAAAAAAAAAEAAEAAgAAAAAAAAAEAAIAAwAAAAAAAAAEAAMAAAAAAAAAAAAEAAQAAAAAAAAAAAAEAAUAAAAAAAAAAAAEAAYAAAAAAAAAAAAEAAcAAAAAAAAAAAAEAAgAAAAAAAAAAAAEAAkAAAAAAAAAAAAEAAoAAAAAAAAAAAAEAAsAAAAAAAAAAAAEAAwAAQAAAAAAAAAEAA0AAQAAAAAAAAAEAA4AAQAAAAAAAAAFAAAAAgAAAAAAAAAFAAEAAgAAAAAAAAAFAAIAAwAAAAAAAAAFAAMAAAAAAAAAAAAFAAQAAAAAAAAAAAAFAAUAAAAAAAAAAAAFAAYAAAAAAAAAAAAFAAcAAAAAAAAAAAAFAAgAAAAAAAAAAAAFAAkAAAAAAAAAAAAFAAoAAAAAAAAAAAAFAAsAAAAAAAAAAAAFAAwAAQAAAAAAAAAFAA0AAQAAAAAAAAAFAA4AAQAAAAAAAAAGAAAAAgAAAAAAAAAGAAEAAgAAAAAAAAAGAAIAAwAAAAAAAAAGAAMAAAAAAAAAAAAGAAQAAAAAAAAAAAAGAAUAAAAAAAAAAAAGAAYAAAAAAAAAAAAGAAcAAAAAAAAAAAAGAAgAAAAAAAAAAAAGAAkAAAAAAAAAAAAGAAoAAAAAAAAAAAAGAAsAAAAAAAAAAAAGAAwAAQAAAAAAAAAGAA0AAQAAAAAAAAAGAA4AAQAAAAAAAAAHAAAAAgAAAAAAAAAHAAEAAgAAAAAAAAAHAAIAAwAAAAAAAAAHAAMAAAAAAAAAAAAHAAQAAAAAAAAAAAAHAAUAAAAAAAAAAAAHAAYAAAAAAAAAAAAHAAcAAAAAAAAAAAAHAAgAAAAAAAAAAAAHAAkAAAAAAAAAAAAHAAoAAAAAAAAAAAAHAAsAAAAAAAAAAAAHAAwAAQAAAAAAAAAHAA0AAQAAAAAAAAAHAA4AAQAAAAAAAAAIAAAAAgAAAAAAAAAIAAEAAgAAAAAAAAAIAAIAAwAAAAAAAAAIAAMAAAAAAAAAAAAIAAQAAAAAAAAAAAAIAAUAAAAAAAAAAAAIAAYAAAAAAAAAAAAIAAcAAAAAAAAAAAAIAAgAAAAAAAAAAAAIAAkAAAAAAAAAAAAIAAoAAAAAAAAAAAAIAAsAAAAAAAAAAAAIAAwAAQAAAAAAAAAIAA0AAQAAAAAAAAAIAA4AAQAAAAAAAAAJAAAAAgAAAAAAAAAJAAEAAgAAAAAAAAAJAAIAAwAAAAAAAAAJAAMAAAAAAAAAAAAJAAQAAAAAAAAAAAAJAAUAAAAAAAAAAAAJAAYAAAAAAAAAAAAJAAcAAAAAAAAAAAAJAAgAAAAAAAAAAAAJAAkAAAAAAAAAAAAJAAoAAAAAAAAAAAAJAAsAAAAAAAAAAAAJAAwAAQAAAAAAAAAJAA0AAQAAAAAAAAAJAA4AAQAAAAAAAAAKAAAAAgAAAAAAAAAKAAEAAgAAAAAAAAAKAAIAAwAAAAAAAAAKAAMAAAAAAAAAAAAKAAQAAAAAAAAAAAAKAAUAAAAAAAAAAAAKAAYAAAAAAAAAAAAKAAcAAAAAAAAAAAAKAAgAAAAAAAAAAAAKAAkAAAAAAAAAAAAKAAoAAAAAAAAAAAAKAAsAAAAAAAAAAAAKAAwAAQAAAAAAAAAKAA0AAQAAAAAAAAAKAA4AAQAAAAAAAAALAAAAAgAAAAAAAAALAAEAAgAAAAAAAAALAAIAAwAAAAAAAAALAAMAAAAAAAAAAAALAAQAAAAAAAAAAAALAAUAAAAAAAAAAAALAAYAAAAAAAAAAAALAAcAAAAAAAAAAAALAAgAAAAAAAAAAAALAAkAAAAAAAAAAAALAAoAAAAAAAAAAAALAAsAAAAAAAAAAAALAAwAAQAAAAAAAAALAA0AAQAAAAAAAAALAA4AAQAAAAAAAAAMAAAAAgAAAAAAAAAMAAEAAgAAAAAAAAAMAAIAAwAAAAAAAAAMAAMAAAAAAAAAAAAMAAQAAAAAAAAAAAAMAAUAAAAAAAAAAAAMAAYAAAAAAAAAAAAMAAcAAAAAAAAAAAAMAAgAAAAAAAAAAAAMAAkAAAAAAAAAAAAMAAoAAAAAAAAAAAAMAAsAAAAAAAAAAAAMAAwAAQAAAAAAAAAMAA0AAQAAAAAAAAAMAA4AAQAAAAAAAAANAAAAAgAAAAAAAAANAAEAAgAAAAAAAAANAAIAAwAAAAAAAAANAAMAAAAAAAAAAAANAAQAAAAAAAAAAAANAAUAAAAAAAAAAAANAAYAAAAAAAAAAAANAAcAAAAAAAAAAAANAAgAAAAAAAAAAAANAAkAAAAAAAAAAAANAAoAAAAAAAAAAAANAAsAAAAAAAAAAAANAAwAAQAAAAAAAAANAA0AAQAAAAAAAAANAA4AAQAAAAAAAAAOAAAAAgAAAAAAAAAOAAEAAgAAAAAAAAAOAAIAAwAAAAAAAAAOAAMAAAAAAAAAAAAOAAQAAAAAAAAAAAAOAAUAAAAAAAAAAAAOAAYAAAAAAAAAAAAOAAcAAAAAAAAAAAAOAAgAAAAAAAAAAAAOAAkAAAAAAAAAAAAOAAoAAAAAAAAAAAAOAAsAAAAAAAAAAAAOAAwAAQAAAAAAAAAOAA0AAQAAAAAAAAAOAA4AAQAAAAAAAAAPAAAAAgAAAAAAAAAPAAEAAgAAAAAAAAAPAAIAAwAAAAAAAAAPAAMAAAAAAAAAAAAPAAQAAAAAAAAAAAAPAAUAAAAAAAAAAAAPAAYAAAAAAAAAAAAPAAcAAAAAAAAAAAAPAAgAAAAAAAAAAAAPAAkAAAAAAAAAAAAPAAoAAAAAAAAAAAAPAAsAAAAAAAAAAAAPAAwAAQAAAAAAAAAPAA0AAQAAAAAAAAAPAA4AAQAAAAAAAAAQAAAAAgAAAAAAAAAQAAEAAgAAAAAAAAAQAAIAAwAAAAAAAAAQAAMAAAAAAAAAAAAQAAQAAAAAAAAAAAAQAAUAAAAAAAAAAAAQAAYAAAAAAAAAAAAQAAcAAAAAAAAAAAAQAAgAAAAAAAAAAAAQAAkAAAAAAAAAAAAQAAoAAAAAAAAAAAAQAAsAAAAAAAAAAAAQAAwAAQAAAAAAAAAQAA0AAQAAAAAAAAAQAA4AAQAAAAAAAAARAAAAAgAAAAAAAAARAAEAAgAAAAAAAAARAAIAAwAAAAAAAAARAAMAAAAAAAAAAAARAAQAAAAAAAAAAAARAAUAAAAAAAAAAAARAAYAAAAAAAAAAAARAAcAAAAAAAAAAAARAAgAAAAAAAAAAAARAAkAAAAAAAAAAAARAAoAAAAAAAAAAAARAAsAAAAAAAAAAAARAAwAAQAAAAAAAAARAA0AAQAAAAAAAAARAA4AAQAAAAAAAAASAAAAAgAAAAAAAAASAAEAAgAAAAAAAAASAAIAAwAAAAAAAAASAAMAAAAAAAAAAAASAAQAAAAAAAAAAAASAAUAAAAAAAAAAAASAAYAAAAAAAAAAAASAAcAAAAAAAAAAAASAAgAAAAAAAAAAAASAAkAAAAAAAAAAAASAAoAAAAAAAAAAAASAAsAAAAAAAAAAAASAAwAAQAAAAAAAAASAA0AAQAAAAAAAAASAA4AAQAAAAAAAAATAAAAAgAAAAAAAAATAAEAAgAAAAAAAAATAAIAAwAAAAAAAAATAAMAAAAAAAAAAAATAAQAAAAAAAAAAAATAAUAAAAAAAAAAAATAAYAAAAAAAAAAAATAAcAAAAAAAAAAAATAAgAAAAAAAAAAAATAAkAAAAAAAAAAAATAAoAAAAAAAAAAAATAAsAAAAAAAAAAAATAAwAAQAAAAAAAAATAA0AAQAAAAAAAAATAA4AAQAAAAAAAAA=")
+tile_set = ExtResource("2_jgbtq")
 
-[node name="Walls" type="StaticBody2D" parent="." unique_id=2131097485]
-collision_layer = 2
-collision_mask = 0
+[node name="Counters" type="TileMapLayer" parent="Visuals" unique_id=2060887476]
+texture_filter = 4
+scale = Vector2(0.25, 0.25)
+tile_map_data = PackedByteArray("AAAPAAgABAABAAIAAAAPAAcABAABAAMAAAAPAAYABAAAAAMAAAAOAAgABAADAAIAAAAOAAcABAADAAMAAAAOAAYABAACAAMAAAANAAgABAADAAIAAAANAAcABAADAAMAAAANAAYABAACAAMAAAAMAAgABAADAAIAAAAMAAcABAADAAMAAAAMAAYABAACAAMAAAALAAgABAADAAIAAAALAAcABAADAAMAAAALAAYABAACAAMAAAAKAAgABAADAAIAAAAKAAcABAADAAMAAAAKAAYABAACAAMAAAAJAAgABAADAAIAAAAJAAcABAADAAMAAAAJAAYABAACAAMAAAAIAAgABAADAAIAAAAIAAcABAADAAMAAAAIAAYABAACAAMAAAAHAAgABAADAAIAAAAHAAcABAADAAMAAAAHAAYABAACAAMAAAAGAAgABAADAAIAAAAGAAcABAADAAMAAAAGAAYABAACAAMAAAAFAAgABAADAAIAAAAFAAcABAADAAMAAAAFAAYABAACAAMAAAAEAAgABAADAAAAAAAEAAcABAADAAEAAAAEAAYABAACAAEAAAATAAoABAABAAEAAAAAAAoABAABAAEAAAATAAkABAABAAEAAAAAAAkABAABAAEAAAATAAgABAABAAEAAAAAAAgABAABAAEAAAATAAcABAABAAEAAAAAAAcABAABAAEAAAATAAYABAABAAEAAAAAAAYABAABAAEAAAATAAUABAABAAEAAAAAAAUABAABAAEAAAATAAQABAABAAEAAAAAAAQABAABAAEAAAATAAsABAABAAIAAAATAAMABAAAAAMAAAASAAsABAACAAIAAAASAAMABAACAAIAAAARAAsABAACAAIAAAARAAMABAACAAIAAAAQAAsABAACAAIAAAAQAAMABAACAAIAAAAPAAsABAACAAIAAAAPAAMABAACAAIAAAAOAAsABAACAAIAAAAOAAMABAACAAIAAAANAAsABAACAAIAAAANAAMABAACAAIAAAAMAAsABAACAAIAAAAMAAMABAACAAIAAAALAAsABAACAAIAAAALAAMABAACAAIAAAAKAAsABAACAAIAAAAKAAMABAACAAIAAAAJAAsABAACAAIAAAAJAAMABAACAAIAAAAIAAsABAACAAIAAAAIAAMABAACAAIAAAAHAAsABAACAAIAAAAHAAMABAACAAIAAAAGAAsABAACAAIAAAAGAAMABAACAAIAAAAFAAsABAACAAIAAAAFAAMABAACAAIAAAAEAAsABAACAAIAAAAEAAMABAACAAIAAAADAAsABAACAAIAAAADAAMABAACAAIAAAACAAsABAACAAIAAAACAAMABAACAAIAAAABAAsABAACAAIAAAABAAMABAACAAIAAAAAAAsABAADAAAAAAAAAAMABAACAAEAAAA=")
+tile_set = ExtResource("2_jgbtq")
 
-[node name="PowdersShape" type="CollisionShape2D" parent="Walls" unique_id=491980940]
-auto_translate_mode = 1
-position = Vector2(217, 168.5)
-shape = SubResource("RectangleShape2D_7c4bj")
+[node name="Decor" type="Node2D" parent="Visuals" unique_id=285409517]
 
-[node name="BackWallShape" type="CollisionShape2D" parent="Walls" unique_id=1149785989]
-position = Vector2(480, 120)
-shape = SubResource("RectangleShape2D_960x48")
+[node name="StringLights" parent="Visuals/Decor" unique_id=19589311 instance=ExtResource("3_4q8dg")]
+position = Vector2(0, 6)
 
-[node name="LeftWallShape" type="CollisionShape2D" parent="Walls" unique_id=563186832]
-position = Vector2(24, 336)
-shape = SubResource("RectangleShape2D_48x480")
+[node name="PlantLeft" parent="Visuals/Decor" unique_id=1629155610 instance=ExtResource("4_lawxi")]
+position = Vector2(452, 118)
 
-[node name="RightWallShape" type="CollisionShape2D" parent="Walls" unique_id=454801951]
-position = Vector2(936, 336)
-shape = SubResource("RectangleShape2D_48x480")
+[node name="MenuBoard" parent="Visuals/Decor" unique_id=1364998285 instance=ExtResource("5_uni40")]
+position = Vector2(598, 60)
 
-[node name="BackBarShape" type="CollisionShape2D" parent="Walls" unique_id=1849814925]
-position = Vector2(480, 168)
-shape = SubResource("RectangleShape2D_864x48")
+[node name="CafeSign" parent="Visuals/Decor" unique_id=1850318333 instance=ExtResource("6_aqlsr")]
+position = Vector2(790, 112)
 
-[node name="IslandShape" type="CollisionShape2D" parent="Walls" unique_id=1447889458]
-position = Vector2(480, 360)
-shape = SubResource("RectangleShape2D_576x144")
+[node name="MugShelf" parent="Visuals/Decor" unique_id=1526447783 instance=ExtResource("7_n2fr6")]
+position = Vector2(598, 122)
 
-[node name="CounterShape" type="CollisionShape2D" parent="Walls" unique_id=1087786921]
-position = Vector2(480, 552)
-shape = SubResource("RectangleShape2D_864x48")
-
-[node name="FrontWallShape" type="CollisionShape2D" parent="Walls" unique_id=61022994]
-position = Vector2(480, 600)
-shape = SubResource("RectangleShape2D_960x48")
-
-[node name="CupsShape" type="CollisionShape2D" parent="Walls" unique_id=1290657660]
-position = Vector2(24, 288)
-shape = SubResource("RectangleShape2D_48x96")
-
-[node name="MilkShape" type="CollisionShape2D" parent="Walls" unique_id=1271822960]
-position = Vector2(936, 311)
-shape = SubResource("RectangleShape2D_nrtoj")
-
-[node name="SteamerShape" type="CollisionShape2D" parent="Walls" unique_id=1126412240]
-position = Vector2(936, 408.25)
-shape = SubResource("RectangleShape2D_i4b1j")
+[node name="QueueMat" parent="Visuals/Decor" unique_id=740439776 instance=ExtResource("8_128ka")]
+from_marker = NodePath("../../../Customers/CowSlot1")
+to_marker = NodePath("../../../Customers/CowSlot5")
 
 [node name="Stations" type="Node2D" parent="." unique_id=1988125845]
+y_sort_enabled = true
 
-[node name="Chai" type="Marker2D" parent="Stations" unique_id=520633607]
+[node name="Chai" parent="Stations" unique_id=1429471965 instance=ExtResource("9_ngql4")]
 position = Vector2(120, 168)
+kind = 0
+station_name = "CHAI"
+supply_id = "chai"
+art = ExtResource("3_h1bdy")
 
-[node name="Box" type="ColorRect" parent="Stations/Chai" unique_id=1568143046]
-visible = false
-offset_left = -24.0
-offset_top = -24.0
-offset_right = 24.0
-offset_bottom = 24.0
-mouse_filter = 2
-color = Color(0.8941, 0.6392, 0.4118, 1)
-
-[node name="Label" type="Label" parent="Stations/Chai" unique_id=1234342393]
-visible = false
-offset_left = -24.0
-offset_top = -24.0
-offset_right = 24.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
-theme_override_font_sizes/font_size = 10
-text = "CHAI"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Art" type="Sprite2D" parent="Stations/Chai" unique_id=749054711]
-texture_filter = 4
-position = Vector2(1, -3)
-scale = Vector2(0.25, 0.25)
-texture = ExtResource("3_h1bdy")
-offset = Vector2(0, -48)
-
-[node name="Coffee" type="Marker2D" parent="Stations" unique_id=74692877]
+[node name="Coffee" parent="Stations" unique_id=1099946424 instance=ExtResource("9_ngql4")]
 position = Vector2(216, 168)
+kind = 0
+station_name = "COFFEE"
+supply_id = "coffee"
+art = ExtResource("4_7c4bj")
 
-[node name="Box" type="ColorRect" parent="Stations/Coffee" unique_id=1515503653]
-visible = false
-offset_left = -24.0
-offset_top = -24.0
-offset_right = 24.0
-offset_bottom = 24.0
-mouse_filter = 2
-color = Color(0.949, 0.7412, 0.4, 1)
-
-[node name="Label" type="Label" parent="Stations/Coffee" unique_id=1044524000]
-visible = false
-offset_left = -24.0
-offset_top = -24.0
-offset_right = 24.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
-theme_override_font_sizes/font_size = 10
-text = "COFFEE"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Art" type="Sprite2D" parent="Stations/Coffee" unique_id=1089689766]
-texture_filter = 4
-position = Vector2(0, -4)
-scale = Vector2(0.25, 0.25)
-texture = ExtResource("4_7c4bj")
-offset = Vector2(0, -48)
-
-[node name="Matcha" type="Marker2D" parent="Stations" unique_id=1217663001]
+[node name="Matcha" parent="Stations" unique_id=1922868318 instance=ExtResource("9_ngql4")]
 position = Vector2(312, 168)
+kind = 0
+station_name = "MATCHA"
+supply_id = "matcha"
+art = ExtResource("5_nrtoj")
 
-[node name="Box" type="ColorRect" parent="Stations/Matcha" unique_id=2078142280]
-visible = false
-offset_left = -24.0
-offset_top = -24.0
-offset_right = 24.0
-offset_bottom = 24.0
-mouse_filter = 2
-color = Color(0.6118, 0.8118, 0.5412, 1)
-
-[node name="Label" type="Label" parent="Stations/Matcha" unique_id=744012154]
-visible = false
-offset_left = -24.0
-offset_top = -24.0
-offset_right = 24.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
-theme_override_font_sizes/font_size = 10
-text = "MATCHA"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Art" type="Sprite2D" parent="Stations/Matcha" unique_id=1818366182]
-texture_filter = 4
-position = Vector2(0, -4)
-scale = Vector2(0.25, 0.25)
-texture = ExtResource("5_nrtoj")
-offset = Vector2(0, -48)
-
-[node name="Grinder" type="Marker2D" parent="Stations" unique_id=1510533940]
-visible = false
-position = Vector2(336, 168)
-
-[node name="Box" type="ColorRect" parent="Stations/Grinder" unique_id=365527110]
-offset_left = -48.0
-offset_top = -24.0
-offset_right = 48.0
-offset_bottom = 24.0
-mouse_filter = 2
-color = Color(0.7882, 0.8196, 0.8549, 1)
-
-[node name="Label" type="Label" parent="Stations/Grinder" unique_id=1280019311]
-offset_left = -48.0
-offset_top = -24.0
-offset_right = 48.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
-theme_override_font_sizes/font_size = 11
-text = "GRINDER"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="MixDrink" type="Marker2D" parent="Stations" unique_id=1054140934]
-position = Vector2(502, 312)
-
-[node name="Box" type="ColorRect" parent="Stations/MixDrink" unique_id=1136314902]
-visible = false
-offset_left = -48.0
-offset_top = -24.0
-offset_right = 48.0
-offset_bottom = 24.0
-mouse_filter = 2
-color = Color(0.5059, 0.8196, 0.8549, 1)
-
-[node name="Label" type="Label" parent="Stations/MixDrink" unique_id=1368138324]
-visible = false
-offset_left = -48.0
-offset_top = -24.0
-offset_right = 48.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
-theme_override_font_sizes/font_size = 11
-text = "MIX DRINK"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Art" type="Sprite2D" parent="Stations/MixDrink" unique_id=1745402760]
-texture_filter = 4
-position = Vector2(2, 0)
-scale = Vector2(0.25, 0.25)
-texture = ExtResource("6_i4b1j")
-offset = Vector2(0, -48)
-
-[node name="Syrups" type="Marker2D" parent="Stations" unique_id=143592563]
-position = Vector2(597, 313)
-
-[node name="Box" type="ColorRect" parent="Stations/Syrups" unique_id=1092043960]
-visible = false
-offset_left = -48.0
-offset_top = -24.0
-offset_right = 48.0
-offset_bottom = 24.0
-mouse_filter = 2
-color = Color(0.7882, 0.8196, 0.8549, 1)
-
-[node name="Label" type="Label" parent="Stations/Syrups" unique_id=1537946504]
-visible = false
-offset_left = -48.0
-offset_top = -24.0
-offset_right = 48.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
-theme_override_font_sizes/font_size = 11
-text = "SYRUPS"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Art" type="Sprite2D" parent="Stations/Syrups" unique_id=1423081499]
-texture_filter = 4
-position = Vector2(3, -2)
-scale = Vector2(0.25, 0.25)
-texture = ExtResource("7_c0d7e")
-offset = Vector2(0, -48)
-
-[node name="MixDrink2" type="Marker2D" parent="Stations" unique_id=750863355]
+[node name="MixDrink2" parent="Stations" unique_id=1602642344 instance=ExtResource("9_ngql4")]
 position = Vector2(408, 312)
+kind = 2
+station_name = "MIX DRINK"
+art = ExtResource("6_i4b1j")
 
-[node name="Box" type="ColorRect" parent="Stations/MixDrink2" unique_id=728124161]
-visible = false
-offset_left = -48.0
-offset_top = -24.0
-offset_right = 48.0
-offset_bottom = 24.0
-mouse_filter = 2
-color = Color(0.5059, 0.8196, 0.8549, 1)
+[node name="MixDrink" parent="Stations" unique_id=401797049 instance=ExtResource("9_ngql4")]
+position = Vector2(504, 312)
+kind = 2
+station_name = "MIX DRINK"
+art = ExtResource("6_i4b1j")
 
-[node name="Label" type="Label" parent="Stations/MixDrink2" unique_id=1258948342]
-visible = false
-offset_left = -48.0
-offset_top = -24.0
-offset_right = 48.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
-theme_override_font_sizes/font_size = 11
-text = "MIX DRINK"
-horizontal_alignment = 1
-vertical_alignment = 1
+[node name="Syrups" parent="Stations" unique_id=518337058 instance=ExtResource("9_ngql4")]
+position = Vector2(600, 312)
+kind = 0
+station_name = "VANILLA"
+supply_id = "vanilla"
+art = ExtResource("7_c0d7e")
 
-[node name="Art" type="Sprite2D" parent="Stations/MixDrink2" unique_id=221414036]
-texture_filter = 4
-position = Vector2(0, -1)
-scale = Vector2(0.25, 0.25)
-texture = ExtResource("6_i4b1j")
-offset = Vector2(0, -48)
-
-[node name="Trash" type="Marker2D" parent="Stations" unique_id=1299182313]
+[node name="Trash" parent="Stations" unique_id=471297358 instance=ExtResource("9_ngql4")]
 position = Vector2(720, 312)
+kind = 4
+station_name = "TRASH"
+art = ExtResource("15_b64vv")
 
-[node name="Box" type="ColorRect" parent="Stations/Trash" unique_id=467050182]
-offset_left = -48.0
-offset_top = -24.0
-offset_right = 48.0
-offset_bottom = 24.0
-mouse_filter = 2
-color = Color(0.4196, 0.4353, 0.4627, 1)
+[node name="Ice" parent="Stations" unique_id=411093017 instance=ExtResource("9_ngql4")]
+position = Vector2(600, 408)
+kind = 0
+station_name = "ICE"
+supply_id = "ice"
+art = ExtResource("2_32lhk")
 
-[node name="Label" type="Label" parent="Stations/Trash" unique_id=1801233540]
-offset_left = -48.0
-offset_top = -24.0
-offset_right = 48.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
-theme_override_font_sizes/font_size = 11
-text = "TRASH"
-horizontal_alignment = 1
-vertical_alignment = 1
+[node name="Milk" parent="Stations" unique_id=1319321052 instance=ExtResource("9_ngql4")]
+position = Vector2(936, 264)
+kind = 0
+station_name = "MILK"
+supply_id = "milk"
+art = ExtResource("10_o1tcx")
 
-[node name="Ice" type="Marker2D" parent="Stations" unique_id=436449174]
-position = Vector2(599, 407)
+[node name="Steamer" parent="Stations" unique_id=1243426154 instance=ExtResource("9_ngql4")]
+position = Vector2(936, 408)
+kind = 5
+station_name = "STEAM"
+art = ExtResource("11_rpuxp")
 
-[node name="Box" type="ColorRect" parent="Stations/Ice" unique_id=12817348]
-visible = false
-offset_left = -48.0
-offset_top = -24.0
-offset_right = 48.0
-offset_bottom = 24.0
-mouse_filter = 2
-color = Color(0.7882, 0.8196, 0.8549, 1)
-
-[node name="Label" type="Label" parent="Stations/Ice" unique_id=1644541650]
-visible = false
-offset_left = -48.0
-offset_top = -24.0
-offset_right = 48.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
-theme_override_font_sizes/font_size = 11
-text = "ICE"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Art" type="Sprite2D" parent="Stations/Ice" unique_id=691028861]
-texture_filter = 4
-scale = Vector2(0.25, 0.25)
-texture = ExtResource("2_32lhk")
-offset = Vector2(0, -48)
-
-[node name="Serve" type="Marker2D" parent="Stations" unique_id=828940297]
+[node name="Serve" parent="Stations" unique_id=750952291 instance=ExtResource("9_ngql4")]
 position = Vector2(816, 552)
+kind = 3
+station_name = "SERVE"
+size = Vector2(96, 48)
 
-[node name="Box" type="ColorRect" parent="Stations/Serve" unique_id=291332468]
-offset_left = -48.0
-offset_top = -24.0
-offset_right = 48.0
-offset_bottom = 24.0
-mouse_filter = 2
-color = Color(0.7255, 0.6353, 0.9569, 1)
+[node name="Props" type="Node2D" parent="." unique_id=297848286]
+y_sort_enabled = true
 
-[node name="Label" type="Label" parent="Stations/Serve" unique_id=1958153409]
-offset_left = -48.0
-offset_top = -24.0
-offset_right = 48.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
-theme_override_font_sizes/font_size = 11
-text = "SERVE"
-horizontal_alignment = 1
-vertical_alignment = 1
+[node name="Register" parent="Props" unique_id=515385447 instance=ExtResource("19_agajo")]
+position = Vector2(168, 552)
+texture = ExtResource("20_2pad8")
+height = 52.0
+base_y = 4.0
 
-[node name="Register" type="Marker2D" parent="Stations" unique_id=1429440141]
-position = Vector2(96, 552)
-
-[node name="Box" type="ColorRect" parent="Stations/Register" unique_id=306508438]
-offset_left = -48.0
-offset_top = -24.0
-offset_right = 48.0
-offset_bottom = 24.0
-mouse_filter = 2
-color = Color(0.7882, 0.8196, 0.8549, 1)
-
-[node name="Label" type="Label" parent="Stations/Register" unique_id=2077932415]
-offset_left = -48.0
-offset_top = -24.0
-offset_right = 48.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
-theme_override_font_sizes/font_size = 11
-text = "REGISTER"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Cups" type="Marker2D" parent="Stations" unique_id=204545082]
-position = Vector2(24, 288)
-
-[node name="Box" type="ColorRect" parent="Stations/Cups" unique_id=109048246]
-visible = false
-offset_left = -24.0
-offset_top = -48.0
-offset_right = 24.0
-offset_bottom = 48.0
-mouse_filter = 2
-color = Color(0.7882, 0.8196, 0.8549, 1)
-
-[node name="Label" type="Label" parent="Stations/Cups" unique_id=1707689662]
-visible = false
-offset_left = -24.0
-offset_top = -48.0
-offset_right = 24.0
-offset_bottom = 48.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
-theme_override_font_sizes/font_size = 10
-text = "CUPS"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Art" type="Sprite2D" parent="Stations/Cups" unique_id=1106931846]
-texture_filter = 4
-position = Vector2(0, 17)
-scale = Vector2(0.25, 0.25)
+[node name="Cups" parent="Props" unique_id=2076634865 instance=ExtResource("19_agajo")]
+position = Vector2(24, 312)
 texture = ExtResource("3_7g83o")
-offset = Vector2(0, -48)
+height = 44.0
+base_y = 4.0
 
-[node name="Milk" type="Marker2D" parent="Stations" unique_id=1294938385]
-position = Vector2(936, 288)
+[node name="ServiceBell" parent="Props" unique_id=1285722090 instance=ExtResource("22_e4yt5")]
+position = Vector2(888, 548)
 
-[node name="Box" type="ColorRect" parent="Stations/Milk" unique_id=1007572505]
-visible = false
-offset_left = -24.0
-offset_top = -48.0
-offset_right = 24.0
-offset_bottom = 48.0
-mouse_filter = 2
-color = Color(0.7882, 0.8196, 0.8549, 1)
+[node name="TableLeft" parent="Props" unique_id=588768009 instance=ExtResource("23_x70b3")]
+position = Vector2(520, 708)
 
-[node name="Label" type="Label" parent="Stations/Milk" unique_id=605955068]
-visible = false
-offset_left = -24.0
-offset_top = -48.0
-offset_right = 24.0
-offset_bottom = 48.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
-theme_override_font_sizes/font_size = 10
-text = "MILK"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Art" type="Sprite2D" parent="Stations/Milk" unique_id=1068085786]
-texture_filter = 4
-position = Vector2(0, 24)
-scale = Vector2(0.25, 0.25)
-texture = ExtResource("10_o1tcx")
-offset = Vector2(0, -48)
-
-[node name="Steamer" type="Marker2D" parent="Stations" unique_id=1849139994]
-position = Vector2(936, 432)
-
-[node name="Box" type="ColorRect" parent="Stations/Steamer" unique_id=232434818]
-visible = false
-offset_left = -24.0
-offset_top = -48.0
-offset_right = 24.0
-offset_bottom = 48.0
-mouse_filter = 2
-color = Color(0.7882, 0.8196, 0.8549, 1)
-
-[node name="Label" type="Label" parent="Stations/Steamer" unique_id=1828976448]
-visible = false
-offset_left = -24.0
-offset_top = -48.0
-offset_right = 24.0
-offset_bottom = 48.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
-theme_override_font_sizes/font_size = 10
-text = "STEAM"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Art" type="Sprite2D" parent="Stations/Steamer" unique_id=1415802728]
-texture_filter = 4
-position = Vector2(0, -10)
-scale = Vector2(0.25, 0.25)
-texture = ExtResource("11_rpuxp")
-offset = Vector2(0, -48)
+[node name="TableRight" parent="Props" unique_id=396370451 instance=ExtResource("23_x70b3")]
+position = Vector2(640, 708)
+mug_color = Color(1, 0.7411765, 0.4117647, 1)
+left_stool = false
 
 [node name="Markers" type="Node2D" parent="." unique_id=227260846]
 
 [node name="MeetingBell" type="Marker2D" parent="Markers" unique_id=2079045764]
-position = Vector2(455, 407)
-
-[node name="Box" type="ColorRect" parent="Markers/MeetingBell" unique_id=675728774]
-visible = false
-offset_left = -14.0
-offset_top = -14.0
-offset_right = 14.0
-offset_bottom = 14.0
-mouse_filter = 2
-color = Color(0.9098, 0.5294, 0.4196, 1)
-
-[node name="Label" type="Label" parent="Markers/MeetingBell" unique_id=252473982]
-visible = false
-offset_left = -14.0
-offset_top = -14.0
-offset_right = 14.0
-offset_bottom = 14.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
-theme_override_font_sizes/font_size = 9
-text = "BELL"
-horizontal_alignment = 1
-vertical_alignment = 1
+position = Vector2(456, 408)
 
 [node name="Art" type="Sprite2D" parent="Markers/MeetingBell" unique_id=1327927804]
 texture_filter = 4
@@ -617,8 +189,8 @@ color = Color(0.9098, 0.8824, 0.8157, 1)
 [node name="Label" type="Label" parent="Markers/OrderRail" unique_id=833065728]
 offset_right = 410.0
 offset_bottom = 72.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
 theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
 text = "ORDER TICKETS (HUD)"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -629,7 +201,7 @@ position = Vector2(480, 672)
 [node name="Customers" type="Node2D" parent="." unique_id=214733422]
 
 [node name="CowSlot1" type="Marker2D" parent="Customers" unique_id=2127355700]
-position = Vector2(96, 696)
+position = Vector2(168, 696)
 
 [node name="CowBox" type="ColorRect" parent="Customers/CowSlot1" unique_id=794081824]
 offset_left = -20.0
@@ -644,14 +216,14 @@ offset_left = -20.0
 offset_top = -16.0
 offset_right = 20.0
 offset_bottom = 16.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
 theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
 text = "COW"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="CowSlot2" type="Marker2D" parent="Customers" unique_id=787261662]
-position = Vector2(152, 696)
+position = Vector2(224, 696)
 
 [node name="CowBox" type="ColorRect" parent="Customers/CowSlot2" unique_id=558558808]
 offset_left = -20.0
@@ -666,14 +238,14 @@ offset_left = -20.0
 offset_top = -16.0
 offset_right = 20.0
 offset_bottom = 16.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
 theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
 text = "COW"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="CowSlot3" type="Marker2D" parent="Customers" unique_id=499031867]
-position = Vector2(208, 696)
+position = Vector2(280, 696)
 
 [node name="CowBox" type="ColorRect" parent="Customers/CowSlot3" unique_id=413213476]
 offset_left = -20.0
@@ -688,14 +260,14 @@ offset_left = -20.0
 offset_top = -16.0
 offset_right = 20.0
 offset_bottom = 16.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
 theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
 text = "COW"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="CowSlot4" type="Marker2D" parent="Customers" unique_id=2021932651]
-position = Vector2(264, 696)
+position = Vector2(336, 696)
 
 [node name="CowBox" type="ColorRect" parent="Customers/CowSlot4" unique_id=1149490041]
 offset_left = -20.0
@@ -710,14 +282,14 @@ offset_left = -20.0
 offset_top = -16.0
 offset_right = 20.0
 offset_bottom = 16.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
 theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
 text = "COW"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="CowSlot5" type="Marker2D" parent="Customers" unique_id=1253506859]
-position = Vector2(320, 696)
+position = Vector2(392, 696)
 
 [node name="CowBox" type="ColorRect" parent="Customers/CowSlot5" unique_id=131864570]
 offset_left = -20.0
@@ -732,8 +304,8 @@ offset_left = -20.0
 offset_top = -16.0
 offset_right = 20.0
 offset_bottom = 16.0
-theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
 theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.1098, 0.149, 0.2118, 1)
 text = "COW"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -760,3 +332,6 @@ position = Vector2(490, 480)
 
 [node name="Spawn4" type="Marker2D" parent="PlayerSpawns" unique_id=1257629732]
 position = Vector2(570, 480)
+
+[node name="Vignette" parent="." unique_id=283680946 instance=ExtResource("25_5w2bu")]
+position = Vector2(0, 720)

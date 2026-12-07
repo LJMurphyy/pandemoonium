@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/decor/service_bell.gd" id="1_umfii"]
+
+[node name="ServiceBell" type="Node2D" unique_id=1285722090]
+texture_filter = 4
+script = ExtResource("1_umfii")

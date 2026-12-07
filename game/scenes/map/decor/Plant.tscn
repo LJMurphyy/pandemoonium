@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/decor/plant.gd" id="1_4x4tq"]
+
+[node name="Plant" type="Node2D" unique_id=1629155610]
+texture_filter = 4
+script = ExtResource("1_4x4tq")

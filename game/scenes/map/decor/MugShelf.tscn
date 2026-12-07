@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/decor/mug_shelf.gd" id="1_eychy"]
+
+[node name="MugShelf" type="Node2D" unique_id=1526447783]
+texture_filter = 4
+script = ExtResource("1_eychy")

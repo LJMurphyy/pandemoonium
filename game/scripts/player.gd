@@ -1,6 +1,7 @@
 extends CharacterBody2D
 ## Host-authoritative physics player. Network sends normalized direction only.
 const WALK_SPEED := 210.0
+const GroundShadow = preload("res://scripts/map/ground_shadow.gd")
 var player_number := 1
 var display_name := ""
 var color := Color.WHITE
@@ -15,6 +16,9 @@ var sabotage_pressed := false  # pressed since the last take_sabotage_press()
 var carried = null  # an Item (res://scripts/item.gd) or null
 var impostor := false
 var facing := Vector2.DOWN
+## Kept inside this box (main.gd sets it to the walkable floor, world.gd get_play_bounds()).
+## A safety net only: the walls and counters stop the player first.
+var bounds := Rect2(0, 0, 960, 720)
 var target = null # the station this player's INTERACT goes to; main.gd updates it each frame (targeting.gd)
 var buffer_left := 0.0 # seconds a press with no target is still remembered (input buffer)
 var visual: AnimatedSprite2D # the cow (PlayerVisual)
@@ -125,11 +129,15 @@ func _physics_process(_delta: float) -> void:
 	if direction.length_squared() > 0.02:
 		facing = direction.normalized()
 	move_and_slide()
-	position = position.clamp(Vector2(28, 200), Vector2(932, 700))
+	position = position.clamp(bounds.position, bounds.end)
 	queue_redraw()
 
+## Oval shadow under the cow's feet (the cow sprite, a child, draws on top of it).
+const SHADOW_WIDTH := 40.0
+
 func _draw() -> void:
-	# The cow sprite is PlayerVisual, this only draws the label and the carried item
+	# The cow sprite is PlayerVisual, this draws its shadow, the label and the carried item
+	GroundShadow.draw_at(self, Vector2.ZERO, SHADOW_WIDTH)
 	var tag := display_name if not display_name.is_empty() else "P%d" % player_number
 	var font := ThemeDB.fallback_font
 	var width := minf(160.0, font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
