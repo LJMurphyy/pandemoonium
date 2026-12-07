@@ -52,6 +52,9 @@ const DIM := Color(0.03, 0.02, 0.02, 0.38)
 
 ## How long the alert shows before the meeting room.
 const ALERT_SECONDS := 2.9
+const ROOM_FADE_SECONDS := 0.35
+## From open() until the voting board is fully on screen (main.gd holds the countdown till then).
+const INTRO_SECONDS := ALERT_SECONDS + ROOM_FADE_SECONDS
 const POLAROID_W := 136.0        # paper width on screen; the cut-out art is scaled to it
 const RESULT_POLAROID_W := 120.0
 const CREW_COW := Vector2(148, 169)
@@ -139,7 +142,7 @@ func open(caller: String, players: Dictionary, player_names: Dictionary, seconds
 	room.modulate.a = 0.0
 	var tw := room.create_tween()
 	tw.tween_interval(ALERT_SECONDS)
-	tw.tween_property(room, "modulate:a", 1.0, 0.35)
+	tw.tween_property(room, "modulate:a", 1.0, ROOM_FADE_SECONDS)
 	tw.tween_callback(func(): if is_instance_valid(alert): alert.queue_free())
 
 ## Votes so far (voter id -> target id or "skip") and the time left.

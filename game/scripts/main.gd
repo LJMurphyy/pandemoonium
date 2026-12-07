@@ -44,6 +44,7 @@ const GONG_DB := 0.0 # undertaker_gong.mp3 measures -19.7 dBFS, a touch over the
 var meeting_state := "idle"
 var meeting_id := 0
 var meeting_left := 0.0
+var meeting_hold := 0.0 # the voting countdown waits this long, while the alert plays
 var meeting_voters: Dictionary = {}
 var meeting_names: Dictionary = {} # player id -> name shown on ballots and results
 var meeting_votes: Dictionary = {}
@@ -525,6 +526,7 @@ func _call_meeting(id: String) -> void:
 	meeting_id += 1
 	meeting_state = "voting"
 	meeting_left = MEETING_SECONDS
+	meeting_hold = meeting_screen.INTRO_SECONDS
 	meeting_caller = _player_name(characters[id])
 	meeting_voters.clear()
 	meeting_votes.clear()
@@ -591,7 +593,10 @@ func _resolve_meeting() -> void:
 	_sync_meeting()
 
 func _tick_meeting(delta: float) -> void:
-	meeting_left = maxf(0.0, meeting_left - delta)
+	if meeting_state == "voting" and meeting_hold > 0.0:
+		meeting_hold -= delta # the alert is still on: the 30 s start once the board shows
+	else:
+		meeting_left = maxf(0.0, meeting_left - delta)
 	if meeting_state == "voting":
 		meeting_screen.update(meeting_votes, meeting_left)
 		if meeting_left <= 0.0:
