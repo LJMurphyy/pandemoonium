@@ -7,12 +7,14 @@ extends Node2D
 ## Uses Logan's cow sprite (CustomerVisual.tscn), recolored per customer.
 enum State { IN_LINE, ORDERING, WAITING, LEAVING, PICKUP }
 const WALK_SPEED := 130.0
+const GroundShadow = preload("res://scripts/map/ground_shadow.gd")
 ## How they feel (SAD is when they start crying, see CRY_BELOW).
 enum Mood { HAPPY, OK, SAD }
 const MOOD_OK_BELOW := 0.6 # OK once less than 60% of their patience is left...
 const MOOD_SAD_BELOW := 0.3 # ...SAD below 30%
 const VISUAL_SCENE := preload("res://scenes/CustomerVisual.tscn")
-const SPRITE_SCALE := 0.2 # players are 0.25; a little smaller so two rows of customers fit the bottom strip
+const ArtScale = preload("res://scripts/map/art_scale.gd")
+const SPRITE_SCALE := ArtScale.CUSTOMER
 ## Emotions (art in assets/sprites/customer/): the face on the cow plus a bubble above its head.
 ## Each cow has a personality (`temperament`, picked at random by customer_manager.gd when it
 ## arrives): a crier (SAD) or a hothead (ANGRY). When its patience runs low it shows that
@@ -189,7 +191,11 @@ static func _get_emote_frames() -> SpriteFrames:
 				_emote_frames.add_frame(anim, cut)
 	return _emote_frames
 
+## Oval shadow under the cow's feet (CustomerVisual, a child, draws on top of it).
+const SHADOW_WIDTH := 170.0 * SPRITE_SCALE # 170 px of the 320 px artboard
+
 func _draw() -> void:
+	GroundShadow.draw_at(self, Vector2.ZERO, SHADOW_WIDTH)
 	if carrying != null:
 		# the cup they just took off the Serve counter, held in front of them
 		carrying.draw_at(self, Vector2(0, 2), 16.0)
