@@ -166,6 +166,8 @@ func _add_station(kind: int, label: String, pos: Vector2, size: Vector2, tint: C
 	if kind == WORKSTATION_SCRIPT.Kind.MIX:
 		st.recipes = RECIPES
 		st.set_art(MIXER_ART)
+	if kind == WORKSTATION_SCRIPT.Kind.TRASH:
+		st.set_art(preload("res://assets/sprites/stations/trash.png"))
 	world.add_child(st)
 	stations.append(st)
 
