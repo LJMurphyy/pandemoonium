@@ -22,7 +22,10 @@ const BELL_ART := preload("res://assets/sprites/stations/emergency_button.png")
 const COW_DIR := "res://assets/sprites/player/default/"
 const WALK_FRAMES := ["cow_walk_1", "cow_walk_2"]
 
-const CHALK_FONT := preload("res://assets/fonts/CabinSketch-Bold.ttf")
+## Chalk lettering: macOS's Chalkduster. It's Apple's font, so it can't ship with the game; it's
+## used when the computer has it, and Cabin Sketch (bundled) stands in everywhere else.
+const CHALK_FALLBACK := preload("res://assets/fonts/CabinSketch-Bold.ttf")
+var CHALK_FONT := _chalk_font()
 const HAND_FONT := preload("res://assets/fonts/GochiHand-Regular.ttf")
 const MARKER_FONT := preload("res://assets/fonts/PermanentMarker-Regular.ttf")
 const BODY_FONT := preload("res://assets/fonts/Fredoka.ttf")
@@ -593,6 +596,12 @@ func _label(text: String, font: Font, size: int, color: Color) -> Label:
 	l.add_theme_color_override("font_color", color)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
+
+static func _chalk_font() -> Font:
+	var f := SystemFont.new()
+	f.font_names = PackedStringArray(["Chalkduster"])
+	f.fallbacks = [CHALK_FALLBACK]
+	return f
 
 func _bold(base: Font) -> FontVariation:
 	var f := FontVariation.new()
