@@ -49,7 +49,8 @@ var reach_extra := 0.0           # targeting: extra px this station can be reach
 var drink_spots: Array = [null, null]
 var work_left := 0.0
 ## The highlight on the tile a player is about to use (see _draw_highlight()).
-const HIGHLIGHT_RIM := Color("FFF3DE")   # warm white
+const HIGHLIGHT_RIM := Color("8C9BAE")   # light grey-blue, the countertop's shine (as on main)
+const HIGHLIGHT_RIM_ALPHA := 0.7
 const HIGHLIGHT_LIGHTEN := 0.08          # how much of that goes over the countertop inside the rim
 ## COUNTER: the countertop to highlight, relative to this node: {"rect", "radii": [tl, tr, br, bl]}
 ## (main.gd sets it from world.gd counter_top_shape()).
@@ -427,10 +428,10 @@ func _draw_highlight() -> void:
 		return
 	if kind == Kind.COUNTER:
 		# Traces the countertop exactly (its rect and rounded corners), never past it: the granite
-		# a shade lighter, inside a warm-white rim.
+		# a shade lighter, inside a light grey-blue rim.
 		var rect: Rect2 = highlight_shape.get("rect", outline_rect.grow(-3.0))
 		var radii: Array = highlight_shape.get("radii", [0.0, 0.0, 0.0, 0.0])
-		_highlight_box(rect, radii, 0.0, Color(HIGHLIGHT_RIM, HIGHLIGHT_LIGHTEN), Color(HIGHLIGHT_RIM, 0.95))
+		_highlight_box(rect, radii, 0.0, Color(HIGHLIGHT_RIM, HIGHLIGHT_LIGHTEN), Color(HIGHLIGHT_RIM, HIGHLIGHT_RIM_ALPHA))
 		return
 	var glow := Color(1.0, 0.9, 0.4)
 	if kind == Kind.SUPPLY:
