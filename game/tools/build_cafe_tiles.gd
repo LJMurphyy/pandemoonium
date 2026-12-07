@@ -9,15 +9,18 @@ extends SceneTree
 ##   planks.png     wooden floor of the customer area     kind "planks"  (customers only)
 ##   wall.png       back wall                             kind "wall"    (solid)
 ##   wall_trim.png  lowest wall row, with the cream trim   kind "wall"    (solid)
-##   counter.png    4 x 4 atlas, one countertop per neighbour combination (auto-tiled)
+##   counter.png    8 x 6 atlas, one countertop per neighbour combination (auto-tiled, 47 tiles)
 ##   counter_front.png  4 x 1 atlas: a counter's front face, drawn at the top of the FLOOR tile
 ##                  below it, plus its shadow on the floor   kind "counter_front"
 ##   cafe_tileset.tres
 ##
-## Counters use a "match sides" terrain: paint them with the Terrains tab in the TileMap editor
-## and Godot picks the right piece. Atlas cell (mask % 4, mask / 4) is the tile whose
-## connected sides are mask = N 1 + E 2 + S 4 + W 8 (a set bit means "another counter there").
-## Open sides get an outline. A counter tile is all countertop; its front face is not part of
+## Counters use a "match corners and sides" terrain: paint them with the Terrains tab in the
+## TileMap editor and Godot picks the right piece. A piece's mask says which neighbours are
+## counters too: N 1, E 2, S 4, W 8, NE 16, SE 32, SW 64, NW 128. A corner only matters when both
+## sides next to it are counters (then a missing corner is an inside corner and gets a little
+## outline), so there are 47 pieces, laid out in COUNTER_MASKS order, 8 per row.
+## Open sides get an outline. Top corners round; bottom corners don't, the front face below
+## carries the counter's outline down and rounds instead. A counter tile is all countertop; its front face is not part of
 ## it. The face goes on the floor tile in front of it, placed automatically by
 ## scripts/map/counter_fronts.gd. Front atlas cell (mask, 0): W 1 + E 2 set when the counter
 ## next to it also has a face (so the face runs on; ends get outlined and rounded).
@@ -54,6 +57,10 @@ const PLANK_LINE_EVERY := 24.0
 ## A counter's front face is solid, so players stop in front of it. Cows are taller than a tile,
 ## so their heads still reach over the counter, like standing at a real counter.
 
+## The 47 counter pieces, in atlas order (see _counter_masks()).
+var COUNTER_MASKS: Array[int] = _counter_masks()
+const ATLAS_COLUMNS := 8
+
 const TERRAIN_SET := 0
 const TERRAIN_COUNTER := 0
 
@@ -66,10 +73,11 @@ func _initialize() -> void:
 	_save(_svg_tile(_planks_svg()), "planks.png")
 	_save(_svg_tile(_wall_svg(false)), "wall.png")
 	_save(_svg_tile(_wall_svg(true)), "wall_trim.png")
-	var atlas := Image.create_empty(T * 4, T * 4, false, Image.FORMAT_RGBA8)
-	for mask in 16:
-		var tile := _svg_tile(_counter_svg(mask))
-		atlas.blit_rect(tile, Rect2i(0, 0, T, T), Vector2i(mask % 4, mask / 4) * T)
+	var rows := ceili(COUNTER_MASKS.size() / float(ATLAS_COLUMNS))
+	var atlas := Image.create_empty(T * ATLAS_COLUMNS, T * rows, false, Image.FORMAT_RGBA8)
+	for i in COUNTER_MASKS.size():
+		var tile := _svg_tile(_counter_svg(COUNTER_MASKS[i]))
+		atlas.blit_rect(tile, Rect2i(0, 0, T, T), _atlas_coords(i) * T)
 	_save(atlas, "counter.png")
 	var fronts := Image.create_empty(T * 4, T, false, Image.FORMAT_RGBA8)
 	for mask in 4:
@@ -161,12 +169,38 @@ func _counter_svg(mask: int) -> String:
 	var x1 := T - o / 2.0 if not e else T + o
 	var y0 := o / 2.0 if not n else -o
 	var y1 := T - o / 2.0 if not s_ else T + o
-	var radii := [r if not n and not w else 0.0, r if not n and not e else 0.0,
-		r if not s_ and not e else 0.0, r if not s_ and not w else 0.0]
+	# only the top corners round: below an open south side the front face continues the outline
+	var radii := [r if not n and not w else 0.0, r if not n and not e else 0.0, 0.0, 0.0]
 	var out := _round_rect(x0, y0, x1, y1, radii, _fill(Palette.COUNTER_TOP) + " " + _stroke(Palette.INK, o))
 	# wood grain: a faint line where this tile meets the next one
-	out += _rect(T - 2 * SCALE, maxf(y0, 0) + o / 2.0, 2 * SCALE, T, _fill(Palette.COUNTER_GRAIN))
+	var grain_top := maxf(y0, 0) + o / 2.0
+	var grain_bottom: float = T if s_ else T - o # stop short of an outline
+	out += _rect(T - 2 * SCALE, grain_top, 2 * SCALE, grain_bottom - grain_top, _fill(Palette.COUNTER_GRAIN))
+	# inside corners: both sides are counter but the diagonal isn't, so the neighbours' outlines
+	# meet here; fill in the square between them
+	for c in [[n and e and mask & 16 == 0, T - o, 0.0], [s_ and e and mask & 32 == 0, T - o, T - o],
+			[s_ and w and mask & 64 == 0, 0.0, T - o], [n and w and mask & 128 == 0, 0.0, 0.0]]:
+		if c[0]:
+			out += _rect(c[1], c[2], o, o, _fill(Palette.INK))
 	return out
+
+## Every distinct counter piece: a corner bit is kept only when both sides next to it are set.
+static func _counter_masks() -> Array[int]:
+	var masks: Array[int] = []
+	for mask in 256:
+		if _canonical(mask) == mask:
+			masks.append(mask)
+	return masks
+
+static func _canonical(mask: int) -> int:
+	var out := mask & 15
+	for corner in [[16, 1, 2], [32, 4, 2], [64, 4, 8], [128, 1, 8]]: # NE, SE, SW, NW
+		if mask & corner[0] and mask & corner[1] and mask & corner[2]:
+			out |= corner[0]
+	return out
+
+static func _atlas_coords(i: int) -> Vector2i:
+	return Vector2i(i % ATLAS_COLUMNS, i / ATLAS_COLUMNS)
 
 ## The front face of a counter, at the top of the floor tile in front of it.
 ## mask bits: W 1, E 2 (set = the face carries on into that side).
@@ -198,7 +232,7 @@ func _build_tileset() -> void:
 	ts.set_custom_data_layer_name(0, "kind")
 	ts.set_custom_data_layer_type(0, TYPE_STRING)
 	ts.add_terrain_set()
-	ts.set_terrain_set_mode(TERRAIN_SET, TileSet.TERRAIN_MODE_MATCH_SIDES)
+	ts.set_terrain_set_mode(TERRAIN_SET, TileSet.TERRAIN_MODE_MATCH_CORNERS_AND_SIDES)
 	ts.add_terrain(TERRAIN_SET)
 	ts.set_terrain_name(TERRAIN_SET, TERRAIN_COUNTER, "Counter")
 	ts.set_terrain_color(TERRAIN_SET, TERRAIN_COUNTER, Palette.COUNTER_FACE)
@@ -212,17 +246,20 @@ func _build_tileset() -> void:
 	counter.texture = load(OUT_DIR + "counter.png")
 	counter.texture_region_size = Vector2i(T, T)
 	ts.add_source(counter, Src.COUNTER)
-	var sides := [TileSet.CELL_NEIGHBOR_TOP_SIDE, TileSet.CELL_NEIGHBOR_RIGHT_SIDE,
-		TileSet.CELL_NEIGHBOR_BOTTOM_SIDE, TileSet.CELL_NEIGHBOR_LEFT_SIDE]
-	for mask in 16:
-		var coords := Vector2i(mask % 4, mask / 4)
+	var neighbours := [TileSet.CELL_NEIGHBOR_TOP_SIDE, TileSet.CELL_NEIGHBOR_RIGHT_SIDE,
+		TileSet.CELL_NEIGHBOR_BOTTOM_SIDE, TileSet.CELL_NEIGHBOR_LEFT_SIDE,
+		TileSet.CELL_NEIGHBOR_TOP_RIGHT_CORNER, TileSet.CELL_NEIGHBOR_BOTTOM_RIGHT_CORNER,
+		TileSet.CELL_NEIGHBOR_BOTTOM_LEFT_CORNER, TileSet.CELL_NEIGHBOR_TOP_LEFT_CORNER]
+	for i in COUNTER_MASKS.size():
+		var mask := COUNTER_MASKS[i]
+		var coords := _atlas_coords(i)
 		counter.create_tile(coords)
 		var data := counter.get_tile_data(coords, 0)
 		data.terrain_set = TERRAIN_SET
 		data.terrain = TERRAIN_COUNTER
-		for bit in 4:
+		for bit in 8:
 			if mask & (1 << bit):
-				data.set_terrain_peering_bit(sides[bit], TERRAIN_COUNTER)
+				data.set_terrain_peering_bit(neighbours[bit], TERRAIN_COUNTER)
 		data.set_custom_data("kind", "counter")
 		_solid(data, -T / 2.0, T / 2.0)
 	var front := TileSetAtlasSource.new()
