@@ -313,6 +313,8 @@ func _draw() -> void:
 		_draw_art()
 	elif kind == Kind.SERVE:
 		draw_texture_rect(SERVE_VISUAL_ART, rect, false)
+	elif kind == Kind.TRASH:
+		_draw_trash_opening(rect)
 	elif kind != Kind.COUNTER: # counters are painted tiles now, only their items are drawn
 		draw_rect(rect, tint)
 		draw_rect(rect, Color("203144"), false, 3.0)
@@ -395,6 +397,23 @@ func _draw_hold_bar(r: Rect2, frac: float) -> void:
 		fill.set_corner_radius_all(4)
 		var inner := r.grow(-3.0)
 		draw_style_box(fill, Rect2(inner.position, Vector2(maxf(inner.size.y, inner.size.x * frac), inner.size.y)))
+
+## Trash is an opening in the counter, like Overcooked: a dark hole with a metal rim, set into the tile.
+func _draw_trash_opening(rect: Rect2) -> void:
+	_draw_opening(rect, Color("6b7280"), Color("15171b"))
+
+func _draw_opening(rect: Rect2, rim_color: Color, hole_color: Color) -> void:
+	var rim := StyleBoxFlat.new()
+	rim.bg_color = rim_color
+	rim.set_corner_radius_all(8)
+	rim.border_color = Color("2a2420")
+	rim.set_border_width_all(3)
+	draw_style_box(rim, rect.grow(-3))
+	var hole := StyleBoxFlat.new()
+	hole.bg_color = hole_color
+	hole.set_corner_radius_all(6)
+	draw_style_box(hole, rect.grow(-10))
+	draw_rect(Rect2(rect.position + Vector2(14, 12), Vector2(rect.size.x - 28, 3)), Color(1, 1, 1, 0.08))
 
 ## Soft glow hugging the station a player is about to interact with: fades out from the edges.
 func _draw_highlight() -> void:
