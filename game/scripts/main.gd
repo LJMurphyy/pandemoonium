@@ -30,7 +30,7 @@ const MEETING_LIMIT := 2
 var bell_cooldown := 0.0
 var bell_calls := 0
 var bell_visual: Node2D
-var bell_sfx: AudioStreamPlayer # mixer-finished ding (assets/audio/bell.mp3)
+var bell_sfx: AudioStreamPlayer # mixer- or steamer-finished ding (assets/audio/bell.mp3)
 var meeting_music: AudioStreamPlayer # plays through an emergency meeting (assets/audio/emergency_meeting.mp3)
 var meeting_music_tween: Tween
 var round_music: AudioStreamPlayer # in-round music (assets/audio/round_bgm.mp3)
@@ -99,7 +99,7 @@ func _ready() -> void:
 	add_child(lobby)
 	bell_sfx = AudioStreamPlayer.new()
 	bell_sfx.stream = load("res://assets/audio/bell.mp3")
-	bell_sfx.max_polyphony = 3 # two mixers can finish together
+	bell_sfx.max_polyphony = 3 # two machines can finish together
 	bell_sfx.volume_db = 6.0 # bell.mp3 is a quiet recording (peak -9.4 dBFS); this sits it just above the music
 	add_child(bell_sfx)
 	gong_sfx = AudioStreamPlayer.new()
@@ -454,8 +454,8 @@ func _process(delta: float) -> void:
 		for st in stations:
 			var was: int = st.state
 			st.tick(delta)
-			if was == WORKSTATION_SCRIPT.State.WORKING and st.state != was and st.kind == WORKSTATION_SCRIPT.Kind.MIX:
-				bell_sfx.play() # ding: a drink is ready in the mixer
+			if was == WORKSTATION_SCRIPT.State.WORKING and st.state != was and st.kind in [WORKSTATION_SCRIPT.Kind.MIX, WORKSTATION_SCRIPT.Kind.STEAM]:
+				bell_sfx.play() # ding: a drink is ready in the mixer, or the milk in the steamer
 			if was == WORKSTATION_SCRIPT.State.WORKING and st.state != was:
 				_haptic(station_users.get(st, ""), "done") # stop the rumble, little success tap
 				station_users.erase(st)
@@ -820,8 +820,7 @@ func _tick_hold(id: String, p, delta: float) -> void:
 		p.hold_rumbling = true
 		_haptic(id, _hold_rumble(st), st.work_left) # the phone rumbles for as long as they hold
 	if st.mix_progress(delta):
-		if st.kind == WORKSTATION_SCRIPT.Kind.MIX:
-			bell_sfx.play() # ding: a drink is ready in the mixer
+		bell_sfx.play() # ding: a drink is ready in the mixer, or the milk in the steamer
 		_haptic(id, "done")
 		_end_hold(id, p, true)
 

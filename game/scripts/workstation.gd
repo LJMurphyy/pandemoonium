@@ -79,6 +79,46 @@ static var _bounds_cache := {}
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if (kind == Kind.MIX or kind == Kind.STEAM) and not Engine.is_editor_hint():
+		whir = AudioStreamPlayer.new()
+		whir.stream = MIX_SOUND if kind == Kind.MIX else STEAM_SOUND
+		whir.volume_db = MIX_DB if kind == Kind.MIX else STEAM_DB
+		add_child(whir)
+
+## MIX / STEAM: the machine's sound (assets/audio/mixer.wav and steamer.wav, each the same 3 s the
+## job takes). It plays only while someone holds the button, from the point the job has got to,
+## and pauses when they let go.
+const MIX_SOUND := preload("res://assets/audio/mixer.wav")
+const STEAM_SOUND := preload("res://assets/audio/steamer.wav")
+const MIX_DB := -4.0
+const STEAM_DB := -4.0
+const WHIR_LET_GO := 0.08 # no hold for this long = they let go: pause the sound
+var whir: AudioStreamPlayer
+var _whir_idle := 0.0
+
+func _process(delta: float) -> void:
+	if whir == null or not whir.playing or whir.stream_paused:
+		return
+	_whir_idle += delta
+	if _whir_idle > WHIR_LET_GO or state != State.WORKING:
+		whir.stream_paused = true
+
+## Keep the motor going for this frame of holding, in step with the drink.
+func _whir() -> void:
+	if whir == null:
+		return
+	_whir_idle = 0.0
+	var at := clampf(1.0 - work_left / maxf(work_total(), 0.01), 0.0, 1.0) * whir.stream.get_length()
+	if not whir.playing:
+		whir.play(at)
+	elif whir.stream_paused:
+		whir.stream_paused = false
+		whir.seek(at)
+
+func _whir_stop() -> void:
+	if whir != null:
+		whir.stop()
+		whir.stream_paused = false
 
 ## For stations made in code (counter spaces).
 func setup(p_kind: int, p_name: String, pos: Vector2, p_size: Vector2, p_tint: Color) -> void:
@@ -290,8 +330,10 @@ func mix_progress(delta: float) -> bool:
 	work_left -= delta
 	queue_redraw()
 	if work_left > 0.0:
+		_whir()
 		return false
 	work_left = 0.0
+	_whir_stop() # done: the ding (main.gd) takes over
 	state = State.DONE
 	held = ItemScript.from_id("steamed_milk") if kind == Kind.STEAM else ItemScript.drink(recipe, mix_cold)
 	return true
