@@ -7,7 +7,6 @@ extends Node2D
 ## @tool only so the editor draws the art; nothing game-related runs in the editor.
 const ArtScale = preload("res://scripts/map/art_scale.gd")
 const ItemScript = preload("res://scripts/item.gd")
-const GroundShadow = preload("res://scripts/map/ground_shadow.gd")
 const SERVE_VISUAL_ART = preload("res://assets/sprites/stations/serve_tray.svg")
 var _mixer_icon_items: Dictionary = {}
 
@@ -469,10 +468,9 @@ func _draw_jam_bar(r: Rect2) -> void:
 	draw_rect(r, Color("1c2636"))
 	draw_rect(Rect2(r.position, Vector2(r.size.x * jam_left / jam_total, r.size.y)), Color("ff6b6b"))
 
-## Shadow, then the art. A working mixer wobbles; a working steamer puffs steam.
+## The art (no shadow). A working mixer wobbles; a working steamer puffs steam.
 func _draw_art() -> void:
 	var bounds := art_bounds()
-	GroundShadow.draw_under(self, bounds)
 	var working := state == State.WORKING and not Engine.is_editor_hint()
 	if working and kind == Kind.MIX:
 		var pivot := Vector2(bounds.get_center().x, bounds.end.y)

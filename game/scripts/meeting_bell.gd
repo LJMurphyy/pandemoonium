@@ -45,7 +45,6 @@ func _draw() -> void:
 		_bell_bounds = Rect2(ART_RECT.position + used_px.position * k, used_px.size * k)
 	var radii := Vector2(_bell_bounds.size.x * PEDESTAL_WIDTH, _bell_bounds.size.x * PEDESTAL_WIDTH * PEDESTAL_DEPTH) / 2.0
 	var top := Vector2(_bell_bounds.get_center().x, _bell_bounds.end.y - radii.y * 0.4)
-	GroundShadow.draw_at(self, top + Vector2(0, PEDESTAL_THICK + radii.y * 0.6), radii.x * 2.1)
 	if highlighted:
 		# soft rings around the base, fading outward
 		var centre := top + Vector2(0, PEDESTAL_THICK / 2.0)
