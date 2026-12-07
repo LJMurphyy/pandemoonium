@@ -82,12 +82,15 @@ func get_play_bounds() -> Rect2:
 ##   rect     the tile, in World coordinates
 ##   stand    the walkable tiles next to it (a player must be on one to use it)
 ##   outline  the countertop, relative to the tile centre
-## A tile is skipped when a station or prop covers it, or when no player can reach it.
+## A tile is skipped when a station, prop or the meeting bell covers it, or when no player can
+## reach it.
 func get_counter_spots() -> Array:
 	var covered: Array[Rect2] = []
 	for node in $Stations.get_children() + $Props.get_children():
 		if "size" in node and node.get("blocks_counter") != false:
 			covered.append(Rect2(node.position - node.size / 2.0, node.size))
+	# the meeting bell stands on its tile too, so a press there always rings it
+	covered.append(cell_rect(cell_at(get_meeting_bell_position())))
 	var spots: Array = []
 	for cell in counter_layer.get_used_cells():
 		if tile_kind(cell) != "counter":
