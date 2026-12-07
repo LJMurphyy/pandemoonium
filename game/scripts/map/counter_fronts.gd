@@ -3,7 +3,9 @@ extends TileMapLayer
 ## Puts each counter's front face on the floor tile in front of it, so a counter tile is all
 ## countertop. Nothing to paint by hand: whenever the `counters` layer changes (in the editor
 ## too), every counter tile with no counter below it gets a face on the tile below. A face runs
-## on into its neighbours and gets rounded ends where the counter stops.
+## on into its neighbours and into counters it meets, and gets rounded ends only where the
+## counter really stops. Counters that reach the edge of the screen are painted one tile past it,
+## so they read as carrying on instead of ending in a rounded corner.
 ## The face tiles are the TileSet tiles whose custom data `kind` is "counter_front", laid out
 ## by mask W 1 + E 2 (see tools/build_cafe_tiles.gd).
 
@@ -35,8 +37,14 @@ func rebuild() -> void:
 	for cell in counters.get_used_cells():
 		if not has_face(cell):
 			continue
-		var mask := (1 if has_face(cell + Vector2i.LEFT) else 0) + (2 if has_face(cell + Vector2i.RIGHT) else 0)
-		set_cell(cell + Vector2i.DOWN, source, Vector2i(mask, 0))
+		var below := cell + Vector2i.DOWN
+		var mask := (1 if _runs_on(cell, below, Vector2i.LEFT) else 0) + (2 if _runs_on(cell, below, Vector2i.RIGHT) else 0)
+		set_cell(below, source, Vector2i(mask, 0))
+
+## The face carries on to that `side` (no outline, no rounded end): the counter next to it has a
+## face too, or the face runs into a counter there (e.g. the side counter along a wall).
+func _runs_on(cell: Vector2i, face_cell: Vector2i, side: Vector2i) -> bool:
+	return has_face(cell + side) or _is_counter(face_cell + side)
 
 func _is_counter(cell: Vector2i) -> bool:
 	var data := counters.get_cell_tile_data(cell)
