@@ -172,10 +172,6 @@ func _counter_svg(mask: int) -> String:
 	# only the top corners round: below an open south side the front face continues the outline
 	var radii := [r if not n and not w else 0.0, r if not n and not e else 0.0, 0.0, 0.0]
 	var out := _round_rect(x0, y0, x1, y1, radii, _fill(Palette.COUNTER_TOP) + " " + _stroke(Palette.INK, o))
-	# wood grain: a faint line where this tile meets the next one
-	var grain_top := maxf(y0, 0) + o / 2.0
-	var grain_bottom: float = T if s_ else T - o # stop short of an outline
-	out += _rect(T - 2 * SCALE, grain_top, 2 * SCALE, grain_bottom - grain_top, _fill(Palette.COUNTER_GRAIN))
 	# inside corners: both sides are counter but the diagonal isn't, so the neighbours' outlines
 	# meet here; fill in the square between them
 	for c in [[n and e and mask & 16 == 0, T - o, 0.0], [s_ and e and mask & 32 == 0, T - o, T - o],

@@ -22,7 +22,6 @@ const TRIM_EDGE := Color("B58A5A")
 
 # counters
 const COUNTER_TOP := Color("E2B57A")
-const COUNTER_GRAIN := Color(0.55, 0.35, 0.16, 0.18)
 const COUNTER_FACE := Color("7A4A2C")
 
 # decor
