@@ -433,7 +433,7 @@ func _draw_highlight() -> void:
 		_highlight_box(rect, radii, 0.0, Color(HIGHLIGHT_RIM, HIGHLIGHT_LIGHTEN), Color(HIGHLIGHT_RIM, HIGHLIGHT_RIM_ALPHA))
 		return
 	var glow := Color(1.0, 0.9, 0.4)
-	if kind == Kind.SUPPLY:
+	if kind == Kind.SUPPLY and art == null: # supplies with art glow around it, like the mixer
 		var radius := size.x / 2.0 - 4
 		for i in 6:
 			var t := float(i) / 5.0
