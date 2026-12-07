@@ -1,6 +1,8 @@
 extends Node2D
 # a cafe station , Stations are driven by main.gd: `interact(player, game)` and `tick(delta)`.
 const ItemScript = preload("res://scripts/item.gd")
+const SERVE_VISUAL_ART = preload("res://assets/sprites/stations/serve_tray.svg")
+var _mixer_icon_items: Dictionary = {}
 
 enum Kind { SUPPLY, COUNTER, MIX, SERVE, TRASH, STEAM }
 enum State { IDLE, WORKING, DONE }
@@ -66,14 +68,7 @@ func tick(delta: float) -> void:
 		jam_left = maxf(0.0, jam_left - delta)
 		queue_redraw()
 		return # paused while jammed
-	if state == State.WORKING and kind != Kind.MIX: # the mixer only moves while someone holds the button
-		work_left -= delta
-		if work_left <= 0.0:
-			state = State.DONE
-			if kind == Kind.STEAM:
-				held = ItemScript.from_id("steamed_milk")
-			else:
-				held = ItemScript.drink(recipe, mix_cold)
+	# (the mixer and the steamer only move while someone holds the button, see mix_progress)
 	queue_redraw()
 
 ## Called when a player presses INTERACT within reach. Mutates player.carried.
@@ -154,12 +149,17 @@ func take_drink(i: int):
 func _interact_steam(player, game) -> void:
 	match state:
 		State.IDLE:
-			if player.carried != null and player.carried.id == "milk":
+			var loaded := not contents.is_empty()
+			if player.carried != null and player.carried.id == "milk" and not loaded:
+				# milk goes in and waits: a hold (main.gd) starts the steaming
+				contents.append("milk")
 				player.carried = null
-				state = State.WORKING
-				work_left = 3.0
+			elif player.carried != null and player.carried.id == "milk":
+				game.announce("P%d: the steamer already has milk." % player.player_number)
 			elif player.carried != null:
 				game.announce("P%d: the steamer only takes milk." % player.player_number)
+			elif loaded:
+				player.carried = ItemScript.from_id(contents.pop_back()) # a tap takes the milk back out
 			else:
 				game.announce("P%d: the steamer needs milk." % player.player_number)
 		State.WORKING:
@@ -168,6 +168,7 @@ func _interact_steam(player, game) -> void:
 			if player.carried == null:
 				player.carried = held
 				held = null
+				contents.clear()
 				state = State.IDLE
 			else:
 				game.announce("P%d: hands full. Put that down first." % player.player_number)
@@ -208,27 +209,40 @@ func _interact_mix(player, game) -> void:
 			else:
 				game.announce("P%d: hands full. Put that down first." % player.player_number)
 
-## MIX: a full recipe is inside and nobody has started it yet.
+const STEAM_SECONDS := 3.0
+const HOLD_BAR_Y := 10.0 # top edge of the hold bar, relative to the station (raise = more negative)
+
+## MIX / STEAM: something is loaded and nobody has started it yet (a full recipe, or milk).
 func can_start() -> bool:
-	return kind == Kind.MIX and state == State.IDLE and not is_jammed() \
-			and not contents.is_empty() and _matching_recipe(contents, true) != null
+	if is_jammed() or state != State.IDLE or contents.is_empty():
+		return false
+	if kind == Kind.STEAM:
+		return contents.has("milk")
+	return kind == Kind.MIX and _matching_recipe(contents, true) != null
 
-## MIX: can a player hold the button here? (a full recipe waiting, or a drink half mixed)
+## MIX / STEAM: can a player hold the button here? (loaded and waiting, or half done)
 func can_hold() -> bool:
-	return kind == Kind.MIX and not is_jammed() and (can_start() or state == State.WORKING)
+	return (kind == Kind.MIX or kind == Kind.STEAM) and not is_jammed() and (can_start() or state == State.WORKING)
 
-## MIX: begin the drink that is in the mixer. It only moves while the button is held.
+## How long the whole job takes while the button is held.
+func work_total() -> float:
+	return recipe.work_seconds if kind == Kind.MIX and recipe != null else STEAM_SECONDS
+
+## Begin the drink in the mixer, or the milk in the steamer. It only moves while the button is held.
 func begin_mixing() -> void:
-	recipe = _matching_recipe(contents, true)
-	mix_cold = recipe.is_cold_mix(contents)
+	if kind == Kind.STEAM:
+		work_left = STEAM_SECONDS
+	else:
+		recipe = _matching_recipe(contents, true)
+		mix_cold = recipe.is_cold_mix(contents)
+		work_left = recipe.work_seconds
 	state = State.WORKING
-	work_left = recipe.work_seconds
 	queue_redraw()
 
-## MIX: add `delta` seconds of holding. Returns true on the frame the drink is finished.
+## Add `delta` seconds of holding. Returns true on the frame the job is finished.
 ## Let go and it just stays where it is, hold again to carry on.
 func mix_progress(delta: float) -> bool:
-	if kind != Kind.MIX or state != State.WORKING or is_jammed():
+	if (kind != Kind.MIX and kind != Kind.STEAM) or state != State.WORKING or is_jammed():
 		return false
 	work_left -= delta
 	queue_redraw()
@@ -236,7 +250,7 @@ func mix_progress(delta: float) -> bool:
 		return false
 	work_left = 0.0
 	state = State.DONE
-	held = ItemScript.drink(recipe, mix_cold)
+	held = ItemScript.from_id("steamed_milk") if kind == Kind.STEAM else ItemScript.drink(recipe, mix_cold)
 	return true
 
 ## A recipe whose hot or cold ingredients are exactly `have` (exact) or a superset of it (partial).
@@ -264,6 +278,8 @@ func _draw() -> void:
 	var rect := Rect2(-size / 2.0, size)
 	if has_art:
 		draw_texture_rect(art, Rect2(-24, -48, 48, 72), false)
+	elif kind == Kind.SERVE:
+		draw_texture_rect(SERVE_VISUAL_ART, rect, false)
 	elif kind != Kind.COUNTER: # counters are painted tiles now, only their items are drawn
 		draw_rect(rect, tint)
 		draw_rect(rect, Color("203144"), false, 3.0)
@@ -271,6 +287,8 @@ func _draw() -> void:
 		draw_rect(Rect2(-24, -48, 48, 72) if has_art else rect, JAM_RED)
 	var font := ThemeDB.fallback_font
 	var label_y := -54.0 if has_art else -size.y / 2.0 - 6.0
+	if kind == Kind.MIX or kind == Kind.STEAM:
+		label_y = -78.0
 	var status_y := 38.0 if has_art else 5.0
 	var bar_y := 42.0 if has_art else size.y / 2.0 - 16.0
 	var status_px := 16 if size.x >= 90.0 else 10 # narrow stations (the steamer) get smaller text
@@ -279,17 +297,13 @@ func _draw() -> void:
 	var status := ""
 	match kind:
 		Kind.MIX:
-			# one word only: HOLD while it is waiting for a hold, then just the progress bar
-			if can_hold():
-				status = "HOLD"
-			_draw_mixer_contents(22.0 if has_art else size.y / 2.0 - 22.0)
-			if state == State.WORKING and recipe:
-				var frac := float(1.0 - work_left / recipe.work_seconds)
-				draw_rect(Rect2(-size.x / 2.0 + 8, bar_y, (size.x - 16) * frac, 8), Color("203144"))
+			# no words: the bar itself says "hold here". An empty track shows while it waits for a
+			# hold, and the fill grows while someone holds (it stays put when they let go).
+			_draw_mixer_contents()
+			_draw_hold_bar_if_needed(has_art, bar_y)
 		Kind.STEAM:
-			status = ["", "STEAMING", "DONE!"][state]
-			if state == State.WORKING:
-				draw_rect(Rect2(-size.x / 2.0 + 8, bar_y, (size.x - 16) * (1.0 - work_left / 3.0), 8), Color("203144"))
+			_draw_mixer_contents() # the milk waiting inside, then the steamed milk
+			_draw_hold_bar_if_needed(has_art, bar_y)
 		Kind.SERVE:
 			for i in drink_spots.size():
 				var at := drink_spot_offset(i) + Vector2(0, 6)
@@ -312,28 +326,57 @@ func _draw() -> void:
 	if held != null:
 		held.draw_at(self, Vector2(size.x / 2.0 - 16, 10))
 
-## MIX: small sprites of the ingredients inside, in a row along the bottom of the mixer.
-## They squeeze together (overlap a little) when there are more than will fit.
-func _draw_mixer_contents(bottom_y: float) -> void:
-	var n := contents.size()
-	if n == 0:
+# Live ingredients, drawn with the same item textures as players and order tickets.
+func _draw_mixer_contents() -> void:
+	if contents.is_empty() and held == null:
 		return
-	var box := 18.0
-	var step := box if n == 1 else minf(box, (44.0 - box) / (n - 1))
-	var x := -step * (n - 1) / 2.0
-	for id in contents:
-		var steamed: bool = id == "steamed_milk" # no sprite of its own: milk with an orange glow
-		var item = ItemScript.from_id("milk" if steamed else id)
-		var at := Vector2(x, bottom_y)
-		if steamed:
-			var sb := StyleBoxFlat.new()
-			sb.bg_color = Color(0.95, 0.55, 0.16, 0.0)
-			sb.set_corner_radius_all(4)
-			sb.shadow_color = Color(0.95, 0.55, 0.16, 0.7)
-			sb.shadow_size = 5
-			draw_style_box(sb, item.drawn_rect(at, box).grow(1))
-		item.draw_at(self, at, box)
-		x += step
+	var count := 1 if state == State.DONE and held != null else contents.size()
+	var step := minf(23.0, 78.0 / maxf(1.0, float(count)))
+	var width := step * count + 8.0
+	var panel := Rect2(-width / 2.0, -73, width, 25)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("f4ecd8")
+	style.border_color = Color("26313d")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(5)
+	draw_style_box(style, panel)
+	if state == State.DONE and held != null:
+		held.draw_at(self, Vector2(0, -50), 21.0)
+		return
+	for i in contents.size():
+		var id: String = contents[i]
+		if not _mixer_icon_items.has(id):
+			if not ItemScript.INGREDIENTS.has(id):
+				continue
+			_mixer_icon_items[id] = ItemScript.from_id(id)
+		var x := (float(i) - (float(count) - 1.0) / 2.0) * step
+		_mixer_icon_items[id].draw_at(self, Vector2(x, -50), minf(21.0, step - 2.0))
+
+## Mixer and steamer: show the hold bar whenever there is something to hold for.
+func _draw_hold_bar_if_needed(has_art: bool, bar_y: float) -> void:
+	if not can_hold():
+		return
+	var frac := 0.0
+	if state == State.WORKING:
+		frac = clampf(1.0 - work_left / work_total(), 0.0, 1.0)
+	# across the middle of the machine itself (art stations draw from y -48 to +24), so it is easy to spot
+	_draw_hold_bar(Rect2(-24.0, HOLD_BAR_Y if has_art else bar_y, 48.0, 12.0), frac)
+
+## MIX: the chunky hold-to-mix progress bar: dark rounded track, white outline, bright fill
+## that goes from yellow to green as it fills.
+func _draw_hold_bar(r: Rect2, frac: float) -> void:
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color("1c2636")
+	track.set_corner_radius_all(6)
+	track.border_color = Color.WHITE
+	track.set_border_width_all(2)
+	draw_style_box(track, r)
+	if frac > 0.0:
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = Color("ffd54a").lerp(Color("5bd36a"), frac)
+		fill.set_corner_radius_all(4)
+		var inner := r.grow(-3.0)
+		draw_style_box(fill, Rect2(inner.position, Vector2(maxf(inner.size.y, inner.size.x * frac), inner.size.y)))
 
 ## Soft glow hugging the station a player is about to interact with: fades out from the edges.
 func _draw_highlight() -> void:

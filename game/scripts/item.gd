@@ -50,8 +50,14 @@ static var _icons := {}
 # returns null if there's no art for it yet, so callers can fall back to the coloured circle
 func get_icon() -> Texture2D:
 	var key := id.to_lower().replace(" ", "_")
+	if kind == Kind.DRINK and cold:
+		key = "iced_" + key # cold drinks have their own art (drinks/iced_<name>.svg)
 	if not _icons.has(key):
 		var path := "res://assets/sprites/items/%s.png" % key
+		if kind == Kind.DRINK:
+			var drink_path := "res://assets/sprites/drinks/%s.svg" % key
+			if ResourceLoader.exists(drink_path):
+				path = drink_path
 		_icons[key] = load(path) if ResourceLoader.exists(path) else null
 	return _icons[key]
 
@@ -74,7 +80,8 @@ func drawn_rect(at: Vector2, box_px := 22.0) -> Rect2:
 	if icon == null:
 		return Rect2(at - Vector2(box_px / 2.0, box_px), Vector2(box_px, box_px))
 	if not _icon_rects.has(icon):
-		_icon_rects[icon] = Rect2(icon.get_image().get_used_rect())
+		var img := icon.get_image()
+		_icon_rects[icon] = Rect2(img.get_used_rect()) if img != null and not img.is_empty() else Rect2(Vector2.ZERO, icon.get_size())
 	var src: Rect2 = _icon_rects[icon]
 	var dest_size := src.size * (box_px / maxf(src.size.x, src.size.y))
 	return Rect2(at - Vector2(dest_size.x / 2.0, dest_size.y), dest_size)

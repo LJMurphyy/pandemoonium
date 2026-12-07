@@ -107,7 +107,11 @@ func _process(_delta: float) -> void:
 	var icon: Texture2D = carried.get_icon() if carried != null else null
 	carried_sprite.texture = icon
 	carried_sprite.flip_h = visual.flip_h
-	if icon != null and icon.get_height() == 288:
+	if icon != null and carried != null and (carried.kind == 1 or carried.id == "steamed_milk"):
+		carried_sprite.scale = Vector2.ONE * (28.0 / maxf(icon.get_width(), icon.get_height()))
+		carried_sprite.offset = Vector2.ZERO
+		carried_sprite.position = Vector2(-17 if visual.flip_h else 17, -12)
+	elif icon != null and icon.get_height() == 288:
 		carried_sprite.scale = Vector2(0.14, 0.14)
 		carried_sprite.offset = Vector2(0, -40) # bottom of the object (y 184 on the artboard) sits on the sprite's origin
 		carried_sprite.position = Vector2(-12 if visual.flip_h else 12, -6)

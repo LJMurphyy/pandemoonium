@@ -111,6 +111,7 @@ func _ready() -> void:
 	order_manager = ORDER_MANAGER_SCRIPT.new()
 	add_child(order_manager)
 	hud.order_manager = order_manager
+	hud.recipe_resources = RECIPES
 	order_manager.shift_ended.connect(_shift_ended)
 	for r in RECIPES:
 		order_manager.menu.append(r.display_name)
@@ -166,6 +167,8 @@ func _add_station(kind: int, label: String, pos: Vector2, size: Vector2, tint: C
 	if kind == WORKSTATION_SCRIPT.Kind.MIX:
 		st.recipes = RECIPES
 		st.set_art(MIXER_ART)
+	if kind == WORKSTATION_SCRIPT.Kind.TRASH:
+		st.set_art(preload("res://assets/sprites/stations/trash.png"))
 	world.add_child(st)
 	stations.append(st)
 
@@ -199,6 +202,18 @@ func _build_stations() -> void:
 		if art_sprite != null:
 			stations.back().set_art(art_sprite.texture)
 		marker.hide() # the real station draws itself in its place
+	# Station visual polish: register (decorative; existing customer queue is unchanged).
+	var register_marker := world.get_node("Stations/Register") as Node2D
+	var register_art := Sprite2D.new()
+	register_art.texture = preload("res://assets/sprites/stations/register.svg")
+	register_art.scale = Vector2(0.25, 0.25)
+	register_art.position = Vector2(0, -12)
+	register_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	register_marker.add_child(register_art)
+	(register_marker.get_node("Box") as ColorRect).hide()
+	var register_label := register_marker.get_node("Label") as Label
+	register_label.position.y = -58
+	register_label.add_theme_color_override("font_color", Color.WHITE)
 	_build_counter_tiles()
 
 ## Every counter-top tile painted in World.tscn (PaintedTiles, source 2) is a place to set ONE item down and pick it back up, as long as
@@ -716,6 +731,10 @@ func _begin_hold(p) -> bool:
 
 ## Stop holding. The mixer keeps its progress. `quiet` skips the rumble-stop (the "done" tap
 ## already stops it).
+## The mixer rumbles firmly, the steamer softly.
+func _hold_rumble(st) -> String:
+	return "rumble" if st.kind == WORKSTATION_SCRIPT.Kind.MIX else "rumble_soft"
+
 func _end_hold(id: String, p, quiet := false) -> void:
 	if p.hold_rumbling and not quiet:
 		_haptic(id, "rumble_stop")
@@ -743,9 +762,10 @@ func _tick_hold(id: String, p, delta: float) -> void:
 		st.begin_mixing()
 	if not p.hold_rumbling:
 		p.hold_rumbling = true
-		_haptic(id, "rumble", st.work_left) # the phone rumbles for as long as they hold
+		_haptic(id, _hold_rumble(st), st.work_left) # the phone rumbles for as long as they hold
 	if st.mix_progress(delta):
-		bell_sfx.play() # ding: a drink is ready in the mixer
+		if st.kind == WORKSTATION_SCRIPT.Kind.MIX:
+			bell_sfx.play() # ding: a drink is ready in the mixer
 		_haptic(id, "done")
 		_end_hold(id, p, true)
 
@@ -789,7 +809,7 @@ func _pause_rumbles(paused: bool) -> void:
 			if paused:
 				_haptic(str(id), "rumble_stop")
 			elif is_instance_valid(p.hold_target):
-				_haptic(str(id), "rumble", p.hold_target.work_left)
+				_haptic(str(id), _hold_rumble(p.hold_target), p.hold_target.work_left)
 
 ## Called by the SERVE station when a player puts a drink down (it has checked there's a free
 ## drink spot). The serve counts right away; the drink then waits on the counter until the
