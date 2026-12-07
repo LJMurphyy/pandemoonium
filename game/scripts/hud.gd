@@ -16,7 +16,8 @@ const COLD_COL := Color("4a90d9")
 ## main.gd hands over the menu (same recipe resources the mixer uses).
 var recipe_resources: Array = []
 
-const PANEL := Color(0.078, 0.11, 0.157, 0.86) # rgba(20, 28, 40, .86)
+const PANEL := Color(0.122, 0.149, 0.141, 0.94) # chalkboard black-green, like the CoHo menu boards
+const WOOD_BORDER := Color("c48a47") # honey-wood frame
 const CREAM := Color("FFF6E8")
 const MUTED := Color("A9B8D6")
 const GAIN := Color("6FCF7A")
@@ -95,8 +96,8 @@ func _panel_style(pad_h: int, radius_override: int) -> StyleBoxFlat:
 	s.bg_color = PANEL
 	s.set_corner_radius_all(18 if radius_override == 0 else radius_override)
 	s.corner_detail = 10
-	s.set_border_width_all(3)
-	s.border_color = INK
+	s.set_border_width_all(4)
+	s.border_color = WOOD_BORDER
 	s.content_margin_left = pad_h
 	s.content_margin_right = pad_h
 	return s
