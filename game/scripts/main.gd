@@ -204,7 +204,7 @@ func _build_stations() -> void:
 	# Station visual polish: register (decorative; existing customer queue is unchanged).
 	var register_marker := world.get_node("Stations/Register") as Node2D
 	var register_art := Sprite2D.new()
-	register_art.texture = preload("res://assets/sprites/stations/register.svg")
+	register_art.texture = preload("res://assets/sprites/stations/register.png")
 	register_art.scale = Vector2(0.25, 0.25)
 	register_art.position = Vector2(0, -12)
 	register_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
