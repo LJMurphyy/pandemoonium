@@ -285,20 +285,10 @@ func _draw() -> void:
 		draw_rect(rect, Color("203144"), false, 3.0)
 	if is_jammed():
 		draw_rect(Rect2(-24, -48, 48, 72) if has_art else rect, JAM_RED)
-	var font := ThemeDB.fallback_font
-	var label_y := -54.0 if has_art else -size.y / 2.0 - 6.0
-	if kind == Kind.MIX or kind == Kind.STEAM:
-		label_y = -78.0
-	var status_y := 38.0 if has_art else 5.0
+	# No name or status text on stations: the art, contents, progress bars and jam overlay say it all.
 	var bar_y := 42.0 if has_art else size.y / 2.0 - 16.0
-	var status_px := 16 if size.x >= 90.0 else 10 # narrow stations (the steamer) get smaller text
-	if kind != Kind.MIX: # the mixer shows what is inside instead of a name
-		draw_string(font, Vector2(-size.x / 2.0 + 6, label_y), station_name, HORIZONTAL_ALIGNMENT_LEFT, size.x, 14, Color.WHITE)
-	var status := ""
 	match kind:
 		Kind.MIX:
-			# no words: the bar itself says "hold here". An empty track shows while it waits for a
-			# hold, and the fill grows while someone holds (it stays put when they let go).
 			_draw_mixer_contents()
 			_draw_hold_bar_if_needed(has_art, bar_y)
 		Kind.STEAM:
@@ -318,11 +308,8 @@ func _draw() -> void:
 				var h: float = items[i].drawn_rect(Vector2.ZERO, 26.0).size.y
 				items[i].draw_at(self, outline_rect.get_center() + Vector2(shift, h / 2.0), 26.0)
 	if is_jammed():
-		status = "JAMMED"
 		var bar_w := 40.0 if has_art else size.x - 16.0
 		_draw_jam_bar(Rect2(-bar_w / 2.0, bar_y if has_art else size.y / 2.0 + 3.0, bar_w, 6))
-	if not status.is_empty():
-		draw_string(font, Vector2(-size.x / 2.0 + 8, status_y), status, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12, status_px, Color("1c2636") if not has_art else Color.WHITE)
 	if held != null:
 		held.draw_at(self, Vector2(size.x / 2.0 - 16, 10))
 
