@@ -1,11 +1,11 @@
-[gd_resource type="TileSet" format=3]
+[gd_resource type="TileSet" format=3 uid="uid://cn8djrktlycvm"]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/cafe/floor.png" id="1_krvou"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/cafe/planks.png" id="2_d8h1a"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/cafe/wall.png" id="3_6f62e"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/cafe/wall_trim.png" id="4_5qsnh"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/cafe/counter.png" id="5_carcw"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/cafe/counter_front.png" id="6_vb60f"]
+[ext_resource type="Texture2D" uid="uid://bhmw4hid05hom" path="res://assets/sprites/tiles/cafe/floor.png" id="1_krvou"]
+[ext_resource type="Texture2D" uid="uid://80a4ej2bi3s1" path="res://assets/sprites/tiles/cafe/planks.png" id="2_d8h1a"]
+[ext_resource type="Texture2D" uid="uid://du7xewak7yenc" path="res://assets/sprites/tiles/cafe/wall.png" id="3_6f62e"]
+[ext_resource type="Texture2D" uid="uid://too2wxdwtxxk" path="res://assets/sprites/tiles/cafe/wall_trim.png" id="4_5qsnh"]
+[ext_resource type="Texture2D" uid="uid://f4jqam84grus" path="res://assets/sprites/tiles/cafe/counter.png" id="5_carcw"]
+[ext_resource type="Texture2D" uid="uid://dfip1ci0s7icw" path="res://assets/sprites/tiles/cafe/counter_front.png" id="6_vb60f"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_aysrg"]
 texture = ExtResource("1_krvou")
