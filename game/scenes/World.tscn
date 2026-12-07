@@ -136,7 +136,7 @@ y_sort_enabled = true
 position = Vector2(168, 552)
 texture = ExtResource("20_2pad8")
 height = 68.0
-base_y = 34.0
+base_y = 24.0
 shadow = false
 
 [node name="Cups" parent="Props" unique_id=2076634865 instance=ExtResource("19_agajo")]
