@@ -37,6 +37,9 @@ var highlighted := false:        # a player is currently targeting this station 
 var jam_left := 0.0
 var jam_total := 1.0
 const JAM_RED := Color(0.9, 0.18, 0.18, 0.55) # drawn over a jammed station
+const JAM_PUFFS := 6          # steam puffs rising from a jammed station
+const JAM_PUFF_SECONDS := 1.4 # how long one puff takes to rise and fade
+var _jam_time := 0.0          # drives the steam animation, only runs while jammed
 var art: Texture2D = null        # optional sprite (192x288, see docs/STYLE_GUIDE.md); replaces the tinted box
 
 func setup(p_kind: int, p_name: String, pos: Vector2, p_size: Vector2, p_tint: Color) -> void:
@@ -66,6 +69,7 @@ func is_jammed() -> bool:
 func tick(delta: float) -> void:
 	if jam_left > 0.0:
 		jam_left = maxf(0.0, jam_left - delta)
+		_jam_time += delta
 		queue_redraw()
 		return # paused while jammed
 	# (the mixer and the steamer only move while someone holds the button, see mix_progress)
@@ -273,6 +277,7 @@ func _draw() -> void:
 		if is_jammed():
 			draw_circle(Vector2.ZERO, size.x / 2.0 - 4, JAM_RED)
 			_draw_jam_bar(Rect2(-size.x / 2.0 + 4, size.x / 2.0, size.x - 8, 5))
+			_draw_jam_steam(-30.0 if art != null else -size.y / 2.0)
 		return
 	var has_art := art != null
 	var rect := Rect2(-size / 2.0, size)
@@ -310,6 +315,7 @@ func _draw() -> void:
 	if is_jammed():
 		var bar_w := 40.0 if has_art else size.x - 16.0
 		_draw_jam_bar(Rect2(-bar_w / 2.0, bar_y if has_art else size.y / 2.0 + 3.0, bar_w, 6))
+		_draw_jam_steam(-40.0 if has_art else -size.y / 2.0)
 	if held != null:
 		held.draw_at(self, Vector2(size.x / 2.0 - 16, 10))
 
@@ -392,6 +398,18 @@ func _draw_highlight() -> void:
 	box.shadow_color = Color(glow, 0.55)
 	box.shadow_size = 8
 	draw_style_box(box, r.grow(1))
+
+## Sabotage: puffs of steam rise from the top of a jammed station, each one growing and fading as it
+## goes. `top_y` is where they start (relative to the station). Drawn from time alone, no particles.
+func _draw_jam_steam(top_y: float) -> void:
+	for i in JAM_PUFFS:
+		var phase := fposmod(_jam_time / JAM_PUFF_SECONDS + float(i) / JAM_PUFFS, 1.0) # 0 = just born, 1 = gone
+		var sway := sin(_jam_time * 2.5 + float(i) * 2.1) * 4.0 * phase
+		var at := Vector2((float(i) - (JAM_PUFFS - 1) / 2.0) * 4.0 + sway, top_y - phase * 34.0)
+		var radius := 3.0 + phase * 7.0
+		var fade := clampf(1.0 - phase, 0.0, 1.0)
+		draw_circle(at, radius + 1.5, Color(0.55, 0.6, 0.7, 0.35 * fade)) # soft edge so it reads on light floors
+		draw_circle(at, radius, Color(1.0, 1.0, 1.0, 0.85 * fade))
 
 ## Countdown for a jammed station: full when it's just been jammed, empty when it works again.
 func _draw_jam_bar(r: Rect2) -> void:
