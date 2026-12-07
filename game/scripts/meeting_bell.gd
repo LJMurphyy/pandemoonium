@@ -11,6 +11,13 @@ var seconds := 0
 var used := 0
 var maximum := 2
 var busy := false
+## A press right now would ring it (main.gd sets it): it glows like a targeted station.
+var highlighted := false:
+	set(value):
+		if value != highlighted:
+			highlighted = value
+			queue_redraw()
+const GLOW := Color(1.0, 0.9, 0.4) # the stations' highlight colour (workstation.gd)
 
 func update_status(cooldown: float, calls: int, limit: int, active: bool) -> void:
 	seconds = ceili(cooldown)
@@ -39,6 +46,14 @@ func _draw() -> void:
 	var radii := Vector2(_bell_bounds.size.x * PEDESTAL_WIDTH, _bell_bounds.size.x * PEDESTAL_WIDTH * PEDESTAL_DEPTH) / 2.0
 	var top := Vector2(_bell_bounds.get_center().x, _bell_bounds.end.y - radii.y * 0.4)
 	GroundShadow.draw_at(self, top + Vector2(0, PEDESTAL_THICK + radii.y * 0.6), radii.x * 2.1)
+	if highlighted:
+		# soft rings around the base, fading outward
+		var centre := top + Vector2(0, PEDESTAL_THICK / 2.0)
+		for i in range(5, -1, -1):
+			var t := i / 5.0
+			var grow := 2.0 + 8.0 * t
+			var ring := GroundShadow.ellipse(centre, radii + Vector2(grow, grow * PEDESTAL_DEPTH * 2.0 + PEDESTAL_THICK / 2.0))
+			draw_colored_polygon(ring.slice(0, -1), Color(GLOW, 0.16 * (1.0 - t) + 0.02))
 	for layer in [[top + Vector2(0, PEDESTAL_THICK), PEDESTAL_SIDE], [top, PEDESTAL_TOP]]:
 		var pts := GroundShadow.ellipse(layer[0], radii)
 		draw_colored_polygon(pts.slice(0, -1), layer[1])

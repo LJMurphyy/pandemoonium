@@ -38,7 +38,7 @@ var round_music_tween: Tween
 ## Music levels are normalized: each track's volume_db brings it to about -21 dBFS (measured
 ## loudness), so lobby, round and win music all sound equally loud. Re-measure if a track changes.
 const ROUND_MUSIC_DB := -2.0 # round_bgm.mp3 measures -18.9 dBFS (quiet start, builds up)
-const MEETING_MUSIC_DB := -60.0 # round music goes silent under the meeting music (keeps its place)
+const MEETING_MUSIC_DB := -60.0 # round music fades to this, then pauses through a meeting
 const EMERGENCY_MUSIC_DB := 4.0 # emergency_meeting.mp3 measures -25.4 dBFS
 const GONG_DB := 0.0 # undertaker_gong.mp3 measures -19.7 dBFS, a touch over the music on purpose
 var meeting_state := "idle"
@@ -62,6 +62,7 @@ var solo := false
 var hud: Control # order tickets, points, clock (hud.gd), drawn above the world
 var world: Node2D # the World.tscn scene: map, collision, spawns, markers
 var characters: Dictionary = {}
+var player_names: Dictionary = {} # player id -> the name they typed on their phone (from the server)
 var role_map: Dictionary = {}
 var phase := "lobby"
 var stations: Array = []
@@ -170,6 +171,7 @@ func _build_stations() -> void:
 		tile.capacity = 1
 		tile.stand_rects.assign(spot["stand"])
 		tile.outline_rect = spot["outline"]
+		tile.highlight_shape = spot["top"]
 		tile.reach_extra = 20.0 # a player can be at the far edge of the neighbouring tile
 
 ## The player's body (collider) sits 10 px above the node origin, see player.gd. Pressed against
@@ -229,14 +231,17 @@ func _network_message(msg: Dictionary) -> void:
 			connected_players[id] = int(msg.get("number", 1))
 			if not eliminated.has(id):
 				_spawn_player(id, int(msg.get("number", 1)))
-				if characters.has(id):
-					characters[id].display_name = str(msg.get("name", ""))
+				_remember_name(id, str(msg.get("name", "")))
 				if phase == "playing" and characters.has(id):
 					characters[id].impostor = role_map.get(id) == "impostor"
 					if meeting_state != "idle":
 						characters[id].set_physics_process(false)
 			if phase != "lobby":
 				_send_meeting(id)
+		"players": # the roster, with everyone's names
+			for entry in msg.get("players", []):
+				if entry is Dictionary:
+					_remember_name(str(entry.get("id", "")), str(entry.get("name", "")))
 		"player_left":
 			var id := str(msg.get("playerId", ""))
 			connected_players.erase(id)
@@ -270,10 +275,12 @@ func _spawn_player(id: String, number: int) -> void:
 	p.bounds = world.get_play_bounds()
 	world.add_child(p)
 	characters[id] = p
+	p.display_name = str(player_names.get(id, ""))
 
 func _start_round() -> void:
 	phase = "playing"
 	round_music.volume_db = -40.0
+	round_music.stream_paused = false # a meeting may have paused it last round
 	round_music.play() # from the top each round
 	_fade_round_music(ROUND_MUSIC_DB, 1.5)
 	station_users.clear()
@@ -431,7 +438,7 @@ func _call_meeting(id: String) -> void:
 
 func _set_meeting_pause(value: bool) -> void:
 	if phase == "playing":
-		_fade_round_music(MEETING_MUSIC_DB if value else ROUND_MUSIC_DB, 0.6)
+		_pause_round_music(value)
 	_meeting_music(value)
 	_pause_rumbles(value)
 	order_manager.set_paused(value)
@@ -465,7 +472,7 @@ func _resolve_meeting() -> void:
 	meeting_result = "No one was voted out."
 	if not winner.is_empty():
 		eliminated[winner] = true
-		meeting_result = "%s was voted out." % meeting_names.get(winner, "P%d" % int(meeting_voters[winner]))
+		meeting_result = "%s was voted out." % meeting_names.get(winner, "Player %d" % int(meeting_voters[winner]))
 		# Nobody is told whether that was the impostor: the results screen reveals it.
 		if role_map.get(winner) == "impostor":
 			impostor_caught = true
@@ -494,9 +501,22 @@ func _tick_meeting(delta: float) -> void:
 		meeting_sync = 0.0
 		_sync_meeting()
 
-## The player's chosen name, or "P2" if they didn't set one.
+## The player's chosen name, or "Player 2" if there isn't one (solo test).
 func _player_name(p) -> String:
-	return p.display_name if not p.display_name.is_empty() else "P%d" % p.player_number
+	if not p.display_name.is_empty():
+		return p.display_name
+	for id in characters:
+		if characters[id] == p and not str(player_names.get(id, "")).is_empty():
+			return player_names[id]
+	return "Player %d" % p.player_number
+
+## Keep a player's name, and put it on their cow if it's spawned.
+func _remember_name(id: String, player_name: String) -> void:
+	if id.is_empty() or player_name.is_empty():
+		return
+	player_names[id] = player_name
+	if characters.has(id):
+		characters[id].display_name = player_name
 
 func _send_meeting(id: String) -> void:
 	var candidates: Array = []
@@ -529,11 +549,16 @@ func _update_targets() -> void:
 ## Glow every station someone is targeting.
 func _refresh_highlights() -> void:
 	var targeted: Array = []
+	var bell := false
 	for p in characters.values():
-		if p.target != null:
+		if phase == "playing" and meeting_state == "idle" and _bell_wins(p):
+			bell = true # the press goes to the bell, not their station
+		elif p.target != null:
 			targeted.append(p.target)
 	for st in stations:
 		st.highlighted = targeted.has(st)
+	if is_instance_valid(bell_visual):
+		bell_visual.highlighted = bell
 
 func _clear_targets() -> void:
 	for p in characters.values():
@@ -808,6 +833,21 @@ func _fade_round_music(db: float, seconds: float) -> void:
 		round_music_tween.tween_callback(round_music.stop)
 
 ## Emergency meeting music: starts from the top once the meeting room shows, fades out when it ends.
+## A meeting: the round music fades out quickly and pauses where it is; when the meeting is
+## over it carries on from that spot.
+func _pause_round_music(paused: bool) -> void:
+	if round_music == null:
+		return
+	if round_music_tween:
+		round_music_tween.kill()
+	round_music_tween = create_tween()
+	if paused:
+		round_music_tween.tween_property(round_music, "volume_db", MEETING_MUSIC_DB, 0.4)
+		round_music_tween.tween_callback(func(): round_music.stream_paused = true)
+	else:
+		round_music.stream_paused = false
+		round_music_tween.tween_property(round_music, "volume_db", ROUND_MUSIC_DB, 0.6)
+
 func _meeting_music(on: bool) -> void:
 	if meeting_music == null:
 		return

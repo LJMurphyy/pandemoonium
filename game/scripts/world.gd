@@ -32,6 +32,9 @@ const COW_SPACING := 56 # px between standing cows (bodies are 34 px wide, plus 
 ## A counter tile counts as covered when a station or prop overlaps this share of it.
 const COVERED_SHARE := 0.2
 const NEXT_TO: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
+## How the counter tiles are drawn (tools/build_cafe_tiles.gd OUTLINE and CORNER, in screen px).
+const COUNTER_OUTLINE := 3.0
+const COUNTER_CORNER := 8.0
 
 @onready var floor_layer: TileMapLayer = $Visuals/Floor
 @onready var counter_layer: TileMapLayer = $Visuals/Counters
@@ -105,8 +108,26 @@ func get_counter_spots() -> Array:
 		if stand.is_empty():
 			continue
 		spots.append({"rect": rect, "stand": stand,
-			"outline": Rect2(-TILE / 2.0, -TILE / 2.0, TILE, TILE)})
+			"outline": Rect2(-TILE / 2.0, -TILE / 2.0, TILE, TILE), "top": counter_top_shape(cell)})
 	return spots
+
+## The countertop on a counter tile, as the tile art draws it, relative to the tile centre:
+##   rect   the top inside its ink outline (sides joined to another counter run to the edge)
+##   radii  corner radii [top-left, top-right, bottom-right, bottom-left]: only a top corner where
+##          the counter really ends is round (the front face carries on below the bottom ones)
+func counter_top_shape(cell: Vector2i) -> Dictionary:
+	var joined := func(step: Vector2i) -> bool: return tile_kind(cell + step) == "counter"
+	var n: bool = joined.call(Vector2i.UP)
+	var e: bool = joined.call(Vector2i.RIGHT)
+	var s: bool = joined.call(Vector2i.DOWN)
+	var w: bool = joined.call(Vector2i.LEFT)
+	var half := TILE / 2.0
+	var o := COUNTER_OUTLINE
+	var top_left := Vector2(-half + (0.0 if w else o), -half + (0.0 if n else o))
+	var bottom_right := Vector2(half - (0.0 if e else o), half - (0.0 if s else o))
+	var r := COUNTER_CORNER - o / 2.0 # the outline's inner edge
+	return {"rect": Rect2(top_left, bottom_right - top_left),
+		"radii": [r if not n and not w else 0.0, r if not n and not e else 0.0, 0.0, 0.0]}
 
 # --- stations and markers ----------------------------------------------------
 

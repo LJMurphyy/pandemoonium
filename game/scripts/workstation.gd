@@ -48,6 +48,12 @@ var reach_extra := 0.0           # targeting: extra px this station can be reach
 ## Each entry is null or {"drink": item, "customer": customer}. main.gd fills and empties it.
 var drink_spots: Array = [null, null]
 var work_left := 0.0
+## The highlight on the tile a player is about to use (see _draw_highlight()).
+const HIGHLIGHT_RIM := Color("FFF3DE")   # warm white
+const HIGHLIGHT_LIGHTEN := 0.08          # how much of that goes over the countertop inside the rim
+## COUNTER: the countertop to highlight, relative to this node: {"rect", "radii": [tl, tr, br, bl]}
+## (main.gd sets it from world.gd counter_top_shape()).
+var highlight_shape := {}
 var highlighted := false:        # a player is currently targeting this station (main.gd sets it)
 	set(value):
 		if value != highlighted:
@@ -415,19 +421,18 @@ func _draw_opening(rect: Rect2, rim_color: Color, hole_color: Color) -> void:
 	draw_style_box(hole, rect.grow(-10))
 	draw_rect(Rect2(rect.position + Vector2(14, 12), Vector2(rect.size.x - 28, 3)), Color(1, 1, 1, 0.08))
 
-## Soft glow hugging the station a player is about to interact with: fades out from the edges.
+## Highlight on what a player is about to use: a counter spot's countertop, or a glow around a station.
 func _draw_highlight() -> void:
 	if not highlighted:
 		return
-	var glow := Color(1.0, 0.9, 0.4)
 	if kind == Kind.COUNTER:
-		# counter spaces just get a thin light-grey outline with a faint glow, so nothing is covered up
-		var white := Color("8c9bae") # the light grey-blue of the diagonal shine on the tile
-		var edge := outline_rect.grow(-1.0)
-		for i in 3: # faint halo: wide and nearly clear, narrowing toward the line
-			draw_rect(edge, Color(white, 0.05 + 0.03 * i), false, 6.0 - 2.0 * i)
-		draw_rect(edge, Color(white, 0.7), false, 1.5)
+		# Traces the countertop exactly (its rect and rounded corners), never past it: the granite
+		# a shade lighter, inside a warm-white rim.
+		var rect: Rect2 = highlight_shape.get("rect", outline_rect.grow(-3.0))
+		var radii: Array = highlight_shape.get("radii", [0.0, 0.0, 0.0, 0.0])
+		_highlight_box(rect, radii, 0.0, Color(HIGHLIGHT_RIM, HIGHLIGHT_LIGHTEN), Color(HIGHLIGHT_RIM, 0.95))
 		return
+	var glow := Color(1.0, 0.9, 0.4)
 	if kind == Kind.SUPPLY:
 		var radius := size.x / 2.0 - 4
 		for i in 6:
@@ -442,6 +447,21 @@ func _draw_highlight() -> void:
 	box.shadow_color = Color(glow, 0.55)
 	box.shadow_size = 8
 	draw_style_box(box, r.grow(1))
+
+## `rect` shrunk by `inset` (its corner radii shrink with it), filled and/or with a 2 px border.
+func _highlight_box(rect: Rect2, radii: Array, inset: float, fill: Color, border: Color) -> void:
+	var box := StyleBoxFlat.new()
+	box.draw_center = fill.a > 0.0
+	box.bg_color = fill
+	box.border_color = border
+	box.set_border_width_all(2 if border.a > 0.0 else 0)
+	box.corner_radius_top_left = maxi(0, roundi(radii[0] - inset))
+	box.corner_radius_top_right = maxi(0, roundi(radii[1] - inset))
+	box.corner_radius_bottom_right = maxi(0, roundi(radii[2] - inset))
+	box.corner_radius_bottom_left = maxi(0, roundi(radii[3] - inset))
+	box.corner_detail = 12
+	box.anti_aliasing = true
+	draw_style_box(box, rect.grow(-inset))
 
 ## Countdown for a jammed station: full when it's just been jammed, empty when it works again.
 func _draw_jam_bar(r: Rect2) -> void:
