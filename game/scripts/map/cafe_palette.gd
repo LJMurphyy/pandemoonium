@@ -9,24 +9,27 @@ const INK_DARK := Color("1C2636")     # outlines on metal decor like the service
 const CREAM := Color("FFF6E8")
 
 # floor
-const CHECK_LIGHT := Color("EAD9BD")
-const CHECK_DARK := Color("DFCBA9")
 const PLANK := Color("A4714A")
 const PLANK_SEAM := Color("8F603C")
 
 # walls
-const WALL := Color("2F5F5A")
-const WALL_STRIPE := Color("2B5853")
-const TRIM := Color("E8D9C0")
-const TRIM_EDGE := Color("B58A5A")
+const WALL := Color("C98B4E")
+const WALL_STRIPE := Color("B17741")   # seam between wall boards
+const TRIM := Color("D9A15F")          # wooden rail along the bottom of the wall
+const TRIM_EDGE := Color("8A5A3B")
+
+# windows (scripts/map/decor/window.gd)
+const WINDOW_FRAME := Color("E8E4DA")
+const SKY := Color("BFE0D4")
+const TREE_LIGHT := Color("7FB58A")
+const TREE_DARK := Color("6FA67C")
+const TREE_PALE := Color("8CC096")
 
 # counters
-const COUNTER_TOP := Color("E2B57A")
-const COUNTER_FACE := Color("7A4A2C")
+const COUNTER_TOP := Color("4A423C")   # the tiles use Logan's granite; this is for drawn counters (meeting alert)
+const COUNTER_FACE := Color("D9A15F")  # the tiles use Logan's wood; this is for drawn counters and the terrain swatch
 
 # decor
-const BULB := Color("FFD27A")
-const WIRE := Color("1C2A28")
 const MAT_EDGE := Color("E6C69D")
 const SHADOW := Color(0.16, 0.08, 0.04, 0.28)
 

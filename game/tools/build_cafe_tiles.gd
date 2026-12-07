@@ -5,7 +5,7 @@ extends SceneTree
 ##   /Applications/Godot.app/Contents/MacOS/Godot --headless --path game -s res://tools/build_cafe_tiles.gd
 ##
 ## Writes (into assets/sprites/tiles/cafe/):
-##   floor.png      checkerboard kitchen floor            kind "floor"   (walkable)
+##   floor.png      Logan's stone floor tile, glare removed   kind "floor"   (walkable)
 ##   planks.png     wooden floor of the customer area     kind "planks"  (customers only)
 ##   wall.png       back wall                             kind "wall"    (solid)
 ##   wall_trim.png  lowest wall row, with the cream trim   kind "wall"    (solid)
@@ -46,10 +46,10 @@ const CORNER := 8.0         # radius of a counter's outer corners
 const FACE := 20.0          # height of a counter's front face (on the floor tile below it)
 const FACE_SHADOW := 8.0    # shadow the counter casts on the floor, below its face
 const FACE_SHADOW_COLOR := Color(0.16, 0.08, 0.04, 0.22)
-const WALL_STRIPE_EVERY := 24.0
-const WALL_STRIPE_W := 4.0
-const TRIM_TOP := 12.0      # wall_trim: teal above this line
-const TRIM_EDGE_W := 5.0    # wall_trim: brown edge on top of the cream trim
+const WALL_STRIPE_EVERY := 48.0 # a seam between wall boards, one per tile
+const WALL_STRIPE_W := 2.0
+const TRIM_TOP := 12.0      # wall_trim: wall above this line, the wooden rail below
+const TRIM_EDGE_W := 4.0    # wall_trim: dark edge on top of the rail
 const PLANK_SEAM_W := 2.0
 const PLANK_LINE_EVERY := 24.0
 
@@ -60,6 +60,8 @@ const PLANK_LINE_EVERY := 24.0
 ## The 47 counter pieces, in atlas order (see _counter_masks()).
 var COUNTER_MASKS: Array[int] = _counter_masks()
 const ATLAS_COLUMNS := 8
+## Counter tops and fronts are drawn in this colour, then textured with Logan's art (_textured()).
+const TEXTURE_KEY := Color.WHITE
 
 const TERRAIN_SET := 0
 const TERRAIN_COUNTER := 0
@@ -69,19 +71,28 @@ enum Src { FLOOR, PLANKS, WALL, WALL_TRIM, COUNTER, COUNTER_FRONT }
 
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
-	_save(_svg_tile(_floor_svg()), "floor.png")
+	_save(clean_floor(), "floor.png")
 	_save(_svg_tile(_planks_svg()), "planks.png")
 	_save(_svg_tile(_wall_svg(false)), "wall.png")
 	_save(_svg_tile(_wall_svg(true)), "wall_trim.png")
 	var rows := ceili(COUNTER_MASKS.size() / float(ATLAS_COLUMNS))
 	var atlas := Image.create_empty(T * ATLAS_COLUMNS, T * rows, false, Image.FORMAT_RGBA8)
+	var granite := clean_granite()
+	var granite_at := func(x: int, _y_in_fill: int, y: int) -> Color:
+		return granite.get_pixel(GRANITE_RECT.position.x + x % GRANITE_RECT.size.x, GRANITE_RECT.position.y + y % GRANITE_RECT.size.y)
 	for i in COUNTER_MASKS.size():
-		var tile := _svg_tile(_counter_svg(COUNTER_MASKS[i]))
+		var tile := _textured(_svg_tile(_counter_svg(COUNTER_MASKS[i])), granite_at)
 		atlas.blit_rect(tile, Rect2i(0, 0, T, T), _atlas_coords(i) * T)
 	_save(atlas, "counter.png")
 	var fronts := Image.create_empty(T * 4, T, false, Image.FORMAT_RGBA8)
+	var wood := _load_rgba(FRONT_ART)
+	var face_h := FACE * SCALE - OUTLINE * SCALE # the inside of the face, below its top edge
+	var wood_at := func(x: int, _y_in_fill: int, y: int) -> Color:
+		var row := FRONT_ROWS.x + int(clampf(y / face_h, 0.0, 0.999) * (FRONT_ROWS.y - FRONT_ROWS.x))
+		return wood.get_pixel(4 + x % (wood.get_width() - 8), row)
 	for mask in 4:
-		fronts.blit_rect(_svg_tile(_front_svg(mask)), Rect2i(0, 0, T, T), Vector2i(mask * T, 0))
+		var tile := _textured(_svg_tile(_front_svg(mask)), wood_at)
+		fronts.blit_rect(tile, Rect2i(0, 0, T, T), Vector2i(mask * T, 0))
 	_save(fronts, "counter_front.png")
 	# The PNGs must be imported before the TileSet can point at them; the caller re-runs
 	# with --import (see the usage note). When the textures are already known, build it now.
@@ -90,6 +101,25 @@ func _initialize() -> void:
 	else:
 		print("Tiles written. Run `--headless --path game --import`, then run this again to build the TileSet.")
 	quit()
+
+## Fills drawn in TEXTURE_KEY (white) take their colour from `texture_at.call(x, 0, y)` instead;
+## anti-aliased edges against the outline blend into it the same way. Shadows (see-through
+## pixels) are left alone.
+func _textured(img: Image, texture_at: Callable) -> Image:
+	var ink := Palette.INK
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.a < 0.9:
+				continue
+			var t := clampf((c.r - ink.r) / (TEXTURE_KEY.r - ink.r), 0.0, 1.0)
+			if t <= 0.0:
+				continue
+			var tex: Color = texture_at.call(x, 0, y)
+			var out := ink.lerp(tex, t)
+			out.a = c.a
+			img.set_pixel(x, y, out)
+	return img
 
 func _save(img: Image, file: String) -> void:
 	img.save_png(ProjectSettings.globalize_path(OUT_DIR + file))
@@ -129,11 +159,6 @@ static func _round_rect(x0: float, y0: float, x1: float, y1: float, r: Array, at
 
 # --- tiles ---
 
-func _floor_svg() -> String:
-	var h := T / 2.0
-	return _rect(0, 0, T, T, _fill(Palette.CHECK_LIGHT)) \
-		+ _rect(h, 0, h, h, _fill(Palette.CHECK_DARK)) + _rect(0, h, h, h, _fill(Palette.CHECK_DARK))
-
 func _planks_svg() -> String:
 	var s := _rect(0, 0, T, T, _fill(Palette.PLANK))
 	var y := PLANK_LINE_EVERY * SCALE
@@ -171,7 +196,7 @@ func _counter_svg(mask: int) -> String:
 	var y1 := T - o / 2.0 if not s_ else T + o
 	# only the top corners round: below an open south side the front face continues the outline
 	var radii := [r if not n and not w else 0.0, r if not n and not e else 0.0, 0.0, 0.0]
-	var out := _round_rect(x0, y0, x1, y1, radii, _fill(Palette.COUNTER_TOP) + " " + _stroke(Palette.INK, o))
+	var out := _round_rect(x0, y0, x1, y1, radii, _fill(TEXTURE_KEY) + " " + _stroke(Palette.INK, o))
 	# inside corners: both sides are counter but the diagonal isn't, so the neighbours' outlines
 	# meet here; fill in the square between them
 	for c in [[n and e and mask & 16 == 0, T - o, 0.0], [s_ and e and mask & 32 == 0, T - o, T - o],
@@ -213,7 +238,115 @@ func _front_svg(mask: int) -> String:
 	var out := _round_rect(x0, 0, x1, face + shadow, [0.0, 0.0, r if not e else 0.0, r if not w else 0.0],
 		_fill(FACE_SHADOW_COLOR))
 	out += _round_rect(x0, -o, x1, face - o / 2.0, [0.0, 0.0, r if not e else 0.0, r if not w else 0.0],
-		_fill(Palette.COUNTER_FACE) + " " + _stroke(Palette.INK, o))
+		_fill(TEXTURE_KEY) + " " + _stroke(Palette.INK, o))
+	return out
+
+# --- Logan's textures, without the glare ---------------------------------------------------
+
+## The source art (docs/STYLE_GUIDE.md): a stone floor tile, a granite counter tile and a counter
+## back tile whose lower part is the wooden front. Each has a light diagonal "glare" painted on;
+## it's taken out here so the files themselves stay as drawn.
+const FLOOR_ART := "res://assets/sprites/tiles/floor_tile.png"
+const GRANITE_ART := "res://assets/sprites/tiles/counter_top_tile.png"
+const FRONT_ART := "res://assets/sprites/tiles/counter_back_tile.png"
+## The plain granite inside counter_top_tile (inside its border and bottom edge).
+const GRANITE_RECT := Rect2i(2, 2, 180, 180)
+## The counter's front in counter_back_tile: dark wood lip, wood, kick plate.
+const FRONT_ROWS := Vector2i(122, 190)
+## How much lighter than its surroundings a pixel must be to count as glare.
+const GLARE_LIGHTER := 0.025
+const STREAK_LIGHTER := 0.03
+
+static func _lum(c: Color) -> float:
+	return c.r * 0.299 + c.g * 0.587 + c.b * 0.114
+
+static func _load_rgba(path: String) -> Image:
+	var img := Image.load_from_file(path)
+	img.convert(Image.FORMAT_RGBA8)
+	return img
+
+## Average brightness in a (2r+1)^2 box around each pixel of `area`.
+static func _blurred_lum(img: Image, area: Rect2i, r: int) -> Dictionary:
+	var out := {}
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			var s := 0.0
+			var n := 0
+			for dy in range(-r, r + 1):
+				for dx in range(-r, r + 1):
+					var p := Vector2i(x + dx, y + dy)
+					if area.has_point(p):
+						s += _lum(img.get_pixelv(p))
+						n += 1
+			out[Vector2i(x, y)] = s / n
+	return out
+
+static func _dilate(mask: Dictionary, area: Rect2i, r: int) -> Dictionary:
+	var out := {}
+	for p in mask:
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var q: Vector2i = p + Vector2i(dx, dy)
+				if area.has_point(q):
+					out[q] = true
+	return out
+
+## The granite with its glare band replaced by granite from elsewhere in the tile (the speckles
+## are random, so a patch from another spot looks the same).
+static func clean_granite() -> Image:
+	var img := _load_rgba(GRANITE_ART)
+	var area := GRANITE_RECT
+	var base := _lum(img.get_pixelv(area.position + Vector2i(4, 4)))
+	var blur := _blurred_lum(img, area, 4)
+	var mask := {}
+	for p in blur:
+		if blur[p] > base + GLARE_LIGHTER:
+			mask[p] = true
+	mask = _dilate(mask, area, 3)
+	var out := img.duplicate()
+	for p in mask:
+		for shift in [area.size.y / 2, area.size.y / 3, area.size.y * 2 / 3]:
+			var q := Vector2i(p.x, area.position.y + posmod(p.y - area.position.y + shift, area.size.y))
+			if not mask.has(q):
+				out.set_pixelv(p, img.get_pixelv(q))
+				break
+	return out
+
+## The stone floor with its thin diagonal streaks painted over from the stone around them.
+static func clean_floor() -> Image:
+	var img := _load_rgba(FLOOR_ART)
+	var area := Rect2i(3, 3, img.get_width() - 6, img.get_height() - 6) # inside the grout line and its soft edge
+	var blur := _blurred_lum(img, area, 4)
+	var light := {}
+	for p in blur:
+		if _lum(img.get_pixelv(p)) > blur[p] + STREAK_LIGHTER:
+			light[p] = true
+	# a streak, not a speck: most of its neighbours along the diagonal are light too
+	var mask := {}
+	for p in light:
+		var run := 0
+		var inside := 0
+		for k in range(-5, 6):
+			var q: Vector2i = p + Vector2i(k, k)
+			if area.has_point(q):
+				inside += 1
+				if light.has(q):
+					run += 1
+		if run >= maxi(3, ceili(inside * 0.55)): # near the edge there are fewer neighbours
+			mask[p] = true
+	mask = _dilate(mask, area, 1)
+	var out := img.duplicate()
+	for p in mask:
+		var sum := Color(0, 0, 0, 0)
+		var n := 0
+		for dy in range(-5, 6):
+			for dx in range(-5, 6):
+				var q: Vector2i = p + Vector2i(dx, dy)
+				if area.has_point(q) and not mask.has(q):
+					sum += img.get_pixelv(q)
+					n += 1
+		if n > 0:
+			out.set_pixelv(p, sum / n)
 	return out
 
 # --- TileSet ---
