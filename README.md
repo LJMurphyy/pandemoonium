@@ -463,6 +463,9 @@ The adaptation, the targeting rules and the tuning decisions are mine. Logan's #
 - [#47](https://github.com/LJMurphyy/pandemoonium/pull/47) - targeting and coyote time, [#49](https://github.com/LJMurphyy/pandemoonium/pull/49) - input buffer
 - [5868f99](https://github.com/LJMurphyy/pandemoonium/commit/5868f99) - a teammate retuning the constants safely
 
+### AI Usage Statement
+[fill in]
+
 ---
 
 ## Eric Do (GitHub: ericdo989)
@@ -481,6 +484,9 @@ The adaptation, the targeting rules and the tuning decisions are mine. Logan's #
 
 ### Competency Claim: [Name of Competency] [Level]
 See the [template](#template-for-claims) below.
+
+### AI Usage Statement
+[fill in]
 
 ---
 
@@ -501,6 +507,9 @@ See the [template](#template-for-claims) below.
 ### Competency Claim: [Name of Competency] [Level]
 See the [template](#template-for-claims) below.
 
+### AI Usage Statement
+[fill in]
+
 ---
 
 ## Sathvik Parasa (GitHub: sathvikparasa)
@@ -519,6 +528,9 @@ See the [template](#template-for-claims) below.
 
 ### Competency Claim: [Name of Competency] [Level]
 See the [template](#template-for-claims) below.
+
+### AI Usage Statement
+[fill in]
 
 ---
 
@@ -539,6 +551,9 @@ See the [template](#template-for-claims) below.
 ### Competency Claim: [Name of Competency] [Level]
 See the [template](#template-for-claims) below.
 
+### AI Usage Statement
+[fill in]
+
 ---
 
 ## Grace Zhang (GitHub: gzzhang5)
@@ -557,6 +572,9 @@ See the [template](#template-for-claims) below.
 
 ### Competency Claim: [Name of Competency] [Level]
 See the [template](#template-for-claims) below.
+
+### AI Usage Statement
+[fill in]
 
 ---
 
