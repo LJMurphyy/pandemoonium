@@ -166,7 +166,7 @@ Press Kit and Trailer
 - [Trailer](https://youtu.be/_9D7FisP-FU)
 - [Press kit](presskit/README.md)
 
-[fill in: a few sentences on your choices, e.g. why the trailer opens on the phone controller, cutting to Sathvik's music, and what the press kit leads with]
+I wanted to mantain our aesthtic choices and try to mirror the tension of finding the imposter but in a fun fashion to make sure people know it is all fun and games.s
 
 ### Contributions outside of roles
 
@@ -464,7 +464,7 @@ The adaptation, the targeting rules and the tuning decisions are mine. Logan's #
 - [5868f99](https://github.com/LJMurphyy/pandemoonium/commit/5868f99) - a teammate retuning the constants safely
 
 ### AI Usage Statement
-[fill in]
+I was primary system/architect designer and I utilized AI to write test suites and ensure quality of the network, then had it help me as an assitant. It would help me through difficult parts of code that I didn't know the syntax for, if I couldn't nail the logic down in code it would guide me through it (An example of this is the coyote time feature, I also utilized an online article to implememnt this), i also had it write certain segments (repeat in logic, test suites, etc...), then it would guide me through processes that I couldn't find online resources for. 
 
 ---
 
