@@ -1,8 +1,542 @@
-# PandeMOOnium
+# PandeMOOnium #
+
+## Summary ##
 
 A fast-paced 4-player co-op café game set in the UC Davis Coffee House (CoHo) during a campus rush. Three players are baristas racing to fill drink orders and keep customer satisfaction above zero until the shift ends. One player is secretly an impostor who sabotages equipment and orders without getting caught. Players can call an emergency meeting and vote to fire whoever they suspect.
 
 The game runs in the browser on a shared screen (laptop, exported to itch.io). Players use their phones as controllers by opening a web page and entering a room code. A lightweight Node.js relay server passes messages between the phones and the game over WebSockets.
+
+## Project Resources
+
+[Web-playable version](https://moostudios.itch.io/pandemoonium)  
+[Trailer](https://youtube.com)  
+[Press Kit](https://dopresskit.com/)  
+[Proposal](https://docs.google.com/document/d/1K0nNPX4tia3NqZBY9A58Kvju7lPT6Nx_-36DeBUGE44/edit?tab=t.0#heading=h.i3tv2mxf7h7zg)  
+
+## Gameplay Explanation ##
+
+<!-- Course instructions: In this section, explain how the game should be played. Treat this as a manual within a game. Explaining the button mappings and the most optimal gameplay strategy is encouraged. -->
+
+<!-- Course instructions: Add it here if you did work that should be factored into your grade but does not fit easily into the prescribed roles! Please include links to resources and descriptions of game-related material that does not fit into roles here. -->
+
+PandeMOOnium is a party game for 2 to 4 players in one room. The game runs on a shared screen, and every player uses their own phone as the controller.
+
+### Joining a game
+
+1. Open the [game on itch.io](https://moostudios.itch.io/pandemoonium) on a laptop or TV. It shows a **room code**.
+2. Each player opens [pandemoonium.onrender.com](https://pandemoonium.onrender.com) on their phone, types their name and the room code, and taps **Join**.
+3. Everyone taps **Ready**. Player 1 goes through the tutorial and starts the shift.
+
+The server can take up to a minute to wake up the first time. If your phone disconnects, open the page again and you'll rejoin as the same cow.
+
+### Your role
+
+When the shift starts, your phone tells you your role. Keep it secret.
+
+- **Baristas** make drinks and serve customers.
+- **The impostor** looks like a barista but secretly sabotages the café. Only the impostor's phone has a **SABOTAGE** button.
+
+### Controls (on your phone)
+
+| Control | What it does |
+|---|---|
+| Left half of the screen | A joystick appears under your thumb. Drag to move. |
+| **INTERACT** | Pick up or put down an item, use the station in front of you, serve a drink, or ring the meeting bell. Hold it to run the mixer. |
+| **SABOTAGE** (impostor only) | Jam the machine you're facing. |
+
+Your phone buzzes while a machine is working and when it's done.
+
+### Making drinks
+
+Customers line up at the counter, and each one's order appears as a ticket at the top of the screen. There are four drinks: **Latte, Chai Latte, Matcha Latte and Vanilla Latte**. Each comes **hot or iced**:
+
+- **Hot:** the base (coffee, chai or matcha, plus vanilla for a Vanilla Latte) and **steamed milk** from the steamer.
+- **Iced:** the base, **milk** and **ice**.
+
+1. Grab each ingredient from its supply station.
+2. Put the ingredients in the **mixer**, then hold INTERACT to mix.
+3. Carry the finished drink to the **serve tray**. The customer picks it up from the counter.
+
+Drinks with more steps get more time. Use the trash to throw out a wrong drink.
+
+### Scoring
+
+The shift lasts 3 minutes and gets busier as it goes, with the occasional rush of customers.
+
+- A served order is worth **+10 points**.
+- A customer who gives up and leaves costs **-10 points**. Customers who have waited too long start to look upset.
+- **50 / 150 / 250 points** earn 1, 2 or 3 stars.
+
+### Sabotage and meetings
+
+The impostor can **jam** a machine. It turns red and stops working for 4 seconds, which pauses anything inside it. Sabotage has a 10-second cooldown, and nobody is told when it happens, so watch for red machines and for who was standing nearby.
+
+If you suspect someone, walk to the **meeting bell** and press INTERACT:
+
+- Each player can call one meeting, and there are at most **2 meetings per shift**. The bell unlocks 20 seconds into the shift, and there are 30 seconds between meetings.
+- Everyone votes on their phone within 30 seconds, or skips.
+- A player needs **more than half the votes** to be voted out. Nobody is told whether that player was the impostor.
+
+### Winning
+
+The shift always runs until the clock ends.
+
+- **Baristas win** if they voted out the impostor at some point during the shift.
+- **The impostor wins** by staying hidden until the end.
+
+The results screen reveals who the impostor was, along with the score and stars.
+
+### Tips
+
+- **Baristas:** split the work. One person grabs ingredients while another runs the mixer and serves. Don't waste your one meeting: watch who stands near machines that turn red.
+- **Impostor:** look busy and actually serve some drinks. Jam machines while someone else is nearby so they look guilty, and save sabotage for rushes.
+
+# External Code, Ideas, and Structure #
+
+If your project contains code that 1) your team did not write, and 2) does not fit cleanly into a role, please document it in this section. Please include the author of the code, where to find the code, and note which scripts, folders, or other files comprise the external contribution. Additionally, include the license for the external code that permits you to use it. You do not need to include the license for code provided by the instruction team.
+
+If you used tutorials or other intellectual guidance to create aspects of your project, include reference to that information as well.
+
+# Team Member Contributions
+
+This section be repeated once for each team member. Each team member should provide their name and GitHub user information.
+
+The general structure is 
+```
+## Team Member 1
+### Main Role
+    Brief explanation of the role and the scope of work.
+### Sub-Role
+    Brief explanation of the sub-role and the scope of work.
+### Contributions outside of roles.
+    Documentation for contributions to the project outside of the main and sub-roles.
+### Joint contributions.
+    What did you do that was genuinely developed in a group fashion.
+
+###Claim 1 [Area] [Level]
+    See the template below.
+###Claim 2 [Area] [Level]
+    See the template below.
+... 
+
+Team Member 2
+  ...
+...
+```
+
+## Laurel Murphy (GitHub: LJMurphyy)
+
+### Main Role
+AI and Behavior Designer
+
+**Note:** I did work on the AI but did not feel it deserved a competency claim.
+
+I built the customers: they walk in from the bottom of the screen, line up at the register, order, wait by the serve tray and pick up their drink. If nobody serves them in time, they leave.
+- **Walking in and ordering** ([#33](https://github.com/LJMurphyy/pandemoonium/pull/33)): customers arrive on their own, line up and place an order.
+- **Pickup flow** ([#51](https://github.com/LJMurphyy/pandemoonium/pull/51)): register -> waiting area -> pick up at Serve. Drinks don't come out in order, so instead of a single-file line, the customer whose drink is ready walks up. I also tuned arrival timing so the café is never empty and never flooded: the longest gap went from 22 s to 10.5 s, and rushes from 7 cows down to 2-3.
+- **Showing they're upset** ([#36](https://github.com/LJMurphyy/pandemoonium/pull/36), [#65](https://github.com/LJMurphyy/pandemoonium/pull/65)): I tried speech bubbles, then mood faces, then a red tint, and finally drew my own crying and angry sprites. Each cow gets a random temperament, so players see both moods every shift.
+- **Order time** ([#67](https://github.com/LJMurphyy/pandemoonium/pull/67)): each order gets 25 s + 8 s per step, so harder drinks get more time, with at most 3 orders open.
+
+Files: [customer.gd](game/scripts/customer.gd), [customer_manager.gd](game/scripts/customer_manager.gd). Tests: [test_customers.gd](game/tests/test_customers.gd).
+
+### Sub-Role
+Press Kit and Trailer
+
+[fill in: links to the press kit and trailer once they're done, and what you made]
+
+### Contributions outside of roles
+
+#### Network: testing, fixing, deploying and documenting the relay server
+Eric built the first relay server and phone controller ([#1](https://github.com/LJMurphyy/pandemoonium/pull/1)). Before we built on it, I wrote tests for it and found 3 gaps, then fixed each one in its own PR with tests:
+- [#14](https://github.com/LJMurphyy/pandemoonium/pull/14): private messages from the game to one phone (needed for secret roles)
+- [#15](https://github.com/LJMurphyy/pandemoonium/pull/15): button presses are never rate-limited, only joystick movement
+- [#16](https://github.com/LJMurphyy/pandemoonium/pull/16): the room survives the host dropping for a few seconds
+- [#17](https://github.com/LJMurphyy/pandemoonium/pull/17), [#18](https://github.com/LJMurphyy/pandemoonium/pull/18): a phone that disconnects rejoins as the same player
+
+I also deployed the server to Render and the web build to itch.io ([#19](https://github.com/LJMurphyy/pandemoonium/pull/19)), added the meeting and voting messages ([#25](https://github.com/LJMurphyy/pandemoonium/pull/25)), and wrote [NETWORK.md](docs/NETWORK.md) ([#35](https://github.com/LJMurphyy/pandemoonium/pull/35)), which teammates used to build meetings and names ([#41](https://github.com/LJMurphyy/pandemoonium/pull/41), [#42](https://github.com/LJMurphyy/pandemoonium/pull/42)).
+
+#### Testing, load tests and CI
+I wrote the server test suites and load tests, and checked the live Render server: no button press was lost in any test. I started 4 of the 6 Godot test suites (customers, sabotage, targeting, input buffer) and added CI, so every PR runs all the tests automatically ([#70](https://github.com/LJMurphyy/pandemoonium/pull/70)). Everything is in [TESTING.md](docs/TESTING.md).
+
+#### Station targeting and input feel
+Players kept pressing INTERACT and getting the wrong station. Using ideas from Celeste (coyote time and jump buffering), I made the game pick the station you mean: it favors the one you're facing, keeps your current station if you drift a little away, and remembers a press made slightly early ([#47](https://github.com/LJMurphyy/pandemoonium/pull/47), [#49](https://github.com/LJMurphyy/pandemoonium/pull/49)). I also added a solo test mode so one person can playtest with a keyboard ([#50](https://github.com/LJMurphyy/pandemoonium/pull/50)).
+
+#### Sabotage
+The first sabotage took points away and announced it to everyone, which left nothing to figure out. I changed it to jam a station: it turns red and stops working for 4 s, with no announcement, so the clue is who was standing near it. I tuned it in the game to a 4 s jam with a 10 s cooldown ([#52](https://github.com/LJMurphyy/pandemoonium/pull/52)).
+
+#### Team workflow, reviews and merges
+- I set up the team's [workflow](#team-workflow) and an [.editorconfig](.editorconfig) so everyone's code is formatted the same way ([#20](https://github.com/LJMurphyy/pandemoonium/pull/20)).
+- I wrote the repo's issues, so tasks were split into small PRs.
+- I reviewed and test-merged teammates' PRs before they went in.
+- I resolved the merge conflict between Sathvik's [#56](https://github.com/LJMurphyy/pandemoonium/pull/56) and [#57](https://github.com/LJMurphyy/pandemoonium/pull/57).
+
+### Joint contributions
+[fill in: e.g. playtesting at the festival on 12-07, or delete this]
+
+### Competency Claim: Debugging and Testing - Mastered
+
+**GitHub Username:** LJMurphyy <br>
+**Relevant Game System(s):** networked multiplayer (relay server + phone controller), station targeting, customer AI, sabotage
+
+#### Claim
+
+I am claiming Mastered in Debugging and Testing for how I tested our networked multiplayer and the gameplay systems on top of it. I picked the kind of test that fit each problem, checked that my tests actually catch bugs, and tested on real devices and the live server where simulations couldn't show the problem.
+
+#### Technical Approach
+
+Phones talk to the game through a relay server on Render. If a button press gets lost, players can't tell if the controls failed, the server dropped it, or someone sabotaged them, which breaks a social deduction game. So the network had to be something I could prove works.
+
+I chose a different test for each layer:
+- **Server: real sockets, not mocks.** [server.test.js](server/test/server.test.js) starts the real server and connects real WebSocket clients (63 tests). A mock would do whatever I told it to, but the bugs I cared about were timing and connection bugs.
+- **Phone page: the real code in a fake browser.** [controller.test.js](server/test/controller.test.js) runs the real [controller.js](server/public/controller.js) against the real server (6 tests), so I could test token storage and Safari reloads without a phone.
+- **Load: the live server, not just my laptop.** [server/loadtest/](server/loadtest/) checks lost presses, lag, abusive phones and 10 rooms at once, run locally and against Render.
+- **Gameplay: headless Godot suites** in [game/tests/](game/tests/), and I kept targeting a pure function (`pick_target()` in [targeting.gd](game/scripts/targeting.gd)) so it could be tested without the game.
+- **CI:** [tests.yml](.github/workflows/tests.yml) runs every suite on each PR.
+
+How to run everything and all results: [docs/TESTING.md](docs/TESTING.md).
+
+#### Development and Iteration
+
+**v00: testing the prototype before building on it.** Eric's prototype ([#1](https://github.com/LJMurphyy/pandemoonium/pull/1)) worked when we tried it, but a 37-test suite found 3 gaps: no private messages to one player, the room died if the host dropped for a second, and the rate limit could throw away button presses. Each became an issue ([#2](https://github.com/LJMurphyy/pandemoonium/issues/2), [#3](https://github.com/LJMurphyy/pandemoonium/issues/3), [#4](https://github.com/LJMurphyy/pandemoonium/issues/4)) and a fix with tests that fail on the old code ([#14](https://github.com/LJMurphyy/pandemoonium/pull/14)-[#17](https://github.com/LJMurphyy/pandemoonium/pull/17)). 37 tests with 3 gaps -> 55 with none.
+
+**v01: the bug only a real phone could show.** Testing on my iPhone through Render, swiping Safari away and reopening made me join as a new player instead of getting my slot back. iPhones kill the page without closing the connection, so the server thought I was still there and refused my token. The fake clients always closed properly, so no test had caught it. I added a test that reproduces it and fixed it in [#18](https://github.com/LJMurphyy/pandemoonium/pull/18).
+
+**v02: measuring the live server.** Locally, the worst case dropped ~42% of messages. That looked bad until I checked what was dropped: only joystick updates under 12 ms apart, the throttle working as designed. Button changes were 32 -> 32 on every phone. On Render, no press was lost in any scenario. "The server is slow sometimes" turned out to be Render's free tier waking from sleep (30-60 s), not load, so we added a message while it connects instead of changing the server.
+
+**v03: checking the tests.** For targeting ([#47](https://github.com/LJMurphyy/pandemoonium/pull/47)), the tests were committed ([d60a846](https://github.com/LJMurphyy/pandemoonium/commit/d60a846)) before the code was wired in ([1c345f0](https://github.com/LJMurphyy/pandemoonium/commit/1c345f0)). Then I broke the code on purpose: with the keep-range turned off, 5 tests failed, including the real-map case where the target flickered between two coffee pots. Removing the sabotage pause makes the mixer test fail. A test that passes on broken code isn't testing anything.
+
+**v04: the test tool had a bug.** Moving the suites into the repo ([#70](https://github.com/LJMurphyy/pandemoonium/pull/70)), the live latency probe reported 9, then 14 missing presses. Before blaming the server, I checked the probe: it assumed exactly 10 presses a second and skipped any reply slower than 100 ms. Counting real sends and every reply: 148 of 148.
+
+#### Testing and Evaluation
+
+Results on the latest `dev` (12-09):
+- **Server:** 73/73. **Godot:** 208/208 (I started 4 of the 6 suites: customers, sabotage, targeting, input buffer; teammates updated some checks when they changed the game)
+- **Live, 10 rooms at once:** 1920 of 1920 presses arrived at the right game, 0 leaks between rooms
+- **Live latency:** phone -> game typical 55 ms, 95% under 72 ms
+- **Mutation checks:** keep-range off -> 5 fail; sabotage pause removed -> fails; phone page on pre-#17 code -> 3 of 6 fail; rejoin test on pre-#18 code -> fails
+
+**Limits:** load tests are manual (they hit the live server), I only tested on iPhone, and most gameplay testing was solo with F9 mode ([#50](https://github.com/LJMurphyy/pandemoonium/pull/50)), which has no network delay.
+
+#### Your Contribution
+
+I chose what to test and how for the network, ran the load tests, found the iPhone bug on my phone, and did the mutation checks. Eric and Sathvik wrote the 4 tests in [relay.test.js](server/test/relay.test.js). Logan's and Sathvik's Godot suites are theirs.
+
+#### Supporting Evidence
+
+- [docs/TESTING.md](docs/TESTING.md) - every suite, how the server tests grew from 37 to 73, all load-test results
+- [#18](https://github.com/LJMurphyy/pandemoonium/pull/18) - the iPhone stale-connection bug
+- [d60a846](https://github.com/LJMurphyy/pandemoonium/commit/d60a846) -> [1c345f0](https://github.com/LJMurphyy/pandemoonium/commit/1c345f0) - tests before the code
+- [CI run on main](https://github.com/LJMurphyy/pandemoonium/actions/runs/48437087250) - all server tests and all 6 Godot suites passing, with the number of checks per suite
+
+---
+
+### Competency Claim: Versioning and Team Development - Mastered
+
+**GitHub Username:** LJMurphyy <br>
+**Relevant Game System(s):** repository setup and workflow, merges across six people's work, CI
+
+#### Claim
+
+I am claiming Mastered in Versioning and Team Development for setting up and running how six people shared one Godot repository: the structure and rules, issues and small PRs, planning risky merges, recovering when merges went wrong, resolving conflicts without losing anyone's work, and changing the workflow when it stopped fitting.
+
+#### Technical Approach
+
+Godot scene files merge badly, and opening the project in a different Godot version rewrites files nobody meant to change. With six people and one shared `main.gd`, most of our risk was in merging.
+
+- **Rules from day one** ([b1b9bbd](https://github.com/LJMurphyy/pandemoonium/commit/b1b9bbd), [Team Workflow](README.md#team-workflow)): everyone on Godot 4.7, no commits to `main`, one branch per change, tell the team before editing a shared scene. Plus one whitespace standard ([#20](https://github.com/LJMurphyy/pandemoonium/pull/20)) so editors stop turning whole files into diffs.
+- **Issues -> small PRs.** I wrote all 20 of the repo's issues, from prototype problems ([#2](https://github.com/LJMurphyy/pandemoonium/issues/2)-[#7](https://github.com/LJMurphyy/pandemoonium/issues/7)) to teammates' tasks ([#22](https://github.com/LJMurphyy/pandemoonium/issues/22)-[#30](https://github.com/LJMurphyy/pandemoonium/issues/30)). Each server fix was its own PR ([#14](https://github.com/LJMurphyy/pandemoonium/pull/14)-[#18](https://github.com/LJMurphyy/pandemoonium/pull/18)), so each could be tested and reverted alone.
+- **Ownership and interfaces.** I owned `server/` and the customer scripts, Sruti owned `OrderManager`, and we agreed on the interface between them (`add_order()` in, `order_completed` / `order_expired` out) so we could work in parallel.
+- **Handoffs.** I split the station work: Logan did the bug fixes from my written handoff ([#46](https://github.com/LJMurphyy/pandemoonium/pull/46)), with the press logic where my input buffer ([#49](https://github.com/LJMurphyy/pandemoonium/pull/49)) could build on it.
+
+#### Development and Iteration
+
+**v00: planning merge order.** With three big PRs open ([#32](https://github.com/LJMurphyy/pandemoonium/pull/32), [#33](https://github.com/LJMurphyy/pandemoonium/pull/33), [#21](https://github.com/LJMurphyy/pandemoonium/pull/21)), I merged all three into a scratch copy first: no conflicts, all tests passing, a full round working. Then I set the order (#32 -> #33 -> #21) and noted that Render redeploys from `main` by itself but itch.io needs a new export.
+
+**v01: a PR merged into the wrong branch.** My input buffer ([#48](https://github.com/LJMurphyy/pandemoonium/pull/48)) was stacked on targeting ([#47](https://github.com/LJMurphyy/pandemoonium/pull/47)). I merged both 5 seconds apart without changing #48's base to `main`, so it never reached `main`. Logan's #46 had also changed the same code, so instead of forcing #48 through, I merged #46 first and rebuilt the buffer on his functions as #49. Lesson: check a stacked PR's base before merging.
+
+**v02: a conflict between two teammates.** Sathvik's [#56](https://github.com/LJMurphyy/pandemoonium/pull/56) (haptics) and [#57](https://github.com/LJMurphyy/pandemoonium/pull/57) (music) changed the same four functions in `main.gd`. After #56 merged, I resolved #57 in a separate worktree, keeping both sides (both need to pause during meetings), ran all tests, and pushed the merge to his branch ([59cb96d](https://github.com/LJMurphyy/pandemoonium/commit/59cb96d)) so the PR stayed his.
+
+**v03: a `dev` branch for the last week.** `main` was also our demo build, so I created `dev` for new work. Some PRs still went to `main` ([#64](https://github.com/LJMurphyy/pandemoonium/pull/64), [#66](https://github.com/LJMurphyy/pandemoonium/pull/66), [#69](https://github.com/LJMurphyy/pandemoonium/pull/69)), so I merged `main` into `dev` ([2b6b5f4](https://github.com/LJMurphyy/pandemoonium/commit/2b6b5f4)). No file conflicts, but a test broke: Eric's tutorial made solo mode open the tutorial first. I fixed the test ([c68eeaf](https://github.com/LJMurphyy/pandemoonium/commit/c68eeaf)) instead of his feature. A clean merge can still break things.
+
+**v04: CI** ([#70](https://github.com/LJMurphyy/pandemoonium/pull/70)). Running every suite by hand after each merge only worked because I did it, so I added [tests.yml](.github/workflows/tests.yml) to run them on every PR.
+
+#### Testing and Evaluation
+
+48 PRs from 6 people were merged, and every conflict (#56/#57, #48/#46, the tutorial) kept both sides.
+
+**What didn't work:**
+- `dev` came late (12-06), and teammates kept targeting `main` because GitHub's default branch was still `main`. Changing the default would have fixed it.
+- No branch protection, and I didn't follow the review rule myself: I merged most of my own PRs right away and relied on the tests instead. Only a few PRs got formal reviews (I approved [#32](https://github.com/LJMurphyy/pandemoonium/pull/32) and [#55](https://github.com/LJMurphyy/pandemoonium/pull/55)).
+- Next time: `dev`, CI and required reviews in week 1.
+
+#### Your Contribution
+
+I set up the repo and rules, wrote all 20 issues, made 19 of the 48 merged PRs, planned the merge order, recovered #48, resolved #57, created `dev`, merged `main` into it, and added CI. Teammates' PRs are their work. I only merged, resolved or tested them.
+
+#### Supporting Evidence
+
+- [Team Workflow](README.md#team-workflow) - the rules
+- [#48](https://github.com/LJMurphyy/pandemoonium/pull/48) -> [#49](https://github.com/LJMurphyy/pandemoonium/pull/49) - recovering a wrong-base merge
+- [59cb96d](https://github.com/LJMurphyy/pandemoonium/commit/59cb96d) - resolving #56/#57
+- [2b6b5f4](https://github.com/LJMurphyy/pandemoonium/commit/2b6b5f4) + [c68eeaf](https://github.com/LJMurphyy/pandemoonium/commit/c68eeaf) - `main` into `dev`, then the test fix
+- [Network graph](https://github.com/LJMurphyy/pandemoonium/network) - the branch history
+
+---
+
+### Competency Claim: Evaluation and Iteration - Mastered
+
+**GitHub Username:** LJMurphyy
+**Relevant Game System(s):** customer AI, sabotage, order timing
+
+#### Claim
+
+I am claiming Mastered in Evaluation and Iteration for how I designed the customers and the sabotage: build a version, evaluate it by playtesting and measuring what players actually experience, and change it, including dropping my own ideas when they didn't work in the game.
+
+#### Technical Approach
+
+Our game runs on pressure players have to read: customers arriving, waiting, getting upset, and stations breaking. That's hard to get right on paper, so I set up ways to evaluate quickly:
+- **Solo playtests** with F9 mode ([#50](https://github.com/LJMurphyy/pandemoonium/pull/50)): one keyboard player through the same input path as a phone.
+- **Live tuning keys** to change the sabotage times while playing.
+- **Simulated shifts** to see a whole shift's arrivals in seconds.
+- **Checking in the game** whenever the question was "can a player see this?"
+
+All tuning values are named constants (in [customer_manager.gd](game/scripts/customer_manager.gd), [main.gd](game/scripts/main.gd), [order_manager.gd](game/scripts/order_manager.gd)), so each iteration was a small, visible change.
+
+#### Development and Iteration
+
+**1. Customer flow ([#51](https://github.com/LJMurphyy/pandemoonium/pull/51)).** I redesigned the flow: in from the bottom -> register -> wait by Serve -> pick the drink up. My first plan was a single-file line at Serve, but drinks don't come out in order, so a strict line would block. I changed it to a waiting area where the cow who ordered walks up when its drink is out.
+- **Arrival timing:** customers felt either absent or stacked up. Before changing anything I simulated 3 shifts: gaps up to 22 s, rushes of 7 cows in 7 s. After the change: longest gap 10.5 s, biggest rush 3.
+- **Order cap:** 4 open orders (the tickets that fit), lowered to 3 when Sruti's bigger tickets ([#63](https://github.com/LJMurphyy/pandemoonium/pull/63)) left room for only 3 and a 4th showed as "+1" ([538dd06](https://github.com/LJMurphyy/pandemoonium/commit/538dd06)).
+
+**2. Showing a customer is upset.** Each version worked in code but failed in the game:
+- **Speech bubbles** ([#36](https://github.com/LJMurphyy/pandemoonium/pull/36)) only repeated the order ticket, so I removed them.
+- **Mood faces** were tiny and hidden behind the sprite in game. I dropped them and kept a red tint.
+- **My own emotion sprites** ([#65](https://github.com/LJMurphyy/pandemoonium/pull/65)): I drew a crying face (6 frames, so tears keep moving while walking), an angry face, and emote bubbles. Rule: crying = warning, angry = leaving. They replaced the red tint.
+- **Angry was never seen:** a cow that gives up is off-screen half a second later. Instead of slowing it down, each cow now gets a random temperament: criers cry when patience is low, hotheads fume while waiting. Both faces now show up every shift.
+
+**3. Sabotage ([#52](https://github.com/LJMurphyy/pandemoonium/pull/52)).** The first version took -20 satisfaction and announced it to everyone, which gave nobody anything to deduce. I changed it to jam the station: it turns red and refuses presses, with no announcement, so the clue is who was standing near it. In testing, sabotage looked broken in solo mode. The station was fine, but solo had no phone to show the cooldown, so I added solo-only messages. With the tuning keys I found the sweet spot: a 4 s jam and an 8-12 s cooldown (set to 10 s, down from 18 s).
+
+**4. Order time ([#67](https://github.com/LJMurphyy/pandemoonium/pull/67)).** Every order got 30-45 s, so a 4-step vanilla latte was much harder than a 3-step chai. Now it's 25 s + 8 s per step (steamed milk counts as 2). Checked in the game: iced chai 45.6 s, hot vanilla 53-60 s.
+
+#### Testing and Evaluation
+
+- **Measured before and after:** longest gap 22 s -> 10.5 s, biggest rush 7 -> 3.
+- **Reversed because of evaluation:** the single-file line, speech bubbles, mood faces, the red tint, crying/angry as stages, and direct sabotage damage.
+- **Tests kept each version honest:** customer tests grew from 33 to 99 as the behaviour changed.
+- **Festival playtest (12-07):** we took feedback from people outside the team at the in-person game festival. Three things came up:
+  - players couldn't tell who the impostor was
+  - orders went too fast, even after I had already lengthened them the weekend before (#67). 25 s + 8 s per step felt right to me playing solo, but not to new players, who don't know the recipes yet
+  - players couldn't tell which station they were on
+  What I'd change next, based on that feedback:
+  - **Orders:** raise the order-time constants again (`ORDER_BASE` and `STEP_SECONDS` in [order_manager.gd](game/scripts/order_manager.gd)), for example from 25 s + 8 s per step to 35 s + 10 s, so a Latte goes from about 49 s to 65 s.
+  - **Which station you're on:** an outline in your player color on the station you're targeting. I had prototyped this during the station work and left it out to avoid overlapping with the station highlight, so the festival showed the highlight alone wasn't enough.
+  - **Finding the impostor:** sabotage should leave more clues, for example the meeting screen listing which stations were jammed since the last meeting.
+
+**Limits:** before the festival, most of this was solo playtesting, and I know the game too well to be a typical player. The festival proved that: my order times were too short for people playing for the first time.
+
+#### Your Contribution
+
+The designs, the decisions to change or drop each version, the playtesting and the emotion sprites are mine. The OrderManager is Sruti's; I added the step-based timing to it. The order rail is Grace's (#45); Sruti's bigger tickets in [#63](https://github.com/LJMurphyy/pandemoonium/pull/63) are why only 3 fit.
+
+#### Supporting Evidence
+
+- [#51](https://github.com/LJMurphyy/pandemoonium/pull/51), [#52](https://github.com/LJMurphyy/pandemoonium/pull/52), [#65](https://github.com/LJMurphyy/pandemoonium/pull/65), [#67](https://github.com/LJMurphyy/pandemoonium/pull/67) - each PR description has the rules and numbers
+- [sad/](game/assets/sprites/customer/sad/) and [angry/](game/assets/sprites/customer/angry/) - my emotion art
+- `[screenshot of a crier and a hothead in game]`
+
+---
+
+### Competency Claim: Code Standards and Review - Developed
+
+**GitHub Username:** LJMurphyy
+**Relevant Game System(s):** team code standards, documentation, code review
+
+#### Claim
+
+I am claiming Developed in Code Standards and Review for setting shared standards for a six-person Godot project, documenting the networking so teammates could build on it without asking me, and reviewing teammates' PRs by testing them and writing up specific problems with suggested fixes.
+
+#### Technical Approach
+
+**Standards I set:**
+- **Formatting:** one `.editorconfig` with tabs for GDScript, Godot's default ([#20](https://github.com/LJMurphyy/pandemoonium/pull/20), [1cf5efd](https://github.com/LJMurphyy/pandemoonium/commit/1cf5efd)). Before it, editors mixed spaces and tabs, and `main.gd` alone changed 456 lines just from whitespace, which hides real changes in diffs.
+- **Workflow:** the [Team Workflow](README.md#team-workflow) rules (Godot 4.7 only, feature branches, PRs, warn before editing a shared scene).
+- **Tunable numbers as named constants with a comment**, for example `JAM_SECONDS`, `SABOTAGE_COOLDOWN` ([main.gd](game/scripts/main.gd)) and `START_GAP`, `RUSH_CHANCE` ([customer_manager.gd](game/scripts/customer_manager.gd)), so anyone tuning the game finds the value and knows what it does. This paid off when Sruti retuned my targeting ranges: she changed two constants and their tests in one commit ([5868f99](https://github.com/LJMurphyy/pandemoonium/commit/5868f99)).
+- **PR descriptions** that say what changed, the numbers, and how it was tested (for example [#18](https://github.com/LJMurphyy/pandemoonium/pull/18), [#51](https://github.com/LJMurphyy/pandemoonium/pull/51), [#52](https://github.com/LJMurphyy/pandemoonium/pull/52)).
+
+**Documentation:** [docs/NETWORK.md](docs/NETWORK.md) ([#35](https://github.com/LJMurphyy/pandemoonium/pull/35)) documents the networking: architecture diagrams, every message type with a JSON example, the exact error strings, limits, reconnecting and deployment. Eric built meetings and voting ([#41](https://github.com/LJMurphyy/pandemoonium/pull/41)) and player names ([#42](https://github.com/LJMurphyy/pandemoonium/pull/42)) on top of the server from it. [docs/TESTING.md](docs/TESTING.md) does the same for the tests.
+
+#### Development and Iteration
+
+**Reviewing by testing, not just reading.** For Sruti's stations and orders ([#34](https://github.com/LJMurphyy/pandemoonium/pull/34#issuecomment-7146335175)), I merged it with `main` locally, ran the tests and played a round. I wrote up what worked (right drink, wrong drink, expired order, both endings) and found a bug: `_reset_round()` didn't stop the OrderManager, so a new room mid-round kept draining the old round's satisfaction. In a [second comment](https://github.com/LJMurphyy/pandemoonium/pull/34#issuecomment-7146945483) I listed usability problems, each with a suggested fix: standing near SERVE picked TRASH (80 px apart), nothing showed which station you were about to use, and failed presses were silent.
+
+**The review turned into work.** Those findings became the station bug fixes I handed to Logan ([#46](https://github.com/LJMurphyy/pandemoonium/pull/46), which I tested and merged) and the SERVE fix I'd suggested: SERVE beats TRASH while you hold a drink was added in #34, and I turned it into a general rule ("preferred stations") in my targeting PR ([#47](https://github.com/LJMurphyy/pandemoonium/pull/47)).
+
+**Later reviews:** I approved Sathvik's lobby ([#32](https://github.com/LJMurphyy/pandemoonium/pull/32#pullrequestreview-5965325589)) with a note that it conflicted with Eric's work and how to order them. On Logan's painted map ([#55](https://github.com/LJMurphyy/pandemoonium/pull/55#issuecomment-7462712667)) I approved it and flagged two non-blocking problems: the game ignores the art sprite's position, so editor nudges don't show in game, and collision now lives in two places, which could cause invisible walls if the map is repainted.
+
+**Enforcing it:** I added CI ([tests.yml](.github/workflows/tests.yml), [#70](https://github.com/LJMurphyy/pandemoonium/pull/70)) so every PR is tested automatically, not only the ones I checked.
+
+#### Testing and Evaluation
+
+The standards made a visible difference: after #20, diffs show only real changes; teammates built on the server from NETWORK.md; constants plus tests let Sruti retune my code safely.
+
+**Limits (why Developed, not Mastered):** most of my own PRs were merged without a teammate's review, there's no linter or CONTRIBUTING.md, and only a few PRs got formal reviews. Required reviews from the start would have made it consistent.
+
+#### Your Contribution
+
+The standards, NETWORK.md, TESTING.md and the reviews linked above are mine. The PRs I reviewed are my teammates' work.
+
+#### Supporting Evidence
+
+- [#34 review](https://github.com/LJMurphyy/pandemoonium/pull/34#issuecomment-7146335175) and [follow-up](https://github.com/LJMurphyy/pandemoonium/pull/34#issuecomment-7146945483) - testing a PR and reporting bugs with fixes
+- [#55 review](https://github.com/LJMurphyy/pandemoonium/pull/55#issuecomment-7462712667) - non-blocking problems flagged
+- [docs/NETWORK.md](docs/NETWORK.md) - protocol documentation teammates built on
+- [#20](https://github.com/LJMurphyy/pandemoonium/pull/20) - the shared formatting standard
+
+---
+
+### Competency Claim: Design Context - Mastered
+
+**GitHub Username:** LJMurphyy
+**Relevant Game System(s):** station interaction (targeting, coyote time, input buffer)
+
+#### Claim
+
+I am claiming Mastered in Design Context for adapting Celeste's movement assists (coyote time and jump buffering) from a single-player platformer to station interactions in a four-player café game controlled from phones over the internet. I kept the purpose of the ideas but changed how they work, because our context has problems Celeste doesn't: network delay, stations packed close together, and a social deduction game where the controls have to be trusted.
+
+#### Technical Approach
+
+**The problem.** In the first version (#34), a press went to the closest station within 100 px, and a press with nothing in range was thrown away. Playing it, standing near SERVE picked TRASH (80 px apart), and early presses did nothing. In our game that's worse than annoying: sabotage only works as a clue if players trust the controls. If stations misfire on their own, a jammed station just looks like another glitch.
+
+**The reference.** For the course's game feel lesson I studied Mark Brown's *Why Does Celeste Feel So Good to Play?*, Matt Thorson's *Designing Celeste* (GDC 2017) and *Juice It or Lose It*. Celeste quietly helps the player: **coyote time** lets you jump a moment after running off a ledge, and **jump buffering** keeps a jump pressed just before landing. Players never notice, the game just does what they meant. Our problems had the same shape: players press a little early, drift a little out of range, or stand between two stations.
+
+**What I adapted, and how the context changed it:**
+
+1. **Coyote time -> a keep range** ([targeting.gd](game/scripts/targeting.gd), [#47](https://github.com/LJMurphyy/pandemoonium/pull/47)). Celeste's coyote time is a timer after you leave a ledge. Our players don't fall, they drift, so I used distance instead: a station becomes your target within one range, but stays your target until a larger one. Stepping slightly away doesn't drop it.
+2. **Jump buffering -> an input buffer** ([#49](https://github.com/LJMurphyy/pandemoonium/pull/49)). A press with no station in range is remembered for 0.15 s and fires when you arrive. In Celeste it covers human timing. In our game it also covers network delay: a player who presses just before reaching a station is on time from their point of view, even if the press arrives early.
+3. **Something Celeste doesn't need: choosing between targets.** Celeste has one action, jump. Our kitchen has stations 48 px apart, so I replaced "closest wins" with a score: distance, minus a bonus for the station you're facing, minus a bonus for your current target so it doesn't flicker. Some stations win outright when it's obvious (SERVE while holding a drink), which turned the one-off fix from #34 into a general rule.
+
+#### Development and Iteration
+
+- **Starting values** came from the placeholder map: enter 100 px, keep 125 px, facing 30, sticky 25.
+- **The real map broke them.** After the real map came in, I asked whether 125 px was too far, and we measured every spot a player can stand. The pots are 48 px apart and you can't get closer than 60 px to them, so facing 30 picked Matcha while standing under Coffee, and keep 125 held Coffee across the corridor. I retuned to enter 80, keep 100, facing 15, sticky 20 and shipped those in #47. Sruti later tightened the ranges to 65 / 80 when she changed the appliances ([5868f99](https://github.com/LJMurphyy/pandemoonium/commit/5868f99)), which was easy because they were named constants with tests.
+- **Order of work:** the bug fixes went to Logan first ([#46](https://github.com/LJMurphyy/pandemoonium/pull/46): lost quick taps, messages for refused presses), with the press logic placed where my buffer could build on it.
+- **Considered and left out:** an outline on your current target, which the Juice talk suggests. It overlapped with Sruti's station highlighting ([#53](https://github.com/LJMurphyy/pandemoonium/pull/53)), so I kept my work to the three Celeste ideas.
+
+#### Testing and Evaluation
+
+- After the retune (12-02), I played the targeting and keep range on the real map with the solo test mode (later merged as [#50](https://github.com/LJMurphyy/pandemoonium/pull/50)). Presses went to the station I meant, even standing between two stations or drifting a little away. My reaction at the time: "that feels great tbh." The input buffer, for presses made slightly early, came the next day ([#49](https://github.com/LJMurphyy/pandemoonium/pull/49)).
+- The rules are covered by tests, including the real-map pot case ([test_targeting.gd](game/tests/test_targeting.gd), [test_input_buffer.gd](game/tests/test_input_buffer.gd)).
+
+**Tradeoffs:** the assists are invisible by design, so players can't tell why a press went where it did. With a keep range, you can occasionally use a station you've just walked away from. And this was tuned by me playing solo with no network delay, so the 0.15 s buffer hasn't been tested on slow phone connections.
+
+#### Your Contribution
+
+The adaptation, the targeting rules and the tuning decisions are mine. Logan's #46 fixed the press bugs from my handoff, the SERVE-over-TRASH rule first came in #34, and Sruti retuned the ranges later.
+
+#### Supporting Evidence
+
+- [targeting.gd](game/scripts/targeting.gd) - the header comment explains each idea and where it comes from
+- [#47](https://github.com/LJMurphyy/pandemoonium/pull/47) - targeting and coyote time, [#49](https://github.com/LJMurphyy/pandemoonium/pull/49) - input buffer
+- [5868f99](https://github.com/LJMurphyy/pandemoonium/commit/5868f99) - a teammate retuning the constants safely
+
+---
+
+## Eric Do (GitHub: ericdo989)
+
+### Main Role
+[fill in]
+
+### Sub-Role
+[fill in]
+
+### Contributions outside of roles
+[fill in]
+
+### Joint contributions
+[fill in]
+
+### Competency Claim: [Name of Competency] [Level]
+See the [template](#template-for-claims) below.
+
+---
+
+## Logan Tomasetti (GitHub: TomasettiL)
+
+### Main Role
+[fill in]
+
+### Sub-Role
+[fill in]
+
+### Contributions outside of roles
+[fill in]
+
+### Joint contributions
+[fill in]
+
+### Competency Claim: [Name of Competency] [Level]
+See the [template](#template-for-claims) below.
+
+---
+
+## Sathvik Parasa (GitHub: sathvikparasa)
+
+### Main Role
+[fill in]
+
+### Sub-Role
+[fill in]
+
+### Contributions outside of roles
+[fill in]
+
+### Joint contributions
+[fill in]
+
+### Competency Claim: [Name of Competency] [Level]
+See the [template](#template-for-claims) below.
+
+---
+
+## Sruti Elangovan (GitHub: SrutiElan)
+
+### Main Role
+[fill in]
+
+### Sub-Role
+[fill in]
+
+### Contributions outside of roles
+[fill in]
+
+### Joint contributions
+[fill in]
+
+### Competency Claim: [Name of Competency] [Level]
+See the [template](#template-for-claims) below.
+
+---
+
+## Grace Zhang (GitHub: gzzhang5)
+
+### Main Role
+[fill in]
+
+### Sub-Role
+[fill in]
+
+### Contributions outside of roles
+[fill in]
+
+### Joint contributions
+[fill in]
+
+### Competency Claim: [Name of Competency] [Level]
+See the [template](#template-for-claims) below.
+
+---
+
+# Running and Developing the Game
 
 ## Engine
 
@@ -59,3 +593,369 @@ The prototype currently includes a multiplayer lobby, room codes, ready-up syste
 Changing the server? See [Local Testing](docs/NETWORK.md#local-testing) to run it on your laptop instead.
 
 How the game, server and phones talk to each other (messages, rooms, reconnecting, deployment) is in [docs/NETWORK.md](docs/NETWORK.md).
+
+---
+
+<!-- Course template and example claims, kept so everyone can follow the same format. Delete this whole part before submitting. -->
+
+# Template for Claims
+
+The purpose of a competency claim is to demonstrate what you
+know and what you are able to do as a gameplay programmer. 
+The work you did, your reasoning about that work, and the
+process by which you arrived at your implementation are all
+of interest to the instruction team.
+
+A good claim is grounded in the work you did over the course
+of the project. Make liberal use of the history of your
+repository. Links to earlier versions of your code, changes
+between versions, discussions with your teammates, and the
+resolution of issues are particularly useful. Don't make us
+hunt through your repository to find evidence of your work.
+
+You may use the same game system as the basis for multiple
+competency claims as long as each claim demonstrates a
+distinct competency.
+
+The questions are meant to guide your writing; you do not need
+to answer each one individually. Not all questions will be
+relevant to all claims.
+
+Be concise sand provide few well-explained technical decisions with
+good supporting evidence.
+
+```
+### Competency Claim: [Name of Competency] [Level]
+
+**GitHub Username:**   
+**Relevant Game System(s):**  
+
+#### Claim
+
+What competency are you claiming? Briefly describe the work you
+did on the game that demonstrates this competency. Be specific
+about what you are claiming to know and be able to do.
+
+#### Technical Approach
+
+Describe the problem you were trying to solve and how you went
+about solving it.
+
+- What were the gameplay and technical considerations?
+- What techniques, algorithms, data structures, or software
+  design patterns did you make use of?
+- Why did you choose this approach? What other approaches did
+  you consider?
+- How does your work fit into the other systems of the game?
+
+Include links to the relevant portions of the codebase as part
+of your explanation. Use links to specific lines of code,
+functions, scenes, and resources where appropriate.
+
+#### Development and Iteration
+
+Describe the evolution of your work over the course of the
+project. The final implementation is only part of what we are
+interested in here. How did you arrive at it?
+
+Some things worth discussing:
+
+- Your initial approach to the problem.
+- Problems you encountered and how you went about solving them.
+- Changes to your implementation and the reasoning behind them.
+- Approaches that did not work out.
+- Changes made as a result of playtesting or feedback from
+  your teammates.
+- Refactoring and integration with other game systems.
+
+Make liberal use of links to commits, comparisons between
+commits, pull requests, issues, prototypes, and other artifacts
+of your development process. Explain what is of interest in
+each of the things you link to.
+
+#### Testing and Evaluation
+
+How do you know your implementation works? Does it accomplish
+what you wanted it to from both a technical and a game design
+perspective?
+
+Include evidence of testing, debugging, and/or playtesting.
+Discuss any interesting edge cases, shortcomings of your
+implementation, or problems that remain unsolved.
+
+### Your Contribution
+
+Be clear about what work was yours, particularly when working
+on a system with other members of your team.
+
+Identify any significant use of existing code, engine
+functionality, third-party libraries, tutorials, or generative
+AI. What did you make use of and what did you have to figure
+out or implement yourself?
+
+#### Supporting Evidence
+
+Include any additional evidence that would be useful in
+assessing your claim that has not already been linked above.
+
+- [Link] - Description of what this demonstrates.
+- [Link] - Description of what this demonstrates.
+- [Link] - Description of what this demonstrates.
+```
+
+
+# Example Claims
+
+## Competency Claim: Design Patterns Developed
+
+### Claim
+
+I am claiming Developed in Design Patterns for my use of the
+Command pattern in our player combat system. I adapted the
+pattern from our first exercise to handle attacks that can
+be initiated by either player input or enemy AI.
+
+### Technical Approach
+
+Initially, our player controller handled movement, input,
+and attacks. As we started implementing different weapons,
+the player controller became difficult to work with. Adding
+a weapon meant adding more conditionals to the input handling
+code.
+
+I made use of the Command pattern from Exercise 1 to separate
+the request for an attack from its execution. Each weapon
+provides its own attack command, which is executed by the
+character's combat controller.
+
+- [AttackCommand](scripts/combat/attack_command.gd)
+- [MeleeAttackCommand](scripts/combat/melee_attack_command.gd)
+- [RangedAttackCommand](scripts/combat/ranged_attack_command.gd)
+- [CombatController](scripts/combat/combat_controller.gd)
+
+This allowed our AI programmer to use the same attack
+commands for enemies without having to make separate
+implementations of the attacks.
+
+### Development and Iteration
+
+My [original player controller](LINK_TO_COMMIT) handled
+attacks directly. This worked fine when we only had a sword,
+but became cumbersome when we added the bow.
+
+In my [first implementation of the Command pattern](LINK_TO_COMMIT),
+I created a separate command for each attack. I initially
+put the cooldown logic in each command.
+
+During integration with the enemy AI, we found that enemies
+could get around the cooldown by creating new instances of
+the commands. I discussed this with our AI programmer in
+[this issue](LINK_TO_ISSUE).
+
+I moved the cooldown logic into the combat controller.
+This also meant that we no longer needed to implement
+cooldown behavior separately for each weapon.
+
+The changes can be seen in
+[this comparison](LINK_TO_COMMIT_COMPARISON).
+
+### Testing and Evaluation
+
+I created a [combat testing scene](tests/combat_test.tscn)
+with a player and an enemy using the same sword and bow
+commands.
+
+I tested the following:
+
+- Attacking repeatedly during a cooldown.
+- Switching weapons during a cooldown.
+- Executing attacks from both player input and enemy AI.
+
+Both characters now respect the attack cooldown regardless
+of how the command is initiated.
+
+One limitation is that the combat controller assumes that
+a character can only execute one attack at a time. This
+would need to change if we wanted to support combinations
+of simultaneous attacks.
+
+### Your Contribution
+
+I wrote the command classes and combat controller. Our AI
+programmer implemented the enemy's decision-making logic and
+helped identify the cooldown problem.
+
+My implementation was based on the Command pattern from
+Exercise 1. I also used the Godot documentation to figure
+out how to pass references to the characters executing
+the commands.
+
+I did not use generative AI for this implementation.
+
+### Supporting Evidence
+
+- [Initial combat implementation](LINK_TO_COMMIT)
+- [Combat refactoring pull request](LINK_TO_PULL_REQUEST)
+- [Cooldown bug and discussion](LINK_TO_ISSUE)
+- [Combat testing scene demonstration](LINK_TO_VIDEO)
+
+## Competency Claim: Design Patterns Mastered
+
+### Claim
+
+I am claiming Mastered in Design Patterns for the design
+and implementation of our action execution system. I used
+a variation of the Command pattern to support player actions,
+enemy actions, interrupted attacks, and the recording and
+playback of combat encounters.
+
+One of the more interesting parts of this work was figuring
+out what should and should not be represented as a command.
+
+### Technical Approach
+
+Our game is a tactical RPG in which characters can interrupt
+one another's actions. We also wanted to give the player the
+ability to replay the previous combat encounter.
+
+I identified three requirements that affected the architecture:
+
+- Player input and AI should use the same means of requesting
+  an action.
+- An action can be interrupted before its effects take place.
+- Actions need to be recorded and replayed without depending
+  on the original input or AI decisions.
+
+I considered implementing actions using signals, having
+each character manage its own action execution, and using
+a centralized command execution system.
+
+Signals were useful for communicating the results of
+actions, but did not give me a particularly good means of
+representing pending actions or maintaining their execution
+order. Giving each character its own execution system made
+it difficult to resolve interactions between characters.
+
+I settled on a shared action scheduler that operates on
+commands containing the data needed to request an action.
+
+- [ActionCommand](scripts/actions/action_command.gd)
+- [ActionScheduler](scripts/actions/action_scheduler.gd)
+- [CombatState](scripts/combat/combat_state.gd)
+
+Commands do not directly play animations, produce sound,
+or manipulate the UI. These systems respond to events
+produced by the action scheduler. This separation was
+important for being able to test the combat logic without
+running the entire game.
+
+The [architecture diagram](docs/action_architecture.png)
+shows the relationship between these systems.
+
+### Development and Iteration
+
+My [initial prototype](LINK_TO_COMMIT) represented each
+action as a command with execute() and undo() functions.
+I had originally planned to implement replay by maintaining
+a history of these commands.
+
+This turned out to be a poor fit for our combat system.
+Undoing an attack also meant undoing its consequences,
+which could include status effects, changes to initiative,
+and actions triggered by other characters. Individual
+commands ended up needing to know too much about the
+other systems.
+
+I documented the problem and proposed an alternative in
+[this issue](LINK_TO_ISSUE).
+
+In the [second iteration](LINK_TO_PULL_REQUEST), I removed
+undo() and implemented replay by recording action requests
+and reconstructing the encounter from its initial state.
+I also separated the data describing an action from the
+runtime object responsible for executing it.
+
+This introduced another problem. Replaying an encounter
+did not always produce the same outcome because combat,
+AI, and particle effects were drawing from the same random
+number generator.
+
+I made a [small test case](LINK_TO_TEST_COMMIT) that
+reproduced the problem and used it to verify my fix. Combat
+now has its own seeded random number generator. The seed
+and the initial combat state are stored with the action
+history.
+
+The final significant change was the introduction of
+explicit action states (pending, executing, completed,
+and cancelled). Before this change, interrupted actions
+sometimes applied damage after they had been cancelled.
+
+- [Interrupted action bug](LINK_TO_ISSUE)
+- [Action lifecycle implementation](LINK_TO_PULL_REQUEST)
+- [Comparison of initial and final architecture](LINK_TO_COMPARE)
+
+### Testing and Evaluation
+
+I wrote a set of [automated tests](tests/test_action_scheduler.gd)
+that exercise the action scheduler independently of the
+characters, animations, and UI.
+
+Some of the more useful test cases were:
+
+- Cancelling an attack before its damage is applied.
+- Cancelling an action that has already completed.
+- Resolving two actions scheduled for the same turn.
+- Removing a character that has pending actions.
+- Replaying an encounter involving randomized damage
+  and status effects.
+
+I also wrote a [replay verification tool](tools/verify_replay.gd)
+that compares the combat state after each action in an
+original encounter and its replay.
+
+I ran the tool on 100 simulated encounters using different
+random seeds. All 100 produced matching combat states after
+each action. The [results and instructions for reproducing
+them](docs/testing/replay_results.md) are in the repository.
+
+One consequence of the architecture is that commands are
+now fairly inexpensive to record, but replaying a long
+encounter requires executing all of the preceding actions.
+If we were to support jumping to arbitrary points in a
+replay, I would investigate periodically storing snapshots
+of the combat state.
+
+The replay system also assumes that the game's combat rules
+have not changed since the encounter was recorded.
+
+### Your Contribution
+
+I designed the architecture and implemented the command
+representation, action scheduler, recording and playback,
+and automated tests.
+
+Our AI programmer integrated the enemy decision-making
+system with the scheduler. Our technical artist implemented
+animation responses to the events emitted by the scheduler.
+
+I reviewed their integration work and made several changes
+to the scheduler's interface as a result of
+[our discussions](LINK_TO_PULL_REQUEST_DISCUSSION).
+
+I drew from the Command pattern discussed in class and
+the chapter in Game Programming Patterns. I used an LLM
+to help identify potential edge cases in the action
+scheduler. I reviewed these suggestions, selected the
+ones applicable to our implementation, and wrote and ran
+the corresponding tests myself.
+
+### Supporting Evidence
+
+- [Original architecture proposal](LINK_TO_ISSUE)
+- [First implementation](LINK_TO_COMMIT)
+- [Action scheduler refactoring](LINK_TO_PULL_REQUEST)
+- [Discussion of action ordering and cancellation](LINK_TO_ISSUE)
+- [Automated tests](tests/test_action_scheduler.gd)
+- [Reproducible replay evaluation](docs/testing/replay_results.md)
+- [Final combat system demonstration](LINK_TO_VIDEO)
