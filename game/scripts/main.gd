@@ -5,7 +5,6 @@ const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const LOBBY_SCRIPT = preload("res://scripts/lobby.gd")
 const WORLD_SCENE = preload("res://scenes/World.tscn")
 const HUD_SCRIPT = preload("res://scripts/hud.gd")
-const MIXER_ART = preload("res://assets/sprites/stations/mixer.png")
 const VICTORY_SCRIPT = preload("res://scripts/victory.gd")
 const WORKSTATION_SCRIPT = preload("res://scripts/workstation.gd")
 const ItemScript = preload("res://scripts/item.gd")
@@ -22,7 +21,7 @@ const RECIPES: Array = [
 ]
 var lobby: Control
 const MEETING_SECONDS := 30.0
-const RESULT_SECONDS := 5.0
+const RESULT_SECONDS := 8.0 # long enough for the result animation (meeting_screen.gd)
 var bell_position := Vector2.ZERO # from World.tscn Markers/MeetingBell (set in _build_world)
 const BELL_REACH := 65.0
 const MEETING_INITIAL_COOLDOWN := 20.0
@@ -31,7 +30,7 @@ const MEETING_LIMIT := 2
 var bell_cooldown := 0.0
 var bell_calls := 0
 var bell_visual: Node2D
-var bell_sfx: AudioStreamPlayer # mixer-finished ding (assets/audio/bell.mp3)
+var bell_sfx: AudioStreamPlayer # mixer- or steamer-finished ding (assets/audio/bell.mp3)
 var meeting_music: AudioStreamPlayer # plays through an emergency meeting (assets/audio/emergency_meeting.mp3)
 var meeting_music_tween: Tween
 var round_music: AudioStreamPlayer # in-round music (assets/audio/round_bgm.mp3)
@@ -39,11 +38,13 @@ var round_music_tween: Tween
 ## Music levels are normalized: each track's volume_db brings it to about -21 dBFS (measured
 ## loudness), so lobby, round and win music all sound equally loud. Re-measure if a track changes.
 const ROUND_MUSIC_DB := -2.0 # round_bgm.mp3 measures -18.9 dBFS (quiet start, builds up)
-const MEETING_MUSIC_DB := -60.0 # round music goes silent under the meeting music (keeps its place)
+const MEETING_MUSIC_DB := -60.0 # round music fades to this, then pauses through a meeting
 const EMERGENCY_MUSIC_DB := 4.0 # emergency_meeting.mp3 measures -25.4 dBFS
+const GONG_DB := 0.0 # undertaker_gong.mp3 measures -19.7 dBFS, a touch over the music on purpose
 var meeting_state := "idle"
 var meeting_id := 0
 var meeting_left := 0.0
+var meeting_hold := 0.0 # the voting countdown waits this long, while the alert plays
 var meeting_voters: Dictionary = {}
 var meeting_names: Dictionary = {} # player id -> name shown on ballots and results
 var meeting_votes: Dictionary = {}
@@ -53,7 +54,8 @@ var connected_players: Dictionary = {}
 var meeting_result := ""
 var meeting_caller := ""
 var impostor_caught := false # voted out at some meeting this shift; only revealed on the results screen
-var meeting_overlay: Label
+var meeting_screen: Control # meeting_screen.gd: the alert, the voting board and the result
+var gong_sfx: AudioStreamPlayer # the meeting bell (assets/audio/undertaker_gong.mp3)
 var meeting_sync := 0.0
 ## Solo test mode (debug builds only): see _input(). TEMPORARY dev tool, remove before release.
 const SOLO_ID := "solo"
@@ -61,6 +63,7 @@ var solo := false
 var hud: Control # order tickets, points, clock (hud.gd), drawn above the world
 var world: Node2D # the World.tscn scene: map, collision, spawns, markers
 var characters: Dictionary = {}
+var player_names: Dictionary = {} # player id -> the name they typed on their phone (from the server)
 var role_map: Dictionary = {}
 var phase := "lobby"
 var tutorial: Control
@@ -75,6 +78,7 @@ var order_manager: Node
 ## the red station is the only clue, so players have to notice it and work out who was near.
 const JAM_SECONDS := 4.0
 const SABOTAGE_COOLDOWN := 10.0 # tested solo: 8-12 s felt right
+const SERVE_LINGER := 2.5 # seconds a served drink sits on the counter before its customer walks over
 ## Solo test mode can change these with [ ] and - = to try out different times.
 var jam_seconds := JAM_SECONDS
 var sabotage_cooldown_total := SABOTAGE_COOLDOWN
@@ -96,9 +100,13 @@ func _ready() -> void:
 	add_child(lobby)
 	bell_sfx = AudioStreamPlayer.new()
 	bell_sfx.stream = load("res://assets/audio/bell.mp3")
-	bell_sfx.max_polyphony = 3 # two mixers can finish together
+	bell_sfx.max_polyphony = 3 # two machines can finish together
 	bell_sfx.volume_db = 6.0 # bell.mp3 is a quiet recording (peak -9.4 dBFS); this sits it just above the music
 	add_child(bell_sfx)
+	gong_sfx = AudioStreamPlayer.new()
+	gong_sfx.stream = load("res://assets/audio/undertaker_gong.mp3")
+	gong_sfx.volume_db = GONG_DB
+	add_child(gong_sfx)
 	meeting_music = AudioStreamPlayer.new()
 	meeting_music.stream = load("res://assets/audio/emergency_meeting.mp3")
 	add_child(meeting_music)
@@ -122,24 +130,13 @@ func _ready() -> void:
 	order_manager.shift_ended.connect(func(): _shift_ended(impostor_caught))
 	for r in RECIPES:
 		order_manager.menu.append(r.display_name)
+		order_manager.recipes[r.display_name] = r
 	set_process(true)
-	meeting_overlay = Label.new()
-	meeting_overlay.position = Vector2(100, 270)
-	meeting_overlay.size = Vector2(760, 300)
-	meeting_overlay.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	meeting_overlay.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	meeting_overlay.add_theme_font_size_override("font_size", 28)
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
-	var shade := ColorRect.new()
-	shade.color = Color(0.04, 0.08, 0.12, 0.96)
-	shade.position = Vector2(60, 220)
-	shade.size = Vector2(840, 400)
-	layer.add_child(shade)
-	shade.add_child(meeting_overlay)
-	meeting_overlay.position = Vector2(40, 50)
-	shade.hide()
+	meeting_screen = preload("res://scripts/meeting_screen.gd").new()
+	layer.add_child(meeting_screen)
 	var tutorial_layer := CanvasLayer.new()
 	tutorial_layer.layer = 20
 	add_child(tutorial_layer)
@@ -164,118 +161,35 @@ func _build_world() -> void:
 	hud.rail = world.get_order_rail_rect()
 	add_child(hud)
 
-func _add_station(kind: int, label: String, pos: Vector2, size: Vector2, tint: Color, extra: String = "") -> void:
+## Code-made stations (the counter spaces); everything else is placed in World.tscn.
+func _add_station(kind: int, label: String, pos: Vector2, size: Vector2, tint: Color) -> Node2D:
 	var st := Node2D.new()
 	st.set_script(WORKSTATION_SCRIPT)
 	st.call("setup", kind, label, pos, size, tint)
-	if kind == WORKSTATION_SCRIPT.Kind.SUPPLY:
-		st.supply_id = extra
-	if kind == WORKSTATION_SCRIPT.Kind.MIX:
-		st.recipes = RECIPES
-		st.set_art(MIXER_ART)
-	if kind == WORKSTATION_SCRIPT.Kind.TRASH:
-		st.set_art(preload("res://assets/sprites/stations/trash.png"))
 	world.add_child(st)
 	stations.append(st)
+	return st
 
-## Stations sit on the markers in World.tscn (Stations/...), so moving a marker in the editor
-## moves the station. Each entry: [marker name, kind, supply id, name shown (optional)].
-## Markers not listed here (Grinder, Cups, Register) stay grey scenery. Counter space is not a
-## marker: see _build_counter_tiles().
+## Stations are WorkStation.tscn instances placed in World.tscn under Stations (kind, ingredient
+## and art are set in the Inspector), so adding or moving one needs no code here. Counter space
+## comes from the painted counter tiles: see world.gd get_counter_spots().
 func _build_stations() -> void:
 	var K = WORKSTATION_SCRIPT.Kind
-	var entries := [
-		["Coffee", K.SUPPLY, "coffee"],
-		["Matcha", K.SUPPLY, "matcha"],
-		["Chai", K.SUPPLY, "chai"],
-		["Milk", K.SUPPLY, "milk"],
-		["Ice", K.SUPPLY, "ice"],
-		["Syrups", K.SUPPLY, "vanilla", "VANILLA"],
-		["MixDrink", K.MIX, ""],
-		["MixDrink2", K.MIX, ""],
-		["Serve", K.SERVE, ""],
-		["Trash", K.TRASH, ""],
-		["Steamer", K.STEAM, ""],
-	]
-	for e in entries:
-		var marker: Node2D = world.get_node("Stations/" + str(e[0]))
-		var box: ColorRect = marker.get_node("Box")
-		var shown_name: String = str(e[3]) if e.size() > 3 else str((marker.get_node("Label") as Label).text)
-		var station_size: Vector2 = Vector2(48, 48) if e[1] == K.SUPPLY else box.size
-		_add_station(e[1], shown_name, marker.global_position, station_size, box.color, str(e[2]))
-		# the art comes from the marker's "Art" sprite in World.tscn, so the editor shows it too
-		var art_sprite := marker.get_node_or_null("Art") as Sprite2D
-		if art_sprite != null:
-			stations.back().set_art(art_sprite.texture)
-		marker.hide() # the real station draws itself in its place
-	# Station visual polish: register (decorative; existing customer queue is unchanged).
-	var register_marker := world.get_node("Stations/Register") as Node2D
-	var register_art := Sprite2D.new()
-	register_art.texture = preload("res://assets/sprites/stations/register.png")
-	register_art.scale = Vector2(0.064, 0.064)
-	register_art.position = Vector2(0, -5)
-	register_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	register_marker.add_child(register_art)
-	(register_marker.get_node("Box") as ColorRect).hide()
-	(register_marker.get_node("Label") as Label).hide() # no station text on screen
-	_build_counter_tiles()
+	for st in world.get_stations():
+		if st.kind == K.MIX:
+			st.recipes = RECIPES
+		stations.append(st)
+	for spot in world.get_counter_spots():
+		var tile := _add_station(K.COUNTER, "", spot["rect"].get_center(), spot["rect"].size, Color.WHITE)
+		tile.capacity = 1
+		tile.stand_rects.assign(spot["stand"])
+		tile.outline_rect = spot["outline"]
+		tile.highlight_shape = spot["top"]
+		tile.reach_extra = 20.0 # a player can be at the far edge of the neighbouring tile
 
-## Every counter-top tile painted in World.tscn (PaintedTiles, source 2) is a place to set ONE item down and pick it back up, as long as
-##   - a player can stand on a floor tile (source 0) right next to it (up, down, left or right), and
-##   - nothing is on it (a machine, the grinder, cups, register...).
-## A player uses a counter tile from one of those floor tiles. Repaint tiles in the editor and
-## this follows, nothing here lists tiles by hand.
-const COUNTER_TILE_SOURCES := [1, 2] # counter-top only; the counter-back tiles are not counter space
-const FLOOR_TILE_SOURCE := 0
-const COUNTER_BACK_SOURCE := 1
-const COUNTER_BACK_TOP_PX := 25.0 # the dark part of counter_back_tile.png (top 102 of 192 px, drawn at 0.25)
 ## The player's body (collider) sits 10 px above the node origin, see player.gd. Pressed against
 ## a wall below them, the origin ends up a few px inside that wall's tile, but the body is not.
 const PLAYER_BODY_OFFSET := Vector2(0, -10)
-const NEXT_TO := [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
-func _build_counter_tiles() -> void:
-	var layer := world.get_node_or_null("Visuals/PaintedTiles") as TileMapLayer
-	if layer == null:
-		return
-	var K = WORKSTATION_SCRIPT.Kind
-	# everything standing on the map: each marker's box, plus the round ingredient pots
-	var blocked: Array = []
-	for marker in world.get_node("Stations").get_children():
-		var box := marker.get_node_or_null("Box") as ColorRect
-		if box != null:
-			blocked.append(Rect2(marker.global_position + box.position, box.size))
-	for st in stations:
-		if st.kind == K.SUPPLY:
-			blocked.append(Rect2(st.position - st.size / 2.0, st.size))
-	for cell in layer.get_used_cells():
-		if not COUNTER_TILE_SOURCES.has(layer.get_cell_source_id(cell)):
-			continue
-		var rect := _tile_rect(layer, cell)
-		var covered := false
-		for r in blocked:
-			var overlap: Rect2 = r.intersection(rect)
-			if overlap.get_area() > rect.get_area() * 0.2:
-				covered = true
-		if covered:
-			continue
-		var stand: Array[Rect2] = []
-		for step in NEXT_TO:
-			if layer.get_cell_source_id(cell + step) == FLOOR_TILE_SOURCE:
-				stand.append(_tile_rect(layer, cell + step))
-		if stand.is_empty():
-			continue # walled in: nobody can get next to it
-		_add_station(K.COUNTER, "", rect.get_center(), rect.size, Color.WHITE)
-		var tile = stations.back()
-		tile.capacity = 1
-		tile.stand_rects = stand
-		# a counter-back tile has a wooden front along the bottom, only its dark top is counter space
-		if layer.get_cell_source_id(cell) == COUNTER_BACK_SOURCE:
-			tile.outline_rect = Rect2(-24, -24, 48, COUNTER_BACK_TOP_PX)
-		tile.reach_extra = 20.0 # a player can be at the far edge of the neighbouring tile
-
-func _tile_rect(layer: TileMapLayer, cell: Vector2i) -> Rect2:
-	var center: Vector2 = layer.to_global(layer.map_to_local(cell))
-	return Rect2(center - Vector2(24, 24), Vector2(48, 48))
 
 ## A new room is being made, or the connection is gone: clear the old round.
 func _reset_round() -> void:
@@ -298,8 +212,8 @@ func _reset_round() -> void:
 	_clear_targets()
 	meeting_votes.clear()
 	meeting_voters.clear()
-	if is_instance_valid(meeting_overlay):
-		meeting_overlay.get_parent().hide()
+	if is_instance_valid(meeting_screen):
+		meeting_screen.close()
 	if is_instance_valid(order_manager):
 		order_manager.running = false
 		order_manager.set_paused(false)
@@ -338,14 +252,17 @@ func _network_message(msg: Dictionary) -> void:
 				release_gate[id] = true
 			if not eliminated.has(id):
 				_spawn_player(id, int(msg.get("number", 1)))
-				if characters.has(id):
-					characters[id].display_name = str(msg.get("name", ""))
+				_remember_name(id, str(msg.get("name", "")))
 				if phase == "playing" and characters.has(id):
 					characters[id].impostor = role_map.get(id) == "impostor"
 					if meeting_state != "idle":
 						characters[id].set_physics_process(false)
 			if phase != "lobby":
 				_send_meeting(id)
+		"players": # the roster, with everyone's names
+			for entry in msg.get("players", []):
+				if entry is Dictionary:
+					_remember_name(str(entry.get("id", "")), str(entry.get("name", "")))
 		"player_left":
 			var id := str(msg.get("playerId", ""))
 			if phase == "tutorial" and int(connected_players.get(id, 0)) == 1:
@@ -401,8 +318,10 @@ func _spawn_player(id: String, number: int) -> void:
 	p.set_script(PLAYER_SCRIPT)
 	p.call("configure", number, false)
 	p.position = world.get_spawn_position(number)
+	p.bounds = world.get_play_bounds()
 	world.add_child(p)
 	characters[id] = p
+	p.display_name = str(player_names.get(id, ""))
 
 func _begin_tutorial() -> void:
 	phase = "tutorial"
@@ -450,6 +369,7 @@ func _start_round() -> void:
 		release_gate[id] = true
 	phase = "playing"
 	round_music.volume_db = -40.0
+	round_music.stream_paused = false # a meeting may have paused it last round
 	round_music.play() # from the top each round
 	_fade_round_music(ROUND_MUSIC_DB, 1.5)
 	station_users.clear()
@@ -476,9 +396,8 @@ func _start_round() -> void:
 				pickup.append(Vector2(serve.position.x + serve.drink_spot_offset(i).x, layout["front_y"]))
 			layout["pickup"] = pickup
 		customers.set_layout(layout)
+		customers.y_sort_enabled = true # cows sort with the tables and props in the customer area
 		world.add_child(customers)
-		# Above the map's visuals, under the stations and players.
-		world.move_child(customers, world.get_node("Visuals").get_index() + 1)
 		customers.child_entered_tree.connect(_on_customer_spawned)
 		customers.drink_collected.connect(_on_drink_collected)
 	order_manager.start_shift(180.0)
@@ -536,8 +455,8 @@ func _process(delta: float) -> void:
 		for st in stations:
 			var was: int = st.state
 			st.tick(delta)
-			if was == WORKSTATION_SCRIPT.State.WORKING and st.state != was and st.kind == WORKSTATION_SCRIPT.Kind.MIX:
-				bell_sfx.play() # ding: a drink is ready in the mixer
+			if was == WORKSTATION_SCRIPT.State.WORKING and st.state != was and st.kind in [WORKSTATION_SCRIPT.Kind.MIX, WORKSTATION_SCRIPT.Kind.STEAM]:
+				bell_sfx.play() # ding: a drink is ready in the mixer, or the milk in the steamer
 			if was == WORKSTATION_SCRIPT.State.WORKING and st.state != was:
 				_haptic(station_users.get(st, ""), "done") # stop the rumble, little success tap
 				station_users.erase(st)
@@ -594,7 +513,12 @@ func _bell_wins(p) -> bool:
 	return bell_score <= station_score
 
 func _call_meeting(id: String) -> void:
-	if not _bell_ready(id):
+	# Solo test (F9): the keyboard player can ring it alone, as often as they like.
+	var testing := solo and id == SOLO_ID
+	if testing:
+		if phase != "playing" or meeting_state != "idle" or not characters.has(id) or eliminated.has(id) or bell_cooldown > 0.0:
+			return
+	elif not _bell_ready(id):
 		return
 	if (characters[id].position + PLAYER_BODY_OFFSET).distance_to(bell_position) > BELL_REACH:
 		return
@@ -603,6 +527,7 @@ func _call_meeting(id: String) -> void:
 	meeting_id += 1
 	meeting_state = "voting"
 	meeting_left = MEETING_SECONDS
+	meeting_hold = meeting_screen.INTRO_SECONDS
 	meeting_caller = _player_name(characters[id])
 	meeting_voters.clear()
 	meeting_votes.clear()
@@ -613,12 +538,13 @@ func _call_meeting(id: String) -> void:
 		meeting_voters[pid] = characters[pid].player_number
 		meeting_names[pid] = _player_name(characters[pid])
 	_set_meeting_pause(true)
-	meeting_overlay.get_parent().show()
+	meeting_screen.open(id, meeting_voters, meeting_names, MEETING_SECONDS)
+	gong_sfx.play()
 	_sync_meeting()
 
 func _set_meeting_pause(value: bool) -> void:
 	if phase == "playing":
-		_fade_round_music(MEETING_MUSIC_DB if value else ROUND_MUSIC_DB, 0.6)
+		_pause_round_music(value)
 	_meeting_music(value)
 	_pause_rumbles(value)
 	order_manager.set_paused(value)
@@ -655,7 +581,7 @@ func _resolve_meeting() -> void:
 	meeting_result = "No one was voted out."
 	if not winner.is_empty():
 		eliminated[winner] = true
-		meeting_result = "%s was voted out." % meeting_names.get(winner, "P%d" % int(meeting_voters[winner]))
+		meeting_result = "%s was voted out." % meeting_names.get(winner, "Player %d" % int(meeting_voters[winner]))
 		# Nobody is told whether that was the impostor: the results screen reveals it.
 		if role_map.get(winner) == "impostor":
 			impostor_caught = true
@@ -664,30 +590,45 @@ func _resolve_meeting() -> void:
 			characters.erase(winner)
 	meeting_state = "result"
 	meeting_left = RESULT_SECONDS
+	meeting_screen.show_result(meeting_votes, winner, RESULT_SECONDS)
 	_sync_meeting()
 
 func _tick_meeting(delta: float) -> void:
-	meeting_left = maxf(0.0, meeting_left - delta)
+	if meeting_state == "voting" and meeting_hold > 0.0:
+		meeting_hold -= delta # the alert is still on: the 30 s start once the board shows
+	else:
+		meeting_left = maxf(0.0, meeting_left - delta)
 	if meeting_state == "voting":
-		meeting_overlay.text = "EMERGENCY MEETING — %s\n\nDiscuss and vote on your phones\n%d / %d voted    |    %ds" % [meeting_caller, meeting_votes.size(), meeting_voters.size(), ceili(meeting_left)]
+		meeting_screen.update(meeting_votes, meeting_left)
 		if meeting_left <= 0.0:
 			_resolve_meeting()
-	else:
-		meeting_overlay.text = "MEETING RESULT\n\n%s\n\n%ds" % [meeting_result, ceili(meeting_left)]
-		if meeting_left <= 0.0:
-			meeting_state = "idle"
-			meeting_overlay.get_parent().hide()
-			bell_cooldown = MEETING_COOLDOWN
-			_set_meeting_pause(false)
-			_sync_meeting()
+	elif meeting_left <= 0.0:
+		meeting_state = "idle"
+		meeting_screen.close()
+		bell_cooldown = MEETING_COOLDOWN
+		_set_meeting_pause(false)
+		_sync_meeting()
 	meeting_sync += delta
 	if meeting_sync >= 0.5:
 		meeting_sync = 0.0
 		_sync_meeting()
 
-## The player's chosen name, or "P2" if they didn't set one.
+## The player's chosen name, or "Player 2" if there isn't one (solo test).
 func _player_name(p) -> String:
-	return p.display_name if not p.display_name.is_empty() else "P%d" % p.player_number
+	if not p.display_name.is_empty():
+		return p.display_name
+	for id in characters:
+		if characters[id] == p and not str(player_names.get(id, "")).is_empty():
+			return player_names[id]
+	return "Player %d" % p.player_number
+
+## Keep a player's name, and put it on their cow if it's spawned.
+func _remember_name(id: String, player_name: String) -> void:
+	if id.is_empty() or player_name.is_empty():
+		return
+	player_names[id] = player_name
+	if characters.has(id):
+		characters[id].display_name = player_name
 
 func _send_meeting(id: String) -> void:
 	var candidates: Array = []
@@ -720,11 +661,16 @@ func _update_targets() -> void:
 ## Glow every station someone is targeting.
 func _refresh_highlights() -> void:
 	var targeted: Array = []
+	var bell := false
 	for p in characters.values():
-		if p.target != null:
+		if phase == "playing" and meeting_state == "idle" and _bell_wins(p):
+			bell = true # the press goes to the bell, not their station
+		elif p.target != null:
 			targeted.append(p.target)
 	for st in stations:
 		st.highlighted = targeted.has(st)
+	if is_instance_valid(bell_visual):
+		bell_visual.highlighted = bell
 
 func _clear_targets() -> void:
 	for p in characters.values():
@@ -739,6 +685,7 @@ func _clear_targets() -> void:
 ## Only works in debug builds (running from the Godot editor); release exports ignore F9.
 ## Press F9 in the lobby to start a round with one keyboard player:
 ## arrows/WASD move, Space = INTERACT, Q = sabotage (the only player is always the impostor).
+## Space at the bell calls a meeting (no cooldown, as often as you like); vote with 1-4, or 0 to skip.
 ## Press F9 again to stop and go back to the lobby.
 ## Tuning sabotage while in solo: [ and ] change how long a station stays jammed,
 ## - and = change the sabotage cooldown. Changes last until the game is closed.
@@ -762,6 +709,15 @@ func _input(event: InputEvent) -> void:
 				sabotage_cooldown_total = clampf(sabotage_cooldown_total + (2.0 if event.physical_keycode == KEY_EQUAL else -2.0), 2.0, 60.0)
 				sabotage_cooldown = minf(sabotage_cooldown, sabotage_cooldown_total)
 				_announce_tuning()
+		KEY_0, KEY_1, KEY_2, KEY_3, KEY_4: # solo meeting: 1-4 votes for that player, 0 skips
+			if solo and meeting_state == "voting":
+				var number := int(event.physical_keycode - KEY_0)
+				var target = null
+				for pid in meeting_voters:
+					if int(meeting_voters[pid]) == number:
+						target = pid
+				if number == 0 or target != null:
+					_cast_vote(SOLO_ID, target, meeting_id)
 		KEY_F10, KEY_F11: # jump straight to the Baristas Win / Impostor Wins screen
 			if solo and phase == "playing":
 				order_manager.running = false
@@ -776,7 +732,8 @@ func _start_solo() -> void:
 	lobby._fade_music(false)
 	_spawn_player(SOLO_ID, 1)
 	_begin_tutorial()
-	announce("Solo: WASD move, Space interact, Q sabotage, [ ] jam time, - = cooldown, F10/F11 win screens, F9 quit.")
+	bell_cooldown = 0.0 # the bell works right away when testing
+	announce("Solo: WASD move, Space interact (and ring the bell), Q sabotage, 1 or 0 vote/skip in a meeting, [ ] jam time, - = cooldown, F10/F11 win screens, F9 quit.")
 
 func _end_solo() -> void:
 	if is_instance_valid(tutorial):
@@ -864,8 +821,7 @@ func _tick_hold(id: String, p, delta: float) -> void:
 		p.hold_rumbling = true
 		_haptic(id, _hold_rumble(st), st.work_left) # the phone rumbles for as long as they hold
 	if st.mix_progress(delta):
-		if st.kind == WORKSTATION_SCRIPT.Kind.MIX:
-			bell_sfx.play() # ding: a drink is ready in the mixer
+		bell_sfx.play() # ding: a drink is ready in the mixer, or the milk in the steamer
 		_haptic(id, "done")
 		_end_hold(id, p, true)
 
@@ -928,7 +884,12 @@ func serve_drink(p, drink, station = null) -> void:
 	if slot == -1:
 		return
 	station.put_drink(slot, drink, customer)
-	customers.collect(customer, slot)
+	# let the drink sit on the counter for a moment before the customer comes to take it
+	get_tree().create_timer(SERVE_LINGER).timeout.connect(func():
+		if phase == "playing" and is_instance_valid(customer) and is_instance_valid(customers) \
+				and is_instance_valid(station) and station.drink_spots[slot] != null \
+				and station.drink_spots[slot]["customer"] == customer:
+			customers.collect(customer, slot))
 
 ## A customer reached the Serve counter: hand them their drink off the counter.
 func _on_drink_collected(customer, slot: int) -> void:
@@ -989,15 +950,34 @@ func _fade_round_music(db: float, seconds: float) -> void:
 	if db <= -80.0:
 		round_music_tween.tween_callback(round_music.stop)
 
-## Emergency meeting music: starts from the top when a meeting opens, fades out when it ends.
+## Emergency meeting music: starts from the top once the meeting room shows, fades out when it ends.
+## A meeting: the round music fades out quickly and pauses where it is; when the meeting is
+## over it carries on from that spot.
+func _pause_round_music(paused: bool) -> void:
+	if round_music == null:
+		return
+	if round_music_tween:
+		round_music_tween.kill()
+	round_music_tween = create_tween()
+	if paused:
+		round_music_tween.tween_property(round_music, "volume_db", MEETING_MUSIC_DB, 0.4)
+		round_music_tween.tween_callback(func(): round_music.stream_paused = true)
+	else:
+		round_music.stream_paused = false
+		round_music_tween.tween_property(round_music, "volume_db", ROUND_MUSIC_DB, 0.6)
+
 func _meeting_music(on: bool) -> void:
 	if meeting_music == null:
 		return
 	if meeting_music_tween:
 		meeting_music_tween.kill()
 	if on:
-		meeting_music.volume_db = EMERGENCY_MUSIC_DB
-		meeting_music.play()
+		# after the gong and the alert (meeting_screen.gd), when the meeting room shows
+		meeting_music_tween = create_tween()
+		meeting_music_tween.tween_interval(meeting_screen.ALERT_SECONDS)
+		meeting_music_tween.tween_callback(func():
+			meeting_music.volume_db = EMERGENCY_MUSIC_DB
+			meeting_music.play())
 	elif meeting_music.playing:
 		meeting_music_tween = create_tween()
 		meeting_music_tween.tween_property(meeting_music, "volume_db", -40.0, 0.8)

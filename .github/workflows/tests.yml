@@ -1,0 +1,61 @@
+# Runs every test suite on each pull request and on pushes to dev and main.
+# Server: relay, end-to-end and phone-page tests (server/test/).
+# Game: the headless Godot suites (game/tests/), each exits non-zero on a failure.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm test
+
+  game:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.7-stable
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Godot
+        run: |
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" godot
+      - name: Import assets
+        # A fresh checkout has no .godot/ cache. Two passes, because the first can miss
+        # resources that depend on other imports.
+        run: |
+          ./godot --headless --path game --import || true
+          ./godot --headless --path game --import || true
+      - name: Run test suites
+        # Godot exits 0 even when a script fails to load, so each suite must also print
+        # at least one "ok" line and no FAIL or script errors.
+        run: |
+          status=0
+          for t in game/tests/test_*.gd; do
+            name=$(basename "$t")
+            echo "::group::$name"
+            out=$(./godot --headless --path game -s "res://tests/$name" 2>&1); code=$?
+            echo "$out"
+            echo "::endgroup::"
+            passed=$(echo "$out" | grep -c "^  ok ")
+            if [ $code -ne 0 ] || [ "$passed" -eq 0 ] || echo "$out" | grep -qE "FAIL|SCRIPT ERROR|Parse Error"; then
+              echo "::error::$name failed (exit $code, $passed checks passed)"
+              status=1
+            else
+              echo "$name: $passed checks passed"
+            fi
+          done
+          exit $status

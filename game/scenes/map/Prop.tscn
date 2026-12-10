@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/prop.gd" id="1_rm8lt"]
+
+[node name="Prop" type="Node2D" unique_id=515385447]
+texture_filter = 4
+script = ExtResource("1_rm8lt")

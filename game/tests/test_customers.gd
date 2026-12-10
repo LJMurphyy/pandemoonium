@@ -283,7 +283,7 @@ func _run() -> void:
 	check(layout["door"].y > 720.0, "cows walk in from below the screen")
 	world.free()
 
-	print("Mood (drives the red \"upset\" tint)")
+	print("Mood (SAD = when they start crying)")
 	var cow = Customer.new()
 	cow.setup(Vector2.ZERO, "Latte", 40.0, Color.WHITE)
 	check(cow.mood() == Customer.Mood.HAPPY, "in line: happy")
@@ -314,6 +314,123 @@ func _run() -> void:
 	check(until(m, func(): return mad.position.y > 720.0), "they walk down off the bottom of the screen")
 	check(until(m, func(): return mad.is_queued_for_deletion(), 1.0), "...and are removed once they're off-screen")
 	m.free()
+
+	print("Emotions: each cow is a crier or a hothead")
+	var em = Customer.new()
+	em.setup(Vector2(400, 600), "Latte", 40.0, Color.WHITE)
+	em.temperament = Customer.Emotion.SAD
+	root.add_child(em) # _ready() makes the cow sprite and the bubble
+	var vis = em.visual
+	check(em.emotion == Customer.Emotion.NONE and not em.emote.visible, "in line: no emotion, no bubble")
+	em.state = Customer.State.WAITING
+	em.patience_left = 20.0
+	em.tick(STEP)
+	check(em.emotion == Customer.Emotion.NONE, "waiting with half their patience: still fine")
+	em.patience_left = 40.0 * Customer.CRY_BELOW - 0.5
+	em.tick(STEP)
+	check(em.emotion == Customer.Emotion.SAD and vis.emotion == Customer.Emotion.SAD, "crier under 30% patience: crying (face on the cow)")
+	check(em.emote.visible and em.emote.animation == &"sad_pop", "...and the sad bubble pops in")
+	check((vis.material as ShaderMaterial).get_shader_parameter("tint") == Color.WHITE, "...and keeps its own colour (no red tint any more)")
+	vis._process(0.0)
+	check(vis.animation == &"sad_idle" and vis.sprite_frames.get_frame_count(&"sad_idle") == 6, "standing still: the 6-frame crying loop")
+	vis._process(0.35) # 10 fps -> frame 3
+	check(vis.frame == 3, "the tears loop at 10 fps")
+	var mat: ShaderMaterial = vis.material
+	var mask: Texture2D = mat.get_shader_parameter("mask")
+	check(mask != null and mask.resource_path.ends_with("sad/npc_idle_sad_3_mask.png"), "the crying frame brings its own tint mask")
+	vis.debug_moving = true
+	vis._process(0.0)
+	check(str(vis.animation).begins_with("sad_") and vis.frame == 3, "walking while crying: pose follows the walk, tears keep going")
+	vis.debug_moving = false
+	em.emote.animation_finished.emit()
+	check(em.emote.animation == &"sad_loop" and em.emote.sprite_frames.get_animation_loop(&"sad_loop"), "after the pop-in the bubble loops frames 5-7")
+	check(em.emote.sprite_frames.get_frame_count(&"sad_pop") == 5 and em.emote.sprite_frames.get_frame_count(&"sad_loop") == 3, "pop = 5 frames (0-4), loop = 3 frames (5-7)")
+	em.state = Customer.State.PICKUP
+	em.tick(STEP)
+	check(em.emotion == Customer.Emotion.NONE and not em.emote.visible, "served in time: stops crying, bubble goes away")
+	em.state = Customer.State.WAITING
+	em.tick(STEP)
+	em.leave(false, [Vector2(400, 768)])
+	em.tick(STEP)
+	check(em.emotion == Customer.Emotion.SAD, "a crier who gives up walks out still crying")
+	var head_top: float = (Customer.HEAD_TOP_PX - Customer.FRAME_PX / 2.0 + Customer.VISUAL_OFFSET_Y) * Customer.SPRITE_SCALE
+	check(em.emote.position.y < head_top and em.emote.position.y > head_top - 6.0, "bubble's tail tip sits just above the head")
+	em.free()
+	var hot = Customer.new()
+	hot.setup(Vector2(400, 600), "Latte", 40.0, Color.WHITE)
+	hot.temperament = Customer.Emotion.ANGRY
+	root.add_child(hot)
+	hot.state = Customer.State.WAITING
+	hot.patience_left = 5.0
+	hot.tick(STEP)
+	check(hot.emotion == Customer.Emotion.ANGRY and hot.emote.animation == &"angry_pop", "hothead under 30% patience: angry face and the angry bubble")
+	hot.visual._process(0.0)
+	check(hot.visual.animation == &"angry_idle", "...standing there fuming (angry idle)")
+	hot.leave(false, [Vector2(400, 768)])
+	hot.tick(STEP)
+	hot.visual._process(0.0)
+	check(hot.emotion == Customer.Emotion.ANGRY and hot.visual.animation == &"angry_walk", "gives up: storms out with the angry walk")
+	hot.free()
+	m = make()
+	m.start_shift(180.0)
+	m.next_spawn = INF
+	var kinds := {}
+	for i in 40:
+		m._spawn()
+		kinds[m.line.back().temperament] = int(kinds.get(m.line.back().temperament, 0)) + 1
+		m.line.pop_back().free()
+	check(kinds.get(Customer.Emotion.SAD, 0) > 8 and kinds.get(Customer.Emotion.ANGRY, 0) > 8, "new customers are a random mix of criers and hotheads %s" % kinds)
+	m.free()
+	var glad = Customer.new()
+	glad.setup(Vector2.ZERO, "Latte", 40.0, Color.WHITE)
+	glad.leave(true, [Vector2(900, 600)])
+	check(glad.emotion_now() == Customer.Emotion.NONE, "leaving with their drink: no emotion")
+	glad.free()
+	for pose in ["idle", "walk_1", "walk_3"]:
+		var missing := []
+		for i in 6:
+			for f in ["sad/npc_%s_sad_%d" % [pose, i], "sad/npc_%s_sad_%d_mask" % [pose, i]]:
+				if not ResourceLoader.exists("res://assets/sprites/customer/%s.png" % f):
+					missing.append(f)
+		for f in ["angry/npc_%s_angry" % pose, "angry/npc_%s_angry_mask" % pose]:
+			if not ResourceLoader.exists("res://assets/sprites/customer/%s.png" % f):
+				missing.append(f)
+		check(missing.is_empty(), "every %s emotion frame has its mask %s" % [pose, missing])
+
+	print("Order time depends on the drink")
+	var om_real = preload("res://scripts/order_manager.gd").new()
+	root.add_child(om_real)
+	for path in ["latte", "vanilla_coffee", "chai_latte", "matcha_latte"]:
+		var r = load("res://resources/recipes/%s.tres" % path)
+		om_real.menu.append(r.display_name)
+		om_real.recipes[r.display_name] = r
+	check(om_real.steps_for("Latte", false) == 3 and om_real.steps_for("Latte", true) == 3, "latte: 3 steps hot (coffee + steamed milk x2) or iced (coffee, milk, ice)")
+	check(om_real.steps_for("Vanilla Latte", false) == 4 and om_real.steps_for("Vanilla Latte", true) == 4, "vanilla latte: 4 steps")
+	check(om_real.order_time("Vanilla Latte", false) > om_real.order_time("Latte", false), "more steps -> more time")
+	check(om_real.order_time("Latte", false) > 45.0, "simple drinks get longer than the old 30-45 s")
+	check(om_real.order_time("Mystery", false) == 0.0, "unknown drink: no order time (falls back to the customer's patience)")
+	m = make()
+	m.order_manager = om_real
+	m.start_shift(180.0)
+	om_real.start_shift(180.0)
+	m.next_spawn = INF
+	m._spawn()
+	var oc = m.line[0]
+	oc.recipe = "Vanilla Latte"
+	oc.patience_scale = 1.0
+	check(until(m, func(): return oc.state == Customer.State.WAITING, 15.0), "customer orders")
+	var order: Dictionary = om_real.orders[0]
+	var want: float = om_real.order_time("Vanilla Latte", order["cold"])
+	check(is_equal_approx(order["patience"], want) and is_equal_approx(oc.patience_total, want), "the order and the customer's patience both use the drink's time (%.0f s)" % want)
+	om_real.orders.clear()
+	m._spawn()
+	var late = m.line.back()
+	m.shift_time = 180.0
+	m._spawn()
+	var later = m.line.back()
+	check(later.patience_scale < late.patience_scale or later.patience_scale <= 0.77, "customers get less patient late in the shift")
+	m.free()
+	om_real.free()
 
 	print("With Sruti's OrderManager")
 	var src := GDScript.new()

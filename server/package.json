@@ -3,7 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "description": "Phone-controller relay for PandeMOOnium",
-  "scripts": { "start": "node index.js", "test": "node --test", "bot": "node bot.js" },
-  "dependencies": { "ws": "^8.18.0" },
-  "engines": { "node": ">=20" }
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test",
+    "bot": "node bot.js",
+    "load": "node loadtest/load.js",
+    "latency": "node loadtest/latency.js",
+    "rooms": "node loadtest/rooms.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
 }

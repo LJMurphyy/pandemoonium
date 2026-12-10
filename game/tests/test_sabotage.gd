@@ -148,6 +148,7 @@ func _run() -> void:
 	root.add_child(main)
 	await process_frame
 	main._start_solo()
+	main._start_round() # solo opens on the tutorial now (#64); skip straight to the round
 	await process_frame
 	var imp = main.characters.values()[0]
 	check(imp.impostor, "the solo player is the impostor")

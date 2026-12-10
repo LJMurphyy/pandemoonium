@@ -21,13 +21,13 @@ const FRONT_Y := 648.0
 const BACK_Y := 696.0
 const DOOR := Vector2(432, 768) # off-screen below; they walk straight up into the back row
 ## LINE_SPOTS[0] is the register; the rest is the line behind it (to its right).
-const LINE_SPOTS := [Vector2(96, BACK_Y), Vector2(152, BACK_Y), Vector2(208, BACK_Y), Vector2(264, BACK_Y), Vector2(320, BACK_Y)]
+const LINE_SPOTS := [Vector2(168, BACK_Y), Vector2(224, BACK_Y), Vector2(280, BACK_Y), Vector2(336, BACK_Y), Vector2(392, BACK_Y)]
 ## Waiting area by the Serve counter, best spot (nearest the counter) first. Customers keep
-## their spot until they get their drink, so players can tell who ordered what. One spot per
-## open order (MAX_OPEN_ORDERS).
-const WAIT_SPOTS := [Vector2(824, BACK_Y), Vector2(768, BACK_Y), Vector2(880, BACK_Y), Vector2(712, BACK_Y)]
+## their spot until they get their drink, so players can tell who ordered what. Needs at least
+## one spot per open order (MAX_OPEN_ORDERS); the 4th is spare.
+const WAIT_SPOTS := [Vector2(487, BACK_Y), Vector2(543, BACK_Y), Vector2(599, BACK_Y), Vector2(655, BACK_Y)]
 ## Where a customer stands to take a drink from each of the Serve counter's drink spots.
-const PICKUP_SPOTS := [Vector2(792, FRONT_Y), Vector2(840, FRONT_Y)]
+const PICKUP_SPOTS := [Vector2(455, FRONT_Y), Vector2(503, FRONT_Y)]
 const EXIT := Vector2(1008, FRONT_Y) # off-screen right; happy customers walk out this way
 ## Placeholder until Sruti's recipes (#29).
 const RECIPES := ["drink"]
@@ -48,11 +48,19 @@ const FIRST_CUSTOMER := 2.0 # seconds into the shift
 
 ## --- Customers ---
 const ORDER_TIME := Vector2(0.0, 2.0) # seconds spent ordering at the register: random, from instant to 2s
-## The order queue holds at most this many open orders (4 tickets fit on screen). While it's
-## full, the customer at the register waits without ordering, and the line behind them waits too.
-const MAX_OPEN_ORDERS := 4
+## The order queue holds at most this many open orders (the HUD's order rail fits 3 tickets;
+## a 4th used to show as "+1"). While it's full, the customer at the register waits without
+## ordering, and the line behind them waits too.
+const MAX_OPEN_ORDERS := 3
+## With OrderManager, how long they wait depends on the drink (OrderManager.order_time(): more
+## steps, more time) times their patience_scale: PATIENCE_SPREAD (some customers are a bit more
+## patient than others) times PATIENCE_END_SCALE late in the shift.
+## PATIENCE is only used without an OrderManager (tests).
 const PATIENCE := Vector2(30.0, 45.0) # seconds a customer waits for their drink...
 const PATIENCE_END_SCALE := 0.7 # ...shrinking to 70% by the end of the shift
+const PATIENCE_SPREAD := Vector2(0.9, 1.1) # +/- 10% per customer
+## Chance a new customer is a hothead (gets angry when upset) instead of a crier.
+const ANGRY_CHANCE := 0.5
 
 ## Set this if OrderManager is not an autoload; otherwise /root/OrderManager is used if it exists.
 ## With no OrderManager, customers time out by themselves and main.gd calls serve().
@@ -191,9 +199,12 @@ func next_gap() -> float:
 
 func _spawn() -> void:
 	var progress := clampf(shift_time / shift_length, 0.0, 1.0)
-	var patience := rng.randf_range(PATIENCE.x, PATIENCE.y) * lerpf(1.0, PATIENCE_END_SCALE, progress)
+	var shift_scale := lerpf(1.0, PATIENCE_END_SCALE, progress)
+	var patience := rng.randf_range(PATIENCE.x, PATIENCE.y) * shift_scale
 	var c = Customer.new()
 	c.setup(door, RECIPES[rng.randi() % RECIPES.size()], patience, TINTS[rng.randi() % TINTS.size()])
+	c.patience_scale = rng.randf_range(PATIENCE_SPREAD.x, PATIENCE_SPREAD.y) * shift_scale
+	c.temperament = Customer.Emotion.ANGRY if rng.randf() < ANGRY_CHANCE else Customer.Emotion.SAD
 	add_child(c)
 	line.append(c)
 	_walk_to_line_spot(c, line.size() - 1)

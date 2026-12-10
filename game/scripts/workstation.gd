@@ -1,5 +1,11 @@
+@tool
 extends Node2D
-# a cafe station , Stations are driven by main.gd: `interact(player, game)` and `tick(delta)`.
+## A café station. Place WorkStation.tscn (scenes/map/) in World.tscn and set Kind, Supply Id
+## and Art in the Inspector; main.gd finds every station under World/Stations. Stations are
+## driven by main.gd: `interact(player, game)` and `tick(delta)`. Counter spaces are made in code
+## (one per free counter tile, see world.gd get_counter_spots()).
+## @tool only so the editor draws the art; nothing game-related runs in the editor.
+const ArtScale = preload("res://scripts/map/art_scale.gd")
 const ItemScript = preload("res://scripts/item.gd")
 const SERVE_VISUAL_ART = preload("res://assets/sprites/stations/serve_tray.svg")
 var _mixer_icon_items: Dictionary = {}
@@ -7,12 +13,26 @@ var _mixer_icon_items: Dictionary = {}
 enum Kind { SUPPLY, COUNTER, MIX, SERVE, TRASH, STEAM }
 enum State { IDLE, WORKING, DONE }
 
-var kind: int = Kind.COUNTER
+@export var kind: Kind = Kind.COUNTER:
+	set(value):
+		kind = value
+		queue_redraw()
+@export var station_name := ""
+## Footprint on the map in px (48 = one tile). Counter tiles under it can't hold items.
+@export var size := Vector2(48, 48):
+	set(value):
+		size = value
+		queue_redraw()
+## SUPPLY: which ingredient it hands out (an id from item.gd INGREDIENTS).
+@export var supply_id := ""
+## Machine art: a 192 x 288 artboard whose bottom 192 px is the tile it stands on
+## (docs/STYLE_GUIDE.md). Drawn at 0.25 in ART_RECT. Without art, a tinted box is drawn.
+@export var art: Texture2D = null:
+	set(value):
+		art = value
+		queue_redraw()
+@export var tint := Color.WHITE
 var state: int = State.IDLE
-var station_name := ""
-var size := Vector2(120, 80)
-var tint := Color.WHITE
-var supply_id := ""              # SUPPLY: which ingredient it hands out
 var recipes: Array = []          # MIX: every drink it can make
 var recipe: Resource = null      # MIX: the drink currently being made
 var mix_cold := false            # MIX: that drink is the cold version
@@ -27,6 +47,13 @@ var reach_extra := 0.0           # targeting: extra px this station can be reach
 ## Each entry is null or {"drink": item, "customer": customer}. main.gd fills and empties it.
 var drink_spots: Array = [null, null]
 var work_left := 0.0
+## The highlight on the tile a player is about to use (see _draw_highlight()).
+const HIGHLIGHT_RIM := Color("8C9BAE")   # light grey-blue, the countertop's shine (as on main)
+const HIGHLIGHT_RIM_ALPHA := 0.7
+const HIGHLIGHT_LIGHTEN := 0.08          # how much of that goes over the countertop inside the rim
+## COUNTER: the countertop to highlight, relative to this node: {"rect", "radii": [tl, tr, br, bl]}
+## (main.gd sets it from world.gd counter_top_shape()).
+var highlight_shape := {}
 var highlighted := false:        # a player is currently targeting this station (main.gd sets it)
 	set(value):
 		if value != highlighted:
@@ -37,8 +64,63 @@ var highlighted := false:        # a player is currently targeting this station 
 var jam_left := 0.0
 var jam_total := 1.0
 const JAM_RED := Color(0.9, 0.18, 0.18, 0.55) # drawn over a jammed station
-var art: Texture2D = null        # optional sprite (192x288, see docs/STYLE_GUIDE.md); replaces the tinted box
+const JAM_PUFFS := 6          # steam puffs rising from a jammed station
+const JAM_PUFF_SECONDS := 1.4 # how long one puff takes to rise and fade
+var _jam_time := 0.0          # drives the steam animation, only runs while jammed
+## Where station art is drawn: its 192 x 288 artboard, bottom tile centred on the station (sized in art_scale.gd).
+const ART_RECT := ArtScale.STATION_ART_RECT
+## Mixer wobble while it runs, and steam puffs over the steamer (see _draw).
+const JIGGLE_DEG := 2.0
+const JIGGLE_HZ := 2.0
+const STEAM_PUFFS := 3
+const STEAM_PERIOD := 1.6
+## Visible part of each art texture inside ART_RECT (cached; the PNGs have empty margins).
+static var _bounds_cache := {}
 
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if (kind == Kind.MIX or kind == Kind.STEAM) and not Engine.is_editor_hint():
+		whir = AudioStreamPlayer.new()
+		whir.stream = MIX_SOUND if kind == Kind.MIX else STEAM_SOUND
+		whir.volume_db = MIX_DB if kind == Kind.MIX else STEAM_DB
+		add_child(whir)
+
+## MIX / STEAM: the machine's sound (assets/audio/mixer.wav and steamer.wav, each the same 3 s the
+## job takes). It plays only while someone holds the button, from the point the job has got to,
+## and pauses when they let go.
+const MIX_SOUND := preload("res://assets/audio/mixer.wav")
+const STEAM_SOUND := preload("res://assets/audio/steamer.wav")
+const MIX_DB := -4.0
+const STEAM_DB := -4.0
+const WHIR_LET_GO := 0.08 # no hold for this long = they let go: pause the sound
+var whir: AudioStreamPlayer
+var _whir_idle := 0.0
+
+func _process(delta: float) -> void:
+	if whir == null or not whir.playing or whir.stream_paused:
+		return
+	_whir_idle += delta
+	if _whir_idle > WHIR_LET_GO or state != State.WORKING:
+		whir.stream_paused = true
+
+## Keep the motor going for this frame of holding, in step with the drink.
+func _whir() -> void:
+	if whir == null:
+		return
+	_whir_idle = 0.0
+	var at := clampf(1.0 - work_left / maxf(work_total(), 0.01), 0.0, 1.0) * whir.stream.get_length()
+	if not whir.playing:
+		whir.play(at)
+	elif whir.stream_paused:
+		whir.stream_paused = false
+		whir.seek(at)
+
+func _whir_stop() -> void:
+	if whir != null:
+		whir.stop()
+		whir.stream_paused = false
+
+## For stations made in code (counter spaces).
 func setup(p_kind: int, p_name: String, pos: Vector2, p_size: Vector2, p_tint: Color) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	kind = p_kind
@@ -66,6 +148,7 @@ func is_jammed() -> bool:
 func tick(delta: float) -> void:
 	if jam_left > 0.0:
 		jam_left = maxf(0.0, jam_left - delta)
+		_jam_time += delta
 		queue_redraw()
 		return # paused while jammed
 	# (the mixer and the steamer only move while someone holds the button, see mix_progress)
@@ -247,8 +330,10 @@ func mix_progress(delta: float) -> bool:
 	work_left -= delta
 	queue_redraw()
 	if work_left > 0.0:
+		_whir()
 		return false
 	work_left = 0.0
+	_whir_stop() # done: the ding (main.gd) takes over
 	state = State.DONE
 	held = ItemScript.from_id("steamed_milk") if kind == Kind.STEAM else ItemScript.drink(recipe, mix_cold)
 	return true
@@ -264,7 +349,7 @@ func _draw() -> void:
 	_draw_highlight()
 	if kind == Kind.SUPPLY:
 		if art != null:
-			draw_texture_rect(art, Rect2(-24, -48, 48, 72), false)
+			_draw_art()
 		else:
 			# Small round ingredient pot that sits on a table.
 			draw_circle(Vector2.ZERO, size.x / 2.0 - 4, tint)
@@ -273,18 +358,21 @@ func _draw() -> void:
 		if is_jammed():
 			draw_circle(Vector2.ZERO, size.x / 2.0 - 4, JAM_RED)
 			_draw_jam_bar(Rect2(-size.x / 2.0 + 4, size.x / 2.0, size.x - 8, 5))
+			_draw_jam_steam(-30.0 if art != null else -size.y / 2.0)
 		return
 	var has_art := art != null
 	var rect := Rect2(-size / 2.0, size)
 	if has_art:
-		draw_texture_rect(art, Rect2(-24, -48, 48, 72), false)
+		_draw_art()
 	elif kind == Kind.SERVE:
 		draw_texture_rect(SERVE_VISUAL_ART, rect, false)
+	elif kind == Kind.TRASH:
+		_draw_trash_opening(rect)
 	elif kind != Kind.COUNTER: # counters are painted tiles now, only their items are drawn
 		draw_rect(rect, tint)
 		draw_rect(rect, Color("203144"), false, 3.0)
 	if is_jammed():
-		draw_rect(Rect2(-24, -48, 48, 72) if has_art else rect, JAM_RED)
+		draw_rect(art_bounds() if has_art else rect, JAM_RED)
 	# No name or status text on stations: the art, contents, progress bars and jam overlay say it all.
 	var bar_y := 42.0 if has_art else size.y / 2.0 - 16.0
 	match kind:
@@ -297,8 +385,6 @@ func _draw() -> void:
 		Kind.SERVE:
 			for i in drink_spots.size():
 				var at := drink_spot_offset(i) + Vector2(0, 6)
-				if not is_jammed():
-					draw_arc(at, 12, 0, TAU, 20, Color("203144"), 1.5) # empty spot outline
 				if drink_spots[i] != null:
 					drink_spots[i]["drink"].draw_at(self, at + Vector2(0, 10))
 		Kind.COUNTER:
@@ -310,6 +396,7 @@ func _draw() -> void:
 	if is_jammed():
 		var bar_w := 40.0 if has_art else size.x - 16.0
 		_draw_jam_bar(Rect2(-bar_w / 2.0, bar_y if has_art else size.y / 2.0 + 3.0, bar_w, 6))
+		_draw_jam_steam(-40.0 if has_art else -size.y / 2.0)
 	if held != null:
 		held.draw_at(self, Vector2(size.x / 2.0 - 16, 10))
 
@@ -365,27 +452,43 @@ func _draw_hold_bar(r: Rect2, frac: float) -> void:
 		var inner := r.grow(-3.0)
 		draw_style_box(fill, Rect2(inner.position, Vector2(maxf(inner.size.y, inner.size.x * frac), inner.size.y)))
 
-## Soft glow hugging the station a player is about to interact with: fades out from the edges.
+## Trash is an opening in the counter, like Overcooked: a dark hole with a metal rim, set into the tile.
+func _draw_trash_opening(rect: Rect2) -> void:
+	_draw_opening(rect, Color("6b7280"), Color("15171b"))
+
+func _draw_opening(rect: Rect2, rim_color: Color, hole_color: Color) -> void:
+	var rim := StyleBoxFlat.new()
+	rim.bg_color = rim_color
+	rim.set_corner_radius_all(8)
+	rim.border_color = Color("2a2420")
+	rim.set_border_width_all(3)
+	draw_style_box(rim, rect.grow(-3))
+	var hole := StyleBoxFlat.new()
+	hole.bg_color = hole_color
+	hole.set_corner_radius_all(6)
+	draw_style_box(hole, rect.grow(-10))
+	draw_rect(Rect2(rect.position + Vector2(14, 12), Vector2(rect.size.x - 28, 3)), Color(1, 1, 1, 0.08))
+
+## Highlight on what a player is about to use: a counter spot's countertop, or a glow around a station.
 func _draw_highlight() -> void:
 	if not highlighted:
 		return
-	var glow := Color(1.0, 0.9, 0.4)
 	if kind == Kind.COUNTER:
-		# counter spaces just get a thin light-grey outline with a faint glow, so nothing is covered up
-		var white := Color("8c9bae") # the light grey-blue of the diagonal shine on the tile
-		var edge := outline_rect.grow(-1.0)
-		for i in 3: # faint halo: wide and nearly clear, narrowing toward the line
-			draw_rect(edge, Color(white, 0.05 + 0.03 * i), false, 6.0 - 2.0 * i)
-		draw_rect(edge, Color(white, 0.7), false, 1.5)
+		# Traces the countertop exactly (its rect and rounded corners), never past it: the granite
+		# a shade lighter, inside a light grey-blue rim.
+		var rect: Rect2 = highlight_shape.get("rect", outline_rect.grow(-3.0))
+		var radii: Array = highlight_shape.get("radii", [0.0, 0.0, 0.0, 0.0])
+		_highlight_box(rect, radii, 0.0, Color(HIGHLIGHT_RIM, HIGHLIGHT_LIGHTEN), Color(HIGHLIGHT_RIM, HIGHLIGHT_RIM_ALPHA))
 		return
-	if kind == Kind.SUPPLY:
+	var glow := Color(1.0, 0.9, 0.4)
+	if kind == Kind.SUPPLY and art == null: # supplies with art glow around it, like the mixer
 		var radius := size.x / 2.0 - 4
 		for i in 6:
 			var t := float(i) / 5.0
 			draw_circle(Vector2.ZERO, radius + 2.0 + 8.0 * t, Color(glow, 0.16 * (1.0 - t) + 0.02))
 		return
 	# With art, hug the visible pixels of the sprite (the png has empty margins around the mixer).
-	var r := Rect2(-14, -40, 34, 39) if art != null else Rect2(-size / 2.0, size)
+	var r := art_bounds() if art != null else Rect2(-size / 2.0, size)
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(glow, 0.0)
 	box.set_corner_radius_all(8)
@@ -393,7 +496,70 @@ func _draw_highlight() -> void:
 	box.shadow_size = 8
 	draw_style_box(box, r.grow(1))
 
+## Sabotage: puffs of steam rise from the top of a jammed station, each one growing and fading as it
+## goes. `top_y` is where they start (relative to the station). Drawn from time alone, no particles.
+func _draw_jam_steam(top_y: float) -> void:
+	for i in JAM_PUFFS:
+		var phase := fposmod(_jam_time / JAM_PUFF_SECONDS + float(i) / JAM_PUFFS, 1.0) # 0 = just born, 1 = gone
+		var sway := sin(_jam_time * 2.5 + float(i) * 2.1) * 4.0 * phase
+		var at := Vector2((float(i) - (JAM_PUFFS - 1) / 2.0) * 4.0 + sway, top_y - phase * 34.0)
+		var radius := 3.0 + phase * 7.0
+		var fade := clampf(1.0 - phase, 0.0, 1.0)
+		draw_circle(at, radius + 1.5, Color(0.55, 0.6, 0.7, 0.35 * fade)) # soft edge so it reads on light floors
+		draw_circle(at, radius, Color(1.0, 1.0, 1.0, 0.85 * fade))
+## `rect` shrunk by `inset` (its corner radii shrink with it), filled and/or with a 2 px border.
+func _highlight_box(rect: Rect2, radii: Array, inset: float, fill: Color, border: Color) -> void:
+	var box := StyleBoxFlat.new()
+	box.draw_center = fill.a > 0.0
+	box.bg_color = fill
+	box.border_color = border
+	box.set_border_width_all(2 if border.a > 0.0 else 0)
+	box.corner_radius_top_left = maxi(0, roundi(radii[0] - inset))
+	box.corner_radius_top_right = maxi(0, roundi(radii[1] - inset))
+	box.corner_radius_bottom_right = maxi(0, roundi(radii[2] - inset))
+	box.corner_radius_bottom_left = maxi(0, roundi(radii[3] - inset))
+	box.corner_detail = 12
+	box.anti_aliasing = true
+	draw_style_box(box, rect.grow(-inset))
+
 ## Countdown for a jammed station: full when it's just been jammed, empty when it works again.
 func _draw_jam_bar(r: Rect2) -> void:
 	draw_rect(r, Color("1c2636"))
 	draw_rect(Rect2(r.position, Vector2(r.size.x * jam_left / jam_total, r.size.y)), Color("ff6b6b"))
+
+## The art (no shadow). A working mixer wobbles; a working steamer puffs steam.
+func _draw_art() -> void:
+	var bounds := art_bounds()
+	var working := state == State.WORKING and not Engine.is_editor_hint()
+	if working and kind == Kind.MIX:
+		var pivot := Vector2(bounds.get_center().x, bounds.end.y)
+		var angle := deg_to_rad(JIGGLE_DEG) * sin(Time.get_ticks_msec() / 1000.0 * TAU * JIGGLE_HZ)
+		draw_set_transform(pivot, angle, Vector2.ONE)
+		draw_texture_rect(art, Rect2(ART_RECT.position - pivot, ART_RECT.size), false)
+		draw_set_transform(Vector2.ZERO)
+	else:
+		draw_texture_rect(art, ART_RECT, false)
+	if working and kind == Kind.STEAM:
+		_draw_steam(Vector2(bounds.get_center().x, bounds.position.y))
+
+func _draw_steam(top: Vector2) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	for i in STEAM_PUFFS:
+		var k := fposmod(t / STEAM_PERIOD + float(i) / STEAM_PUFFS, 1.0) # 0..1 through one puff's life
+		var at := top + Vector2((i - 1) * 5.0, -k * 18.0)
+		var alpha := sin(k * PI) * 0.85
+		draw_circle(at, 4.0 + 3.0 * k, Color(1.0, 0.97, 0.92, alpha))
+
+## The visible pixels of `art` inside ART_RECT, so highlights, shadows and jam overlays hug the
+## machine instead of its empty artboard.
+func art_bounds() -> Rect2:
+	if art == null:
+		return ART_RECT
+	if not _bounds_cache.has(art):
+		var used := Rect2(Vector2.ZERO, art.get_size())
+		var img := art.get_image()
+		if img != null:
+			used = Rect2(img.get_used_rect())
+		var k := ART_RECT.size / art.get_size()
+		_bounds_cache[art] = Rect2(ART_RECT.position + used.position * k, used.size * k)
+	return _bounds_cache[art]
