@@ -9,8 +9,8 @@ The game runs in the browser on a shared screen (laptop, exported to itch.io). P
 ## Project Resources
 
 [Web-playable version](https://moostudios.itch.io/pandemoonium)  
-[Trailer](https://youtube.com)  
-[Press Kit](https://dopresskit.com/)  
+[Trailer](https://youtu.be/_9D7FisP-FU)  
+[Press Kit](presskit/README.md)  
 [Proposal](https://docs.google.com/document/d/1K0nNPX4tia3NqZBY9A58Kvju7lPT6Nx_-36DeBUGE44/edit?tab=t.0#heading=h.i3tv2mxf7h7zg)  
 
 ## Gameplay Explanation ##
@@ -93,9 +93,30 @@ The results screen reveals who the impostor was, along with the score and stars.
 
 # External Code, Ideas, and Structure #
 
-If your project contains code that 1) your team did not write, and 2) does not fit cleanly into a role, please document it in this section. Please include the author of the code, where to find the code, and note which scripts, folders, or other files comprise the external contribution. Additionally, include the license for the external code that permits you to use it. You do not need to include the license for code provided by the instruction team.
+<!-- Course instructions: If your project contains code that 1) your team did not write, and 2) does not fit cleanly into a role, please document it in this section. Please include the author of the code, where to find the code, and note which scripts, folders, or other files comprise the external contribution. Additionally, include the license for the external code that permits you to use it. You do not need to include the license for code provided by the instruction team. -->
 
-If you used tutorials or other intellectual guidance to create aspects of your project, include reference to that information as well.
+<!-- Course instructions: If you used tutorials or other intellectual guidance to create aspects of your project, include reference to that information as well. -->
+
+### Fonts
+All fonts are in [game/assets/fonts/](game/assets/fonts/) (the phone page uses copies in [server/public/fonts/](server/public/fonts/)), each with its license file next to it.
+
+| Font | Author | License | Used for |
+|---|---|---|---|
+| Lilita One | Juan Montoreano | SIL Open Font License 1.1 | Titles and headings |
+| Fredoka | The Fredoka Project Authors | SIL Open Font License 1.1 | Body text, game and phone |
+| JetBrains Mono | The JetBrains Mono Project Authors | SIL Open Font License 1.1 | Room code letters and server address in the lobby, phone page |
+
+### Code and libraries
+- **[ws](https://github.com/websockets/ws)** (MIT License): the WebSocket library the relay server uses ([server/package.json](server/package.json)).
+- **[Godot Engine 4.7](https://godotengine.org/)** (MIT License).
+
+### Music and sound
+- **Music:** original, made by Sathvik Parasa for this game ([game/assets/audio/](game/assets/audio/)).
+- **Sound effects** (mixer, steamer, bell, meeting gong): [fill in: Sathvik, where are these from, and under what license?]
+
+### Ideas and references
+- **Station targeting and input buffer:** based on Celeste's coyote time and jump buffering, from Mark Brown's *Why Does Celeste Feel So Good to Play?* (Game Maker's Toolkit) and Matt Thorson's *Designing Celeste* (GDC 2017). Details are in the Design Context claim and [targeting.gd](game/scripts/targeting.gd).
+- **Game feel:** Martin Jonasson and Petri Purho, *Juice It or Lose It* (GDC Europe 2012).
 
 # Team Member Contributions
 
@@ -142,7 +163,10 @@ Files: [customer.gd](game/scripts/customer.gd), [customer_manager.gd](game/scrip
 ### Sub-Role
 Press Kit and Trailer
 
-[fill in: links to the press kit and trailer once they're done, and what you made]
+- [Trailer](https://youtu.be/_9D7FisP-FU)
+- [Press kit](presskit/README.md)
+
+[fill in: a few sentences on your choices, e.g. why the trailer opens on the phone controller, cutting to Sathvik's music, and what the press kit leads with]
 
 ### Contributions outside of roles
 
