@@ -1283,24 +1283,163 @@ See the [template](#template-for-claims) below.
 ---
 
 ## Grace Zhang (GitHub: gzzhang5)
-
+ 
 ### Main Role
-[fill in]
-
+Level and World Designer
+ 
+I designed the café the game is played in: the layout, where every station goes, where customers enter and wait, and the markers the rest of the code reads.
+- **Layout** ([#40](https://github.com/LJMurphyy/pandemoonium/pull/40)): the first map, a 20 x 13 grid of 48 px tiles based on photos of the CoHo. I laid it out to mimic the CoHo and scattered machines and ingredients around the room to add some organized chaos to the game.
+- **Integration** ([#45](https://github.com/LJMurphyy/pandemoonium/pull/45)): I connected the map to Sruti's stations, Eric's HUD and Laurel's customers. Stations, the bell, the cows' paths and the order rail are read from markers in [World.tscn](game/scenes/World.tscn) through [world.gd](game/scripts/world.gd).
+- **Later reshaping:** the layout changed many times as teammates added things (the painted tiles in [#55](https://github.com/LJMurphyy/pandemoonium/pull/55), the bigger tickets in [#63](https://github.com/LJMurphyy/pandemoonium/pull/63)). I moved stations to one tile each, moved the serve counter and bell, and removed the "COUNTER" and "TRASH" captions. Sathvik later rebuilt the map from tiles ([1aef44a](https://github.com/LJMurphyy/pandemoonium/commit/1aef44a)). The overall shape stayed: the center island with counter space around it. What moved was where machines and ingredients sit, and the map was condensed a lot for smoother gameplay.
+ 
 ### Sub-Role
-[fill in]
-
+Art Direction and Gameplay Communication
+ 
+I kept new art matching Logan's style and made the game show what is happening instead of writing it.
+- **Style:** new art uses Logan's 4x scale, outline and flat colors, and I checked his painted map for things that would not show in the game ([#55](https://github.com/LJMurphyy/pandemoonium/pull/55)).
+- **Readable stations:** one tile each, on the grid, so what you see is where you interact. Captions are gone and the state shows under the sprite.
+- **Serving counter and register:** I art-directed a still conveyor-belt serving counter and a smaller register to match the counters. Claude generated the SVGs from my direction ([8aa8637](https://github.com/LJMurphyy/pandemoonium/commit/8aa8637)). I started drawing assets in Linearity Curve and used AI to help develop them.
+ 
 ### Contributions outside of roles
-[fill in]
-
+- **Steam from sabotaged stations** ([#68](https://github.com/LJMurphyy/pandemoonium/pull/68), [786533e](https://github.com/LJMurphyy/pandemoonium/commit/786533e)): a jammed station only turned red, which is easy to miss, so it now gives off rising steam ([workstation.gd](game/scripts/workstation.gd), `_draw_jam_steam`).
+- **Drinks stay on the counter** ([8aa8637](https://github.com/LJMurphyy/pandemoonium/commit/8aa8637), committed on `dev`): drinks vanished the moment they were served. They now stay 2.5 s before the customer takes them (`SERVE_LINGER` in [main.gd](game/scripts/main.gd)).
+ 
 ### Joint contributions
-[fill in]
-
-### Competency Claim: [Name of Competency] [Level]
-See the [template](#template-for-claims) below.
-
+The map changed many times as teammates added to it: Logan's painted tiles, Sruti's bigger tickets and stations, Laurel's customer queue and Sathvik's rebuild. As a group we decided the map should be more condensed, warmer and better looking, and I discussed the painted-map change with Logan before it was merged ([#55](https://github.com/LJMurphyy/pandemoonium/pull/55)).
+ 
+---
+ 
+### Competency Claim: Evaluation and Iteration - Mastered
+ 
+**GitHub Username:** gzzhang5 <br>
+**Relevant Game System(s):** map layout, station readability, sabotage feedback, serving counter
+ 
+#### Claim
+I am claiming Mastered in Evaluation and Iteration for building the map and its feedback in versions: make a version, run it, see what is wrong, change it, and drop what did not work.
+ 
+#### Technical Approach
+I ran every version in the game (solo mode, F9) and judged it against what the map is for: room for cows to order, places for the imposter to sabotage, stations that are easy to read and reach, and a room that looks like the CoHo. Teammates' changes and feedback counted as evidence too.
+ 
+#### Development and Iteration
+**v00: first layout** ([#40](https://github.com/LJMurphyy/pandemoonium/pull/40), [e763476](https://github.com/LJMurphyy/pandemoonium/commit/e763476)). I wanted to improve the map and gameplay by condensing and simplifying where ingredients and stations sit.
+ 
+**v01: real game integration** ([#45](https://github.com/LJMurphyy/pandemoonium/pull/45), [22edb48](https://github.com/LJMurphyy/pandemoonium/commit/22edb48)). With real stations and customers in the map, new problems showed up. The hard part was moving from my own map to Logan's assets and everyone else's mechanics, so the pieces had to be integrated carefully.
+ 
+**v02: stations on tiles** (after [#55](https://github.com/LJMurphyy/pandemoonium/pull/55) and [#63](https://github.com/LJMurphyy/pandemoonium/pull/63)). Mixers, bell, trash, milk and cups sat across two tiles, so the highlight and where you stood did not match the picture. I moved each to one tile. After the new tickets, only 3 fit on the order rail (see Laurel's section).
+ 
+**v03: sabotage you can see** ([#68](https://github.com/LJMurphyy/pandemoonium/pull/68)). The red tint was easy to miss, so I added steam. I watched it in solo mode with the jam-time keys.
+ 
+**v04: a drink that disappears** ([8aa8637](https://github.com/LJMurphyy/pandemoonium/commit/8aa8637)). The customer started walking in the same frame the drink was placed. I considered holding the drink for a minimum time, which needs more code, and chose a short delay that checks the round, customer and counter spot are still valid, because the demo was close.
+ 
+**v05: serving counter and register art.** A hatch design did not look like a hatch, a plain tray looked too much like the counters, and the first belt was too dark against the counter. I changed each until the belt was lighter than the counter. The register stayed too wide even after I shrank the image, because the game rescales a prop to its `Height` value, so I changed that value instead.
+ 
+#### Testing and Evaluation
+Each change was played in the game before committing, and I playtested with my group and watched others play at the game festival. **Limits:** most testing was solo, and Sathvik's rebuild replaced part of my work. The serve delay was checked by hand: one drink, two quick drinks, restarting right after serving.
+ 
+#### Your Contribution
+The layouts, the decisions to change or drop each version, the art direction and the playtesting are mine. Claude wrote the steam and delay code and the first scene file from my description (see AI Usage Statement).
+ 
+#### Supporting Evidence
+- [e763476](https://github.com/LJMurphyy/pandemoonium/commit/e763476) -> [22edb48](https://github.com/LJMurphyy/pandemoonium/commit/22edb48) - first map to integrated map
+- [786533e](https://github.com/LJMurphyy/pandemoonium/commit/786533e), [8aa8637](https://github.com/LJMurphyy/pandemoonium/commit/8aa8637) - steam and serve delay
+ 
+---
+ 
+### Competency Claim: Interaction Design - Mastered
+ 
+**GitHub Username:** gzzhang5 <br>
+**Relevant Game System(s):** station layout and targeting, sabotage feedback, serving
+ 
+#### Claim
+I am claiming Mastered in Interaction Design for finding places where what players saw did not match what they could do or what had happened, changing the design to fix each one, and checking the change by playing it. The problems were stations whose picture and interaction point disagreed, a sabotage that was easy to miss, and a drink that disappeared before players saw it.
+ 
+#### Technical Approach
+Players on phones press one button near a station, in a room where several people are talking, so the screen has to say what is happening without text.
+- **Where you stand is where you act.** Stations are one tile each, on tile centers, so the picture, the highlight and the interaction point are the same place. Before this, mixers, bell, trash, milk and cups sat across two tiles and the highlight did not match the art.
+- **Sabotage you notice but cannot attribute.** Sabotage is silent on purpose: players must notice a broken station and work out who was near it. A red tint was easy to miss, so I added steam from the station ([`_draw_jam_steam`](game/scripts/workstation.gd), 6 puffs, 1.4 s each). Steam shows that something is wrong without naming anyone. I chose it over a text or sound alert, which would tell everyone who and when.
+- **Time to read what happened.** A served drink stays on the counter 2.5 s (`SERVE_LINGER` in [main.gd](game/scripts/main.gd)) before the customer takes it, so the server sees the result of their press.
+- **Less text.** The "COUNTER" and "TRASH" captions went because the art already says what they are, and they crowded one-tile stations.
+ 
+#### Development and Iteration
+**v00: stations across two tiles.** One tile per station was cleaner: the cow stood beside the art that was highlighted. I moved each to one tile ([World.tscn](game/scenes/World.tscn)).
+ 
+**v01: red tint only.** Sabotage turned a station red and nothing else. The red tint was a bit jarring on its own, and steam made the animation livelier. I added steam ([786533e](https://github.com/LJMurphyy/pandemoonium/commit/786533e), [#68](https://github.com/LJMurphyy/pandemoonium/pull/68)). My first test did not show it, because I was playing a stale build instead of the updated `dev` code. After I fixed that, I could see the steam.
+ 
+**v02: instant pickup.** The customer started walking the same frame the drink was placed, so the drink was never visible. I considered a minimum hold time in the counter, but it needed more code, so I chose a 2.5 s delay with checks that the round, the customer and the counter spot are still valid ([8aa8637](https://github.com/LJMurphyy/pandemoonium/commit/8aa8637)).
+ 
+**v03: the serving counter and register.** Their look affects whether the counter reads as a place to put drinks. A hatch did not look like a hatch, a plain tray looked too much like the counters, and the first belt was too dark. I changed each until the belt was lighter than the counter.
+ 
+#### Testing and Evaluation
+I tested each change in solo mode (F9): trigger a sabotage and watch the steam (the jam-time keys make it last longer), serve one drink, serve two quickly, and restart right after serving.
+ 
+I also playtested with my group and watched other people play at the game festival, which showed me how readable the stations, the steam and the served drinks were to people who had not seen the code.
+ 
+**Limits:** the timings (2.5 s, 1.4 s per puff) were chosen by feel and not measured, and most testing was solo, with the group and festival playtests above as the rest.
+ 
+#### Your Contribution
+The problems I noticed, the design decisions and the playtesting are mine. Claude wrote the steam and delay code from my description and generated the first versions of the counter and register art (see AI Usage Statement).
+ 
+#### Supporting Evidence
+- [786533e](https://github.com/LJMurphyy/pandemoonium/commit/786533e) - steam on jammed stations
+- [8aa8637](https://github.com/LJMurphyy/pandemoonium/commit/8aa8637) - drinks stay on the counter
+ 
+---
+ 
+### Competency Claim: System Interrelations - Developed
+ 
+**GitHub Username:** gzzhang5 <br>
+**Relevant Game System(s):** `World.tscn` markers, `world.gd`, stations, customers, HUD
+ 
+#### Claim
+I am claiming Developed in System Interrelations for making the map the place where stations, customers, the HUD and the meeting bell meet, and for tracing a change in one system to the others it touches.
+ 
+#### Technical Approach
+Positions live in `World.tscn` as markers, with getters in [world.gd](game/scripts/world.gd): station positions and sizes, the cows' entrance and exit, the order rail, and the bell. `main.gd` builds each station at its marker, and Laurel's waiting and pickup spots are worked out from the Serve marker. This let Sruti, Eric and Laurel keep working in their own files while the layout changed.
+ 
+#### Development and Iteration
+In [#45](https://github.com/LJMurphyy/pandemoonium/pull/45) ([1c81a45](https://github.com/LJMurphyy/pandemoonium/commit/1c81a45) -> [22edb48](https://github.com/LJMurphyy/pandemoonium/commit/22edb48)) I connected the map to the stations, HUD and customers and kept both my changes and teammates' in `main.gd`. Laurel's customer queue ([dacd3ac](https://github.com/LJMurphyy/pandemoonium/commit/dacd3ac)) built on the same markers. The drink delay touches four systems (`serve_drink`, the counter's drink spots, the customers' `collect()` and round resets), so it only runs if the round is still playing and the same customer and drink are still there.
+ 
+#### Testing and Evaluation
+Checked by playing a full round: orders, serving, pickups, a meeting and a restart. **Limits (why Developed):** Sathvik rebuilt much of `world.gd` ([1aef44a](https://github.com/LJMurphyy/pandemoonium/commit/1aef44a)), and I wrote no tests for the markers.
+ 
+#### Your Contribution
+The marker design and first integration are mine. Claude helped write the integration and delay code. Sathvik's rebuild is his.
+ 
+#### Supporting Evidence
+- [#45](https://github.com/LJMurphyy/pandemoonium/pull/45) - first integration
+- [dacd3ac](https://github.com/LJMurphyy/pandemoonium/commit/dacd3ac) - Laurel's customers built on the markers
+ 
+---
+ 
+### Competency Claim: Versioning and Team Development - Developed
+ 
+**GitHub Username:** gzzhang5 <br>
+**Relevant Game System(s):** feature branches, merging `main` and `dev`, PRs
+ 
+#### Claim
+I am claiming Developed in Versioning and Team Development for working on shared files through branches and PRs, merging teammates' changes into mine without losing work, and keeping changes small.
+ 
+#### Technical Approach and Iteration
+- **Branch and merge:** I built the map on `feature/world-design`, merged `main` into it ([ac98390](https://github.com/LJMurphyy/pandemoonium/commit/ac98390)) before [#40](https://github.com/LJMurphyy/pandemoonium/pull/40), then integrated in [#45](https://github.com/LJMurphyy/pandemoonium/pull/45). In the `main.gd` conflicts I kept both sides.
+- **Working on `dev`:** when the team moved new work to `dev`, I rebuilt the steam change on `dev`'s version of `workstation.gd` and opened [#68](https://github.com/LJMurphyy/pandemoonium/pull/68) against `dev`.
+- **Clean commits:** Godot rewrites `.import` and `.uid` files, so I checked `git status` and restored or deleted stray files before committing, so only the files I meant to change went in.
+- **Merging:** I merged [#55](https://github.com/LJMurphyy/pandemoonium/pull/55), [#63](https://github.com/LJMurphyy/pandemoonium/pull/63), [#64](https://github.com/LJMurphyy/pandemoonium/pull/64) and [#68](https://github.com/LJMurphyy/pandemoonium/pull/68).
+ 
+#### Testing and Evaluation
+I ran the game after each merge. **Limits (why Developed):** I did not set up the team's workflow (Laurel did), and my first branch was based on an older `main` than the team's later work.
+ 
+#### Your Contribution
+The branches, merges and PRs listed are mine. Claude explained git commands and checked my plans.
+ 
+#### Supporting Evidence
+- [ac98390](https://github.com/LJMurphyy/pandemoonium/commit/ac98390) - `main` merged into my branch
+- [4108460](https://github.com/LJMurphyy/pandemoonium/commit/4108460) - the integration merge
+- [#68](https://github.com/LJMurphyy/pandemoonium/pull/68) - a small PR against `dev`
+ 
+---
+ 
 ### AI Usage Statement
-[fill in]
+I used Claude as an assistant while I made the design decisions. It helped me generate ideas for the map and for showing sabotage and served drinks, test changes in solo mode, go through versioning and safe commits, and refine the art. Claude helped write the code for additional functions like steam puffs and drink delay; I picked the numbers, tested them and committed them myself.
 
 ---
 
