@@ -111,8 +111,8 @@ All fonts are in [game/assets/fonts/](game/assets/fonts/) (the phone page uses c
 - **[Godot Engine 4.7](https://godotengine.org/)** (MIT License).
 
 ### Music and sound
-- **Music:** original, made by Sathvik Parasa for this game ([game/assets/audio/](game/assets/audio/)).
-- **Sound effects** (mixer, steamer, bell, meeting gong): [fill in: Sathvik, where are these from, and under what license?]
+- **Music** (lobby, round, emergency meeting and both win tracks): made by Sathvik Parasa for this game in Soundtrap, arranged from Soundtrap's loop library ([game/assets/audio/](game/assets/audio/)). Screenshots of the Soundtrap projects are in [docs/evidence/](docs/evidence/).
+- **Sound effects:** the mixer and steamer sounds were made by Sathvik Parasa. The bell ([bell.mp3](game/assets/audio/bell.mp3)) and the meeting gong, the Undertaker's bell toll ([undertaker_gong.mp3](game/assets/audio/undertaker_gong.mp3)), are from the free online soundboard [Myinstants](https://www.myinstants.com/en/categories/sound%20effects/us/).
 
 ### Ideas and references
 - **Station targeting and input buffer:** based on Celeste's coyote time and jump buffering, from Mark Brown's *Why Does Celeste Feel So Good to Play?* (Game Maker's Toolkit) and Matt Thorson's *Designing Celeste* (GDC 2017). Details are in the Design Context claim and [targeting.gd](game/scripts/targeting.gd).
@@ -1056,22 +1056,207 @@ I used Claude (AI) as a guide throughout the project. I diagnosed the bugs I fou
 ## Sathvik Parasa (GitHub: sathvikparasa)
 
 ### Main Role
-[fill in]
+Game Logic
+
+I designed the rules of a shift, which included how the barista team scores, how each side wins, and the result screens (win/losses).
+- **Scoring** ([#60](https://github.com/LJMurphyy/pandemoonium/pull/60)): the game used to track a satisfaction meter that drained when customers waited and ended the shift early if it hit zero. I removed it entirely and replaced it with points: +10 for every order served and -10 for every order that runs out of time. At the end of the shift, the points earn a star rating: 1 star at 50, 2 at 150 and 3 at 250. I wrote [test_points.gd](game/tests/test_points.gd) to check the scoring and the star thresholds.
+- **A fixed-length shift:** before, a shift could end early when satisfaction hit zero or the moment the impostor was voted out. That led to really short rounds and  it was super easy for the imposter to win. Now every shift runs to the end of the timer, so both sides always get the full round to play.
+- **Win conditions** ([bff6f3b](https://github.com/LJMurphyy/pandemoonium/commit/bff6f3b)): the baristas win only if they voted the impostor out at some point during the shift; otherwise the impostor wins. A vote doesn't reveal whether the right player was caught. That stays hidden until the results screen, so the baristas keep serving and the impostor keeps playing either way, which adds suspense to every meeting.
+- **End of the shift** ([#39](https://github.com/LJMurphyy/pandemoonium/pull/39), [#60](https://github.com/LJMurphyy/pandemoonium/pull/60)): victory and loss screens, then a results screen where the score counts up and the stars fill in. It first had both Play Again and Back to lobby buttons; I removed Back to lobby because Play Again already returns everyone to the ready-up lobby.
+- **HUD** ([#60](https://github.com/LJMurphyy/pandemoonium/pull/60)): I took the text off the screen (station names, status lines, the help line and event messages) and replaced it with icons for the timer, points and drinks served, so the HUD can be read at a glance from across the room. I drew the clock and star icons.
+- **Emergency meeting screen** ([ce905db](https://github.com/LJMurphyy/pandemoonium/commit/ce905db), [#43](https://github.com/LJMurphyy/pandemoonium/pull/43)): I rebuilt the screen on top of Eric's meetings: an alert, then a voting board with each player's name, then the result, with the gong. I drew the meeting room background.
+
+Files: [order_manager.gd](game/scripts/order_manager.gd), [main.gd](game/scripts/main.gd), [hud.gd](game/scripts/hud.gd), [victory.gd](game/scripts/victory.gd), [meeting_screen.gd](game/scripts/meeting_screen.gd). Tests: [test_points.gd](game/tests/test_points.gd).
 
 ### Sub-Role
-[fill in]
+Audio
+
+I produced all of the game's music in Soundtrap, choosing, arranging and mixing loops from its library, made the mixer and steamer sounds, and handled how every sound plays in the game.
+- **Music** ([#32](https://github.com/LJMurphyy/pandemoonium/pull/32), [#57](https://github.com/LJMurphyy/pandemoonium/pull/57)): a lobby track, a round track that starts quiet and builds, an emergency meeting track, and separate win tracks for the baristas and the impostor, that are variations of each other (good, and evil).
+- **Sound effects** ([b7cfed0](https://github.com/LJMurphyy/pandemoonium/commit/b7cfed0), [ce905db](https://github.com/LJMurphyy/pandemoonium/commit/ce905db)): the mixer and steamer running, a bell when a drink or the milk is ready, and a gong when someone calls a meeting. The bell and the gong (the Undertaker's bell toll) are from a free online soundboard.
+- **Mixing:** each track's loudness was measured and its volume set so they sit evenly against each other. The bell is boosted to sit just above the music so it isn't lost, and two machines finishing at once both ring. When a meeting is called, the round music fades out and pauses, the meeting music plays, and the round music picks up where it left off.
+- **What doesn't make a sound:** I considered adding sound effects for picking things up, putting them down and moving around, but with four players sharing one speaker it turned into noise, and a pickup sound doesn't tell anyone whose pickup it was. So sound is only for events everyone needs to know about (a drink is ready, a meeting was called), and personal actions are felt through the phone instead (see the controller below).
 
 ### Contributions outside of roles
-[fill in]
+
+#### Phone controller and iOS app ([#21](https://github.com/LJMurphyy/pandemoonium/pull/21), [#38](https://github.com/LJMurphyy/pandemoonium/pull/38), [#56](https://github.com/LJMurphyy/pandemoonium/pull/56))
+Players control the game from their phones while watching the shared screen, so the controls have to work without looking down. I restyled the controller to match the lobby, turned it sideways for play (movement under the left thumb, actions under the right), and made the joystick appear wherever the left thumb lands. I tried a joystick that followed the thumb as it moved, but it felt wrong, so I took it out. I sized each button's tap area by how often it's used and left dead space between Interact and Sabotage, so a rushed tap can't accidentally sabotage and give the impostor away. I also fixed double-taps zooming the page on iPhones, which iOS Safari does even when zoom is turned off.
+
+The sabotage cooldown used to be announced to everyone ("Sabotage recharging"), which told the room who the impostor was. Now it goes privately to the impostor's phone, where the Sabotage button shows it as a draining clock.
+
+In [#56](https://github.com/LJMurphyy/pandemoonium/pull/56) I built an iOS app around the controller. The web controller still works for everyone, but iOS Safari can't vibrate, so iPhone players got no physical feedback at all. The app adds native haptics, with a firm tap when you pick something up, put it down or add an ingredient; a rumble for as long as your mixer or steamer runs (the mixer strong, the steamer softer); and a success tap when it finishes. Rumbles pause during meetings and pick up again after. It makes the controller feel like a real game controller rather than a web page.
+
+#### Map rebuild ([1aef44a](https://github.com/LJMurphyy/pandemoonium/commit/1aef44a) to [0206f1c](https://github.com/LJMurphyy/pandemoonium/commit/0206f1c))
+When I started, only the counters were painted tiles (Logan's [#55](https://github.com/LJMurphyy/pandemoonium/pull/55)); the floor and walls were plain colored blocks, and the decor was drawn from code. I rebuilt it so the whole map is laid out in the editor. Anything on the map (a station, a register, a cup stack) is a reusable scene: you place it, pick its art and set its height, and its shadow and draw order are handled automatically ([prop.gd](game/scripts/map/prop.gd)). Counter fronts place themselves in front of each counter ([counter_fronts.gd](game/scripts/map/counter_fronts.gd)), and I added a section to the [style guide](docs/STYLE_GUIDE.md) on how to build the map. Finally I went back to Logan's tile art (with its glare removed) and, to make it feel homier and more like the CoHo, gave it a warm back wall with big windows and the Coffee House logo.
+
+#### Lobby ([#32](https://github.com/LJMurphyy/pandemoonium/pull/32), [#38](https://github.com/LJMurphyy/pandemoonium/pull/38))
+I rebuilt the host lobby to match the team's design mockups in Figma: the title screen, the room code, a slot for each player and a lost-connection screen, with looping lobby music. The Back button closes the room, so phones are told right away instead of waiting to time out. Each player's phone shows their own color of cow.
 
 ### Joint contributions
-[fill in]
+- **Eric's meetings and names:** I reviewed Eric's emergency meetings ([#41](https://github.com/LJMurphyy/pandemoonium/pull/41)), custom player names ([#42](https://github.com/LJMurphyy/pandemoonium/pull/42)) and meeting anti-spam ([#44](https://github.com/LJMurphyy/pandemoonium/pull/44)), talked through fixes with him, and merged them. I then added player names to the meeting screen ([#43](https://github.com/LJMurphyy/pandemoonium/pull/43)).
+- **The controller trial:** Eric built a second phone controller as a trial ([#21](https://github.com/LJMurphyy/pandemoonium/pull/21)). We tested it next to the main one, and I folded the parts we wanted into the main controller on his branch and merged it.
+- **The map:** Logan drew the floor and counter tiles and painted them in the editor ([#55](https://github.com/LJMurphyy/pandemoonium/pull/55)). My rebuilt map uses his tiles.
+- **Music and haptics:** Jasper (Laurel) resolved the merge conflict between my haptics ([#56](https://github.com/LJMurphyy/pandemoonium/pull/56)) and music ([#57](https://github.com/LJMurphyy/pandemoonium/pull/57)) PRs, which both had to pause during meetings.
 
-### Competency Claim: [Name of Competency] [Level]
-See the [template](#template-for-claims) below.
+### Competency Claim: Game Systems [Mastered]
+
+**GitHub Username:** sathvikparasa
+**Relevant Game System(s):** scoring, win conditions, result screens, meetings, timing
+
+#### Claim
+
+I am claiming Mastery for Game Systems because I made a lot of significant changes to the core game and its systems. I redesigned the shifts, namely how the score works, how long a shift round is, how the imposter wins, and how the baristas win. I also built the rules so that each one changes how others play out.
+
+#### Technical Approach
+
+In the first beta version of the game during development, we made some pretty basic rules. The old rules let just one event end the game. We had a satisfaction bar that was influenced by how many drinks the baristas served, and it slowly drained depending on how orders were being fulfilled ([old order_manager.gd](https://github.com/LJMurphyy/pandemoonium/blob/a03b97c/game/scripts/order_manager.gd#L77)). Early on, every sabotage also took 20 off satisfaction, until Laurel changed sabotage to jam a station instead ([a57c557](https://github.com/LJMurphyy/pandemoonium/commit/a57c557)). If the team voted out the imposter, the shift ended on the spot with a win for the baristas ([old main.gd](https://github.com/LJMurphyy/pandemoonium/blob/a03b97c/game/scripts/main.gd#L503-L505)). Even so, it was essentially impossible for the baristas to ever win, and although it was a system that mimicked Among Us with the task completion status, it made for a genuinely unforgiving and not-fun experience while playing the game. 
+
+I overhauled that system by first getting rid of the satisfaction bar. In place of it, I made a simple points system. Serving a drink awards the team 10 points, and missing a drink subtracts 10 points. I added a star system on top of that which depended on how many points the baristas got, and subsequently how many drinks were served. In order to get 1 star, you need 50 points, in order to get 2, 150, and 250 for three stars. Then, I made the win conditions: the baristas would only win if they discovered who the imposter was, and the imposter would only win if they went completely undetected throughout the shift. The game remembers a correct vote ([main.gd](game/scripts/main.gd#L587)) but doesn't announce it. The winner is revealed on the results screen ([main.gd](game/scripts/main.gd#L130)).
+
+Each rule builds off of each other:
+- Hiding the vote result is what makes the fixed timer matter. After a meeting, baristas don't know whether they caught the imposter, and so they have to keep serving while also keeping an eye out for additional sabotages. The imposter, if they weren't voted out, can then go completely undercover for the rest of the game.
+- Separating points from winning means that every shift reflects how well the baristas worked together, even with the imposter, so it's just something that everyone can aim for besides just catching the impostor or not.
+- Sabotage costs points indirectly, since now the imposter doesn't have as much control over the game, but jamming a station at the right times makes an order run out, so by incorporating chaos the impostor can still rack up -10 points to push the score lower and lower.
+
+Some alternatives I considered were to keep the satisfaction meter and just stopping it from ending the shift, but I realized that players didn't really even care about the satisfaction meter, since it literally only went down, and it didn't reward any good play. Stars and points gave a clear numeric goal to achieve instead.
+
+#### Development and Iteration
+
+Most of the development and iteration happened after our individual playtests. We rarely played together because honestly, there was no point. The game would usually end in about a minute with the satisfaction bar going down immensely fast. Eric playtested it and complained about how fast everything happened, and that's when I pulled my sleeves up and got to work on the game loops and core systems behind winning and losing.
+
+- [bff6f3b](https://github.com/LJMurphyy/pandemoonium/commit/bff6f3b): points and stars replace satisfaction, and the impostor wins unless voted out.
+- [2210282](https://github.com/LJMurphyy/pandemoonium/commit/2210282): the results screen counts the score up and fills in the stars, so the new scoring is the payoff at the end of every shift.
+- [dfa35ac](https://github.com/LJMurphyy/pandemoonium/commit/dfa35ac): I removed the Back to lobby button from the results screen, because Play Again already returns everyone to the ready-up lobby.
+- [7b01d97](https://github.com/LJMurphyy/pandemoonium/commit/7b01d97), [a09bbc0](https://github.com/LJMurphyy/pandemoonium/commit/a09bbc0), [0728668](https://github.com/LJMurphyy/pandemoonium/commit/0728668): I took the text off the HUD (station names, help line, event messages) and used icons for the timer, points and drinks served, so the new rules can be read at a glance on the shared screen. I drew the clock and star icons.
+
+
+#### Testing and Evaluation
+
+Claude wrote [test_points.gd](game/tests/test_points.gd) for the new rules. It runs the real game scene and checks the rules end to end, and all 23 checks pass. It covers all the normal cases, and edge cases like the points going below zero, making sure that voting the imposter out is remembered, that the round keeps going after the meeting, and that the voted-out impostor still gets a card on the results screen. 
+
+One thing I did notice was that the star thresholds are fixed arbitrarily, so it was kind of hard to get even a 2 star, but really hard to get a 3 star unless all the baristas were extremely locked in. Hiding whether the impostor was caught got a little pushback from the team, and some playtesters found it frustrating. The voting system was also a little weird, since if one person didn't vote, and it was 2-1, the voting didn't fire someone (it required a 3-1 vote in order to be fired). This was a little surprising during playtesting, but we kept it in for now. Finally, the new score system was met with significant enthusiasm - we genuinely had a lot of fun while playtesting it after we implemented it, and ran a couple rounds ourselves just for fun at like 1 AM. 
+
+#### Your Contribution
+
+I made the scoring system, the timer, the win-condition rules, the HUD changes to reflect all of these, which included drawing the star icons, the clock icons, and showing them in the top right, as well as showing the points in the bottom left corner. I also designed and implemented the results screen, but that was with the help of Claude AI. Claude also wrote the tests. Eric built the emergency meetings and voting system, but my win rule is built on top of his work, and I also rehauled the UI for the voting screens.
+
+#### Supporting Evidence
+
+- [#60](https://github.com/LJMurphyy/pandemoonium/pull/60) - the full change: scoring, win rule, HUD, results screen and tests.
+- [test_points.gd](game/tests/test_points.gd) - 23 checks of the scoring and win rules
+- ![Star, clock and meeting room art in Freeform](docs/evidence/sathvik_hud_and_meeting_art_freeform.png)
+
+### Competency Claim: Interaction Design [Mastery]
+
+**GitHub Username:** sathvikparasa   
+**Relevant Game System(s):**  web phone controller, iOS app phone controller, haptic system, audio feedback
+
+#### Claim
+
+I am claiming Mastery in Interaction Design for designing how four players control the game from their phones without looking down, and how the game tells each of them what happened. I decided what the players heard, what they felt, and what they saw, built and launched an iOS app with native haptics (on TestFlight; Apple's approval is pending), and revised the controls as we played them.
+
+#### Technical Approach
+
+When we were playtesting the game, it felt flat. It didn't feel like the actions I was doing mattered, and it just felt very 1 dimensional. There were no sound effects or cues, there were no subtle hints to understand how things were working, everything just relied on the player watching the screen intensely and making sure that they paid attention to the small icons or text that popped up. So, I split the game feedback by whoever needs it. 
+
+- I decided that events that affected both sides, and things that happened that everyone needed to know about made a sound. A bell rang when a mixer or a steamer finishes ([main.gd](game/scripts/main.gd#L455-L461)), and was amplified to sit just above the music, and a gong sounds when a meeting is called. I pulled these familiar sound effects from a free online soundboard.
+- I then decided that actions that were personal would be felt through your phone. A firm tap when you pick something up, put it down, or place it somewhere. The game only sends it when an action actually did something, so players get subtle hints on whether the actions they were doing actually mattered ([main.gd](game/scripts/main.gd#L833-L844)).
+
+That follows Nielsen's heuristic of visibility of system status: each player learns what happened to them through a channel meant for them, not through a shared one that drowns everyone else out.
+
+In order to implement the haptics, I had to build an iOS app. The web controller works on every phone, but iOS Safari can't vibrate, so iPhone players weren't able to get physical feedback. I built an iOS app on [#56](https://github.com/LJMurphyy/pandemoonium/pull/56) that loads the exact same controller page through a WebView but also plays native haptics through the Core Haptics library in [ContentView.swift](ios/PandeMOOnium/PandeMOOnium/ContentView.swift#L183-L273). This way the phone rumbles for as long as the player holds interact on a mixer or steamer. It triggers a strong rumble for the mixer and a softer one for the steamer, with a slight wobble like a motor ([rumble](ios/PandeMOOnium/PandeMOOnium/ContentView.swift#L206-L247)). Rumbles also pause during meetings and pick up again after ([main.gd](game/scripts/main.gd#L854-L868)).
+
+The benefit was that now players could look away at other parts of the map while their drink was being made, so they were able to try to find the imposter easier as well. The tradeoff was that now in order to make changes to a controller, we had to maintain two platforms, and the web controller didn't get these types of haptics.
+
+The round is played sideways: movement under the left thumb, actions under the right. The joystick appears wherever your left thumb lands, so you never have to find a fixed stick without looking ([controller.js](server/public/controller.js#L264-L288)). Each button's tap area is sized by how often it's used, with Interact's the largest, and there's dead space between Interact and Sabotage so a rushed tap can't trigger the wrong one.
+
+#### Development and Iteration
+
+I loved how interactive the Apple Pencil felt on use, despite it just being a stick of plastic. I realized while taking notes for class that it was primarily due to the haptics, so I wanted to bring that to our web app as well. But, Safari and Chrome don't have support for that. 
+
+- **Comparing two controllers.** Eric built a second controller as a trial ([f14824a](https://github.com/LJMurphyy/pandemoonium/commit/f14824a)). We tested it next to the main one, and I folded the parts we wanted into the main controller and removed the trial ([76d6e09](https://github.com/LJMurphyy/pandemoonium/commit/76d6e09), [947663e](https://github.com/LJMurphyy/pandemoonium/commit/947663e)), so there was one controller to fix and one look for players to learn.
+- **A joystick that followed the thumb.** I tried a stick that moved with your thumb as you dragged. It felt wrong, so I went back to one that stays where you first touched.
+- **Zooming on iPhones.** During testing, double-tapping zoomed the page, even with zoom turned off, because iOS Safari ignores that setting. I fixed it by blocking the zoom gesture on every element ([style.css](server/public/style.css#L13-L15), [controller.js](server/public/controller.js#L296-L300)).
+- **From web vibration to the app.** I first added haptics through the browser's vibration ([bed4db6](https://github.com/LJMurphyy/pandemoonium/commit/bed4db6)), which only works on Android. That's what led to the iOS app.
+
+#### Testing and Evaluation
+
+The haptics were met with great enthusiasm as well, and people really liked it. Some people didn't think holding down on interact was intuitive, so we need to add tutorials in the live round that show that.
+
+#### Your Contribution
+
+The controller layout, joystick, zoom fix, haptic design and the iOS app are mine, and I made the bell and gong sounds. Eric built the trial controller I compared against. Laurel resolved the merge conflict between my haptics ([#56](https://github.com/LJMurphyy/pandemoonium/pull/56)) and music ([#57](https://github.com/LJMurphyy/pandemoonium/pull/57)) PRs. I also rehauled the look of the controller to mimic the Netflix Game Controller in a 3D way, and also made it so that the controller showed the color of the player as well, so players didn't have to try to figure out who was who at the start of the round. I used Claude Code to implement the haptics and quickly prototype the iOS app, and released it on TestFlight myself.
+
+#### Supporting Evidence
+
+- [docs/CONTROLLER_DECISIONS.md](docs/CONTROLLER_DECISIONS.md) - the reasoning behind each controller decision. 
+- [#56](https://github.com/LJMurphyy/pandemoonium/pull/56) - the iOS app and haptics.
+
+### Competency Claim: Design Context [Mastery]
+
+**GitHub Username:** sathvikparasa   
+**Relevant Game System(s):**  music and sound, emergency meetings, phone controller, sabotage, map
+
+#### Claim
+
+I am claiming Mastery in Design context for adapting PandeMOOnium to two kinds of games at once - couch party games like Jackbox and Overcooked! and hidden role games like Imposter and Among Us, all set during a rush at the CoHo. I produced all of the game's music by myself in Soundtrap to fit that context, redid the map and shading, and improved the overall vibe of the game.
+
+#### Technical Approach
+
+In Among Us, a round is quiet work under suspicion, but a meeting is a hard break. In Jackbox, everyone watches a shared screen but has a phone in their hand. PandeMOOnium takes this a step further by adding the pressure of a cafe rush, with orders running out. In order to actually capture the essence of that, I would study at the CoHo during the busiest hours to get a sense for the atmosphere during a busy day. I also used Atticus Ross and Trent Reznor's "Intriguing Possibilities" song from the Social Network soundtrack as inspiration for the music that I produced.
+
+**1. Round music designed to stress players out** ([#57](https://github.com/LJMurphyy/pandemoonium/pull/57), [d0712c8](https://github.com/LJMurphyy/pandemoonium/commit/d0712c8)). I produced every track in Soundtrap by choosing, cutting, layering and arranging loops from its library, and shaped each one for its job in the game. The round track matters most:
+- **The first version didn't fit the game.** My v1 round track was built on a bright Dm songstarter with a shaker and a steady kick ([screenshot](docs/evidence/soundtrap_round_music_v1_scrapped.png), [listen](docs/evidence/round_music_v1_scrapped.mp3)). It was catchy, but too happy and upbeat. It sounded like a relaxed café, while the game is a rush where orders are running out and someone in the room is secretly sabotaging you.
+- **The final version is built for tension** ([screenshot](docs/evidence/soundtrap_round_music_final.png)). It's a layered, high-tempo beat that builds as it goes: a driving drum beat from the start, toms added about a third of the way in, then a minor-key (Am) electric bass. Short synth stabs interrupt it at irregular points, so players can't settle into the rhythm. That unpredictability was set to mimic how a sabotage could happen at any moment.
+- **The ending signals that time is running out.** The track finishes with a sustained tension synth and a fast hi-hat roll, like a drum roll, so players hear the shift coming to an end and push to finish orders, or to call a last meeting.
+
+The other tracks support the same structure:
+- **The lobby track** ([screenshot](docs/evidence/soundtrap_lobby_music.png)) is relaxed and loops while players join, so it's clearly different from the round. It fades out when the shift starts and the round track takes over ([lobby.gd](game/scripts/lobby.gd#L420-L445)).
+- **Each side gets its own win track** ([victory.gd](game/scripts/victory.gd#L42)), so the room hears who won before anyone reads it. They're built on the same songstarter loop (Trunk – Drizzy), in a different key for each. Baristas Win layers a bright trumpet melody over it ([screenshot](docs/evidence/soundtrap_baristas_win.png)), while Impostor Wins adds a darker E-flat minor loop and a brass stack ([screenshot](docs/evidence/soundtrap_impostor_wins.png)), so the two sound like good and evil versions of each other.
+
+**2. A meeting that sounds like the game stopping.** I made the meeting a clear break, like *Among Us*'s alarm. When someone rings the bell, the gong plays, then a 2.9 s alert, then the meeting room I drew appears and my meeting music starts ([main.gd](game/scripts/main.gd#L968-L983)). The alert is a red banner that flashes across the screen as soon as the bell is pressed, modeled on *Among Us*'s emergency meeting alarm so players recognize right away what's happening. I actually made a gong sound myself, but then I realized that it would be funnier if we used the Undertaker's bell toll sound effect, because it kind of signifies that "death" is coming and that someone is about to be kicked from the game. I also produced the creepy music that plays in the background of the emergency meeting to set the tone. Finally, the round music fades out and pauses where it was, and when the meeting ends it picks up from the same spot ([main.gd](game/scripts/main.gd#L952-L966)), so the tension of the round comes straight back, instead of resetting the soundtrack to the start as soon as the meeting ends.
+
+**3. Café sounds as information.** The sound effects are the sounds of a real coffee house: the mixer and steamer running, but I made the decision to add a bell when a drink or the milk is ready ([b7cfed0](https://github.com/LJMurphyy/pandemoonium/commit/b7cfed0)). They set the scene and tell players a drink is ready without them having to watch every machine.
+
+**4. Levels that fit a shared room.** The game is played on one laptop speaker in a room full of people talking. I measured each track's loudness and set its volume so all the music sits at the same level ([main.gd](game/scripts/main.gd#L38-L43)), with the gong slightly louder on purpose so a meeting always cuts through.
+
+**5. The phone as a private screen.** In a hidden-role game, information decides everything. The sabotage cooldown used to be announced to everyone ("Sabotage recharging"), which told the room who the impostor was. I made it private: the game sends it only to the impostor's phone ([main.gd](game/scripts/main.gd#L908-L931)), where the Sabotage button shows it as a draining clock ([controller.js](server/public/controller.js#L235)). I also left dead space between Interact and Sabotage on the impostor's controller, because in this kind of game an accidental sabotage is a confession. Following *Jackbox*, phones show no text during the round, not even hints of what just happened. Everything players need is on the big screen and in the sound, so the room keeps watching each other, which is how players notice who was standing near a jammed station.
+
+**6. The map design.** The game is set at the UC Davis Coffee House, but the map didn't feel like it. After Logan painted the counters with his tiles ([#55](https://github.com/LJMurphyy/pandemoonium/pull/55)), the floor and walls were still flat colored rectangles, and his tiles had a light diagonal glare painted on each one that repeated across the whole map, making it noisy and hard to connect with. My first rebuild ([e0100b1](https://github.com/LJMurphyy/pandemoonium/commit/e0100b1), [1aef44a](https://github.com/LJMurphyy/pandemoonium/commit/1aef44a)) swapped in generated tiles, a checkerboard floor and a teal wall, but it still felt dead and cold. So in [0206f1c](https://github.com/LJMurphyy/pandemoonium/commit/0206f1c) I went back to Logan's tile art with the glare taken out, and made the room warm and homey like the CoHo:
+- **Warmth.** I replaced the teal wall with warm wood boards and a wooden rail, and added windows looking out onto trees and the Coffee House logo, so the room reads as the CoHo ([0206f1c](https://github.com/LJMurphyy/pandemoonium/commit/0206f1c), [cafe_palette.gd](game/scripts/map/cafe_palette.gd)).
+- **Logan's tiles without the glare.** My tile builder ([build_cafe_tiles.gd](game/tools/build_cafe_tiles.gd)) takes Logan's stone floor, granite countertop and wood front, finds the glare by comparing each pixel's brightness to the area around it, and removes it. His original image files stay as he drew them.
+- **Full-size countertops.** In the original tiles, the bottom of each counter tile was taken up by the counter's front face, so only part of the square was countertop. I moved the front face onto the floor tile in front of the counter, with a shadow, so the whole counter tile is usable countertop. A script places the fronts automatically from wherever counters are painted, so nobody has to paint them by hand ([fe2b35c](https://github.com/LJMurphyy/pandemoonium/commit/fe2b35c), [counter_fronts.gd](game/scripts/map/counter_fronts.gd)).
+- **Placeable scenes.** Every station and prop is a reusable scene you drop onto the map; its `@tool` script draws its shadow and sets its draw order in the editor, so the editor matches the game ([prop.gd](game/scripts/map/prop.gd)).
+
+
+#### Development and Iteration
+- [3904674](https://github.com/LJMurphyy/pandemoonium/commit/3904674): the looping lobby music.
+- [d0712c8](https://github.com/LJMurphyy/pandemoonium/commit/d0712c8): the round, meeting and win music, the bell, and the measured, matched volume levels.
+- [ce905db](https://github.com/LJMurphyy/pandemoonium/commit/ce905db): the gong and the meeting screen sequence.
+- [b7cfed0](https://github.com/LJMurphyy/pandemoonium/commit/b7cfed0): the mixer and steamer sounds, and the steamer's ding.
+- [76d6e09](https://github.com/LJMurphyy/pandemoonium/commit/76d6e09): the cooldown moved from a public message to the impostor's phone.
+- **The map rebuild:** [e0100b1](https://github.com/LJMurphyy/pandemoonium/commit/e0100b1) first generated tiles (checkerboard floor, teal wall); [1aef44a](https://github.com/LJMurphyy/pandemoonium/commit/1aef44a) placeable scenes; [fe2b35c](https://github.com/LJMurphyy/pandemoonium/commit/fe2b35c) front faces moved onto the floor tile so the countertop is a full square; [9189874](https://github.com/LJMurphyy/pandemoonium/commit/9189874) counters run past the screen edges; [2ebfc69](https://github.com/LJMurphyy/pandemoonium/commit/2ebfc69) bigger stations and cows; [b1e7b1d](https://github.com/LJMurphyy/pandemoonium/commit/b1e7b1d); [0206f1c](https://github.com/LJMurphyy/pandemoonium/commit/0206f1c) glare removed from Logan's tiles, warm wall, windows and logo.
+- **Round music v1 → final:** I replaced the first round track, which was too upbeat, with the tense version described above ([v1 screenshot](docs/evidence/soundtrap_round_music_v1_scrapped.png), [v1 audio](docs/evidence/round_music_v1_scrapped.mp3), [final screenshot](docs/evidence/soundtrap_round_music_final.png)).
+
+#### Testing and Evaluation
+
+When we were playtesting the final version with our group, Sruti mentioned that the music in the round was stressing her out, to which I replied that it was intentional, which meant that the music was doing its job of setting the tension of the scene. The R&B vibe of the lobby screen matched the chill/chaotic energy of a CoHo rush, which I was proud of as well. During the game presentations during finals week, people commented on the gong and thought it was a funny addition, which additionally reinforced its addition to the game.
+
+#### Your Contribution
+I produced all of the music in Soundtrap, choosing, arranging and mixing loops from its library, and made the mixer and steamer sounds; the bell and gong are from a free online soundboard. I also drew the meeting room background, rebuilt the map, and made the controller decisions above. Logan drew the floor and counter tiles and made the counters paintable in the editor ([#55](https://github.com/LJMurphyy/pandemoonium/pull/55)); my rebuild keeps his tile art. Eric built meetings and voting ([#41](https://github.com/LJMurphyy/pandemoonium/pull/41)); Laurel built the private message type the cooldown uses ([#14](https://github.com/LJMurphyy/pandemoonium/pull/14)) and resolved the merge conflict between my haptics and music PRs. Jasper's (Laurel) Design Context claim covers station targeting adapted from *Celeste*; this claim covers the music, the CoHo setting, the hidden-role design and the phone as a private screen. I used AI to design the emergency meeting animations, but then drew the background myself and coded the animation with Claude Code. I built the updated map in Godot with Claude Code as well and built the utility to remove the glare off the tiles.
+
+#### Supporting Evidence
+- Soundtrap projects, showing how each track was arranged:
+  - [Round music, final](docs/evidence/soundtrap_round_music_final.png)
+  - [Round music, v1 (scrapped)](docs/evidence/soundtrap_round_music_v1_scrapped.png), with [the v1 audio](docs/evidence/round_music_v1_scrapped.mp3) to compare against the final [round_bgm.mp3](game/assets/audio/round_bgm.mp3)
+  - [Lobby music](docs/evidence/soundtrap_lobby_music.png)
+  - [Baristas Win](docs/evidence/soundtrap_baristas_win.png) and [Impostor Wins](docs/evidence/soundtrap_impostor_wins.png)
+- [Meeting room art in Freeform](docs/evidence/sathvik_hud_and_meeting_art_freeform.png) - my working file for the meeting room background.
+- [Claude Design mockups of the meeting screen](docs/evidence/claude_design_meeting_mockups.png) - the reference I built the meeting screen from.
+- [game/assets/audio/](game/assets/audio/) - all the tracks and sound effects in the game.
 
 ### AI Usage Statement
-[fill in]
+I used Claude AI throughout the length of this project, to help me pull/push code to GitHub, resolve merge conflicts, review PRs, and to make wireframe designs for the result screens and HUD changes. I also used Claude Design to mock up the emergency meeting screen (the banner, the suspect board and each vote result), shown [here](docs/evidence/claude_design_meeting_mockups.png); I used the mockups as a reference and built the meeting screen in Godot. I also used Claude Code to help write code regarding the scoring, the win-conditions, and wiring everything in with Eric's emergency meetings code.
 
 ---
 
