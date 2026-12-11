@@ -166,7 +166,7 @@ Press Kit and Trailer
 - [Trailer](https://youtu.be/_9D7FisP-FU)
 - [Press kit](presskit/README.md)
 
-I wanted to mantain our aesthtic choices and try to mirror the tension of finding the imposter but in a fun fashion to make sure people know it is all fun and games.s
+I wanted to mantain our aesthtic choices and try to mirror the tension of finding the imposter but in a fun fashion to make sure people know it is all fun and games, i had multiple iterations which led me to really introduce popular memes of the present and inject them into our trailer.
 
 ### Contributions outside of roles
 
@@ -195,7 +195,7 @@ The first sabotage took points away and announced it to everyone, which left not
 - I resolved the merge conflict between Sathvik's [#56](https://github.com/LJMurphyy/pandemoonium/pull/56) and [#57](https://github.com/LJMurphyy/pandemoonium/pull/57).
 
 ### Joint contributions
-[fill in: e.g. playtesting at the festival on 12-07, or delete this]
+There is definitely things that everyone worked on together, like the core loop of the game, but for the most part someone would lay down the foundation then another person would iterate on top of it.
 
 ### Competency Claim: Debugging and Testing - Mastered
 
@@ -464,7 +464,7 @@ The adaptation, the targeting rules and the tuning decisions are mine. Logan's #
 - [5868f99](https://github.com/LJMurphyy/pandemoonium/commit/5868f99) - a teammate retuning the constants safely
 
 ### AI Usage Statement
-I was primary system/architect designer and I utilized AI to write test suites and ensure quality of the network, then had it help me as an assitant. It would help me through difficult parts of code that I didn't know the syntax for, if I couldn't nail the logic down in code it would guide me through it (An example of this is the coyote time feature, I also utilized an online article to implememnt this), i also had it write certain segments (repeat in logic, test suites, etc...), then it would guide me through processes that I couldn't find online resources for. 
+I was primary system/architect designer and I utilized AI to write test suites and ensure quality of the network, then had it help me as an assitant. It would help me through difficult parts of code that I didn't know the syntax for, if I couldn't nail the logic down in code it would guide me through it (An example of this is the coyote time feature, I also utilized an online article to implememnt this), i also had it write certain segments (repeat in logic, test suites, etc...), then it would guide me through processes that I couldn't find online resources for. I also had it prettify the markdown of my competency claims after writing them.
 
 ---
 
