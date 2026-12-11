@@ -468,25 +468,378 @@ I was primary system/architect designer and I utilized AI to write test suites a
 
 ---
 
-## Eric Do (GitHub: ericdo989)
+Eric Do (GitHub: ericdo989)
 
-### Main Role
-[fill in]
+Main Role
 
-### Sub-Role
-[fill in]
+User Interface and Input
 
-### Contributions outside of roles
-[fill in]
+My main responsibility was developing the interface between the players and the game. Since PandeMOOnium uses phones as controllers, I needed to make sure players could connect, move, interact with objects, and access different abilities without needing to download a separate application.
 
-### Joint contributions
-[fill in]
+* Multiplayer controller and lobby (#1): Built the initial WebSocket server, browser-based phone controllers, room code system, ready-up system, and player input integration in Godot.
+* Controller improvements (#21): Worked on the redesigned landscape controller, floating joystick, button layout, and private sabotage cooldown.
+* Emergency meetings (#41, #44): Implemented the voting interface and later moved meeting activation to an interactable bell inside the kitchen.
+* Custom player names (#42): Added customizable names and preserved player identities during reconnection.
+* Gameplay interface (#59): Improved order tickets and added visual feedback for ingredients inside the mixer.
+* Interactive tutorial (#64, #66, #69): Developed and refined a seven-slide tutorial that introduces players to the controls, recipes, and gameplay mechanics.
 
-### Competency Claim: [Name of Competency] [Level]
-See the [template](#template-for-claims) below.
+Sub-Role
 
-### AI Usage Statement
-[fill in]
+Gameplay Testing
+
+I tested different aspects of the game throughout development, particularly the multiplayer controller, player interactions, emergency meetings, and tutorial. I used both local multiplayer testing and solo testing to identify problems and make improvements before integrating changes into the main project.
+
+I also contributed to the original networking tests in relay.test.js.
+
+Contributions outside of roles
+
+Although my primary role was UI and input, I contributed to several other areas of the game.
+
+Multiplayer networking
+
+I developed the initial networking foundation that allowed the Godot game and multiple browser-based controllers to communicate through a Node.js WebSocket server. This gave the team a working multiplayer prototype that could be expanded as other gameplay systems were developed.
+
+Relevant files:
+
+* network_manager.gd
+* server/index.js
+* controller.js
+
+Gameplay mechanics
+
+I implemented emergency meetings, voting, player elimination, and meeting restrictions. I also worked on integrating the meeting bell into the kitchen so that calling a meeting became an intentional gameplay action rather than something players could do from anywhere.
+
+Visual assets and presentation
+
+* Added distinct drink sprites, colored mugs, steamed milk, and trash bin assets (#58).
+* Improved recipe tickets, mixer ingredient feedback, and serving station presentation (#59).
+* Replaced the register artwork and adjusted its scale and placement to better fit the kitchen (#61, #62).
+
+Joint contributions
+
+The multiplayer system was one of our largest shared contributions. I created the original networking and controller implementation, which Laurel later expanded with improved reconnection handling, private messaging, additional testing, and deployment. Sathvik also contributed controller improvements, haptic feedback, and additional lobby functionality.
+
+My work on the gameplay interface and tutorial depended on Sruti’s recipe and workstation systems, Logan’s artwork, and Grace’s kitchen layout. I integrated these systems into the interface so players could understand and interact with the mechanics the rest of the team developed.
+
+⸻
+
+Competency Claim: Engine Usage - Mastered
+
+GitHub Username: ericdo989
+
+Relevant Game System(s): Multiplayer networking, player input, emergency meetings, interactive tutorial
+
+Claim
+
+I am claiming Mastered in Engine Usage for my implementation and integration of multiplayer input, game-state management, and interactive interfaces in Godot. Rather than relying entirely on conventional keyboard or controller input, I developed a system that allowed multiple players to control characters in a shared Godot game using their phones.
+
+I also demonstrated my ability to integrate new gameplay systems into an existing project while maintaining compatibility with systems developed by other team members.
+
+Technical Approach
+
+One of the main technical challenges was connecting multiple external input devices to a single instance of the game. I wanted players to be able to join from their phones without installing additional software.
+
+I used a Node.js WebSocket relay to communicate between the browser-based controllers and Godot. The phone sends movement and interaction information, while Godot handles the actual gameplay.
+
+The implementation separates several responsibilities:
+
+* network_manager.gd handles communication between Godot and the networking server.
+* controller.js handles browser-based touch input and controller communication.
+* server/index.js relays messages between the game and connected phones.
+* player.gd integrates player input with movement and interactions.
+* main.gd coordinates the larger gameplay systems.
+
+This approach allowed us to maintain a shared game state without requiring every phone to run its own Godot instance.
+
+Another challenge was implementing emergency meetings. Meetings needed to temporarily interrupt normal gameplay, pause relevant timers, collect votes from different players, handle ties and skips, and then return the game to its normal state.
+
+The tutorial introduced another input-management problem. Since several players could press INTERACT simultaneously, allowing everyone to advance the tutorial could cause slides to be skipped unintentionally. I restricted tutorial progression to Player 1 and delayed the start of the shift timer until the tutorial was completed.
+
+Development and Iteration
+
+v00: Initial multiplayer prototype. My first implementation established the networking server, room codes, player movement, interactions, and ready-up system. This gave the rest of the team a multiplayer foundation to develop their systems on top of.
+
+* Initial multiplayer implementation (#1)
+
+v01: Emergency meetings. I implemented a voting system that temporarily interrupted gameplay and communicated meeting information between the game and phone controllers. I included majority voting, skip handling, ties, elimination, and meeting results.
+
+* Emergency meeting implementation (#41)
+
+v02: World-based meeting interaction. The original meeting button allowed players to initiate meetings directly from their phones. I moved this functionality to a physical bell in the kitchen and introduced distance checks, cooldowns, and per-player restrictions. This made the mechanic more consistent with the rest of the game’s interaction system.
+
+* Meeting bell implementation (#44)
+* meeting_bell.gd
+
+v03: Tutorial integration. I developed an interactive tutorial that reused existing game assets and accepted input from the controller. I also revised meeting interactions and removed floating player names that interfered with the visual presentation.
+
+* Tutorial and gameplay integration (#64)
+* tutorial.gd
+
+Testing and Evaluation
+
+I tested the original multiplayer implementation using a PC and phone connected to the same network. This verified the basic ability to join a room and control a character using an external device.
+
+During emergency meeting development, I locally playtested the voting interface and checked the existing server tests. I also tested the tutorial in solo mode to inspect its appearance and progression.
+
+One limitation is that solo testing does not fully reproduce the behavior of several phones communicating with the game simultaneously. Additional multiplayer verification of tutorial navigation and meeting interactions was still needed when the tutorial PR was submitted.
+
+Despite this limitation, the progression from the original networking prototype to integrated multiplayer gameplay demonstrates my ability to use Godot beyond its default input mechanisms and connect multiple systems within a larger project.
+
+Your Contribution
+
+I developed the original multiplayer networking foundation, browser controller, and lobby integration. I also implemented the original emergency meeting system, meeting bell interaction, and interactive tutorial.
+
+Laurel expanded and improved the networking infrastructure, while other teammates contributed gameplay mechanics, artwork, and additional controller functionality.
+
+I used Godot’s existing functionality, the WebSocket library, documentation, and generative AI assistance during implementation and debugging.
+
+Supporting Evidence
+
+* Multiplayer networking and controller (#1)
+* Emergency meetings and voting (#41)
+* Meeting bell and interaction restrictions (#44)
+* Interactive tutorial integration (#64)
+* Networking documentation
+
+⸻
+
+Competency Claim: Evaluation and Iteration - Mastered
+
+GitHub Username: ericdo989
+
+Relevant Game System(s): Phone controller, order tickets, workstation feedback, tutorial, visual presentation
+
+Claim
+
+I am claiming Mastered in Evaluation and Iteration because I continuously revised the game’s interfaces based on problems encountered during development rather than treating the first functional implementation as the finished product.
+
+My work involved evaluating how players receive information, how they interact with the game, and how interface decisions affect the overall gameplay experience.
+
+Technical Approach
+
+Our game presents an unusual interface challenge because players divide their attention between a shared screen and their phones. If the controller requires too much attention, players spend less time looking at the actual game.
+
+The revised controller addressed this through a landscape layout, floating joystick, larger interaction areas, and restrictions on accidental browser zooming.
+
+Another important consideration was information visibility. Since one player is secretly sabotaging the kitchen, displaying certain information publicly can unintentionally reveal their identity. The sabotage cooldown was therefore communicated privately to the impostor’s controller.
+
+I applied similar reasoning to the gameplay interface. Players should not need to memorize every recipe before they can participate. Showing ingredient icons on order tickets and displaying the contents of the mixer provides information at the point where it is needed.
+
+For the tutorial, I prioritized visual demonstrations, existing game sprites, and shorter explanations over large blocks of text.
+
+Development and Iteration
+
+v00: Functional controller. The original phone controller established movement, interactions, and connection functionality. It was functional but still needed improvements to feel more like a dedicated game controller.
+
+* Original controller (#1)
+
+v01: Controller redesign. I explored an isolated controller trial before integrating the redesigned controller into the main implementation. The updated layout improved the placement of controls and addressed accidental zooming and private sabotage information.
+
+* Isolated controller trial
+* Controller redesign (#21)
+
+v02: Gameplay readability. As more recipes and ingredients were introduced, it became increasingly important for players to distinguish items visually. I contributed distinct drink sprites, colored mugs, ingredient icons, and Overcooked-inspired recipe tickets. I also added visual feedback for ingredients currently inside the mixer.
+
+* Drink and ingredient assets (#58)
+* Order tickets and mixer feedback (#59)
+
+v03: Environmental presentation. I replaced the register artwork and then adjusted its scale and placement after seeing how it appeared in the actual kitchen. The initial replacement did not fit the environment as intended, so I made a separate revision rather than leaving the asset unchanged.
+
+* Register replacement (#61)
+* Register scale and placement (#62)
+
+v04: Tutorial iteration. The initial tutorial introduced the basic mechanics, but some slides still contained crowded information and unclear visual relationships. I revised the order ticket slide and separated hot and iced recipes into distinct visual layouts so players could understand the differences more easily.
+
+I also matched the tutorial’s fonts and color scheme to the rest of the game to make it feel like part of the experience rather than a separate instruction screen.
+
+* Initial interactive tutorial (#64)
+* Order ticket slide improvements (#66)
+* Hot and iced recipe tutorial redesign (#69)
+
+Testing and Evaluation
+
+I reviewed and tested the controller changes documented in #21 and used local solo testing to evaluate the tutorial’s visual layout.
+
+The tutorial revisions addressed issues such as overlapping information, inconsistent spacing, and unclear recipe organization. I evaluated the changes by viewing them within the game rather than relying only on their appearance in the code.
+
+I did not conduct a formal usability study or collect quantitative data on how quickly new players learned the recipes. However, the multiple documented revisions show how I identified problems, considered alternative presentations, and improved the implementation throughout development.
+
+If I continued developing the project, I would observe first-time players completing the tutorial without assistance and measure how often they incorrectly prepare drinks or need additional explanations.
+
+Your Contribution
+
+I contributed the original controller, participated in controller redesign and testing, implemented recipe-ticket and mixer-interface improvements, and developed multiple iterations of the tutorial.
+
+The final presentation incorporates artwork, gameplay systems, and interface improvements from other team members. I used these existing contributions rather than unnecessarily replacing them.
+
+I also used generative AI to explore implementation approaches, visual layouts, and asset-related improvements.
+
+Supporting Evidence
+
+* Controller redesign (#21)
+* Drink sprites and visual differentiation (#58)
+* Gameplay interface improvements (#59)
+* hud.gd
+* Tutorial slide iteration (#66)
+* Final hot and iced tutorial revision (#69)
+
+⸻
+
+Competency Claim: Versioning and Team Development - Mastered
+
+GitHub Username: ericdo989
+
+Relevant Game System(s): Multiplayer infrastructure, controller, emergency meetings, player customization, gameplay interface, tutorial
+
+Claim
+
+I am claiming Mastered in Versioning and Team Development for developing interconnected gameplay systems within a shared repository, using separate feature branches, resolving integration problems, and maintaining compatibility with work completed by other team members.
+
+My contributions required coordination across the Godot project, networking server, and browser controller rather than working exclusively on isolated files.
+
+Technical Approach
+
+Because multiple team members were modifying the game simultaneously, directly developing every feature on the main branch would have made integration more difficult.
+
+I separated my work into feature branches based on the functionality being implemented. This allowed changes to be reviewed individually and helped prevent unfinished experiments from affecting the rest of the project.
+
+This was particularly important for the multiplayer controller, where changes to the server, browser interface, and Godot scripts needed to remain compatible.
+
+Some of my feature branches included:
+
+* feature/multiplayer-controller
+* feature/controller-v2-isolated-trial
+* feature/emergency-meetings
+* feature/custom-player-names
+* feature/map-meeting-bell
+* feature/tutorial-and-bug-fixes
+
+Development and Iteration
+
+v00: Establishing a shared foundation. My initial multiplayer implementation gave the team a functioning project that could be expanded through subsequent PRs. Laurel later improved this foundation with additional networking functionality, reconnection fixes, and testing.
+
+* Initial multiplayer PR (#1)
+
+v01: Isolating experimental changes. Rather than replacing the working controller immediately, I used an isolated controller trial branch. This allowed alternative controller behavior to be explored without disrupting the existing multiplayer implementation.
+
+* Controller trial PR (#21)
+
+v02: Integrating overlapping features. Emergency meetings and customizable names affected several of the same systems. I separated these features into different PRs to make their scope clearer.
+
+During development, I needed to integrate newer changes from main into the custom player names branch. This involved overlapping changes in main.gd, controller.js, and style.css.
+
+* Emergency meetings (#41)
+* Custom player names (#42)
+* Merge from main into the custom names branch
+* Meeting bell integration (#44)
+
+v03: Final integration and smaller revisions. During the final stages of development, I separated visual improvements, tutorial implementation, and subsequent tutorial corrections into different PRs.
+
+This meant the team could integrate smaller changes without needing to review an entirely unrelated collection of modifications each time.
+
+* Gameplay visual improvements (#59)
+* Tutorial integration (#64)
+* Tutorial ticket corrections (#66)
+* Recipe tutorial redesign (#69)
+
+Testing and Evaluation
+
+The repository history provides evidence of the progression of my work from the initial multiplayer prototype to the final gameplay interfaces.
+
+Separating features into branches made it possible to identify which changes introduced particular functionality and to revise individual features without unnecessarily modifying unrelated systems.
+
+I documented testing status in my pull requests, including cases where additional gameplay verification was still needed. This helped distinguish completed implementation from completed testing.
+
+One improvement I would make in future projects is to include more consistent automated regression tests with each feature PR, particularly when changes affect networking and shared gameplay state.
+
+Your Contribution
+
+I developed and submitted the feature PRs referenced above and worked on integrating them with the existing project.
+
+Laurel established the team’s repository workflow, CI infrastructure, and much of the formal testing process. My contribution was following that shared development process while implementing features that affected several interconnected parts of the game.
+
+I used generative AI assistance for implementation, debugging, and Git troubleshooting.
+
+Supporting Evidence
+
+* Original multiplayer foundation (#1)
+* Isolated controller development (#21)
+* Custom player name integration (#42)
+* Branch integration and merge history
+* Final tutorial development (#64)
+* Team workflow
+
+⸻
+
+Competency Claim: Debugging and Testing - Developed
+
+GitHub Username: ericdo989
+
+Relevant Game System(s): Multiplayer controller, networking, emergency meetings, tutorial
+
+Claim
+
+I am claiming Developed in Debugging and Testing for identifying and addressing problems involving multiplayer communication, player interactions, and interface behavior using local playtesting, existing automated tests, and targeted debugging.
+
+Technical Approach
+
+Different systems required different testing methods.
+
+For networking and controller functionality, I used a PC and phone connected to the same network. This allowed me to test real browser input and communication with the game rather than relying exclusively on keyboard input.
+
+For gameplay and tutorial presentation, I used local testing and solo mode to reproduce interaction and layout issues more efficiently.
+
+I also used JavaScript syntax checks and existing server tests when modifying controller and networking functionality.
+
+Development and Iteration
+
+The initial multiplayer implementation included networking tests and setup documentation.
+
+When implementing emergency meetings, I considered voting edge cases such as ties, skipped votes, elimination, and reconnect synchronization. Later, I introduced distance checks, cooldowns, and limits to prevent players from repeatedly activating meetings.
+
+During final testing, I revised meeting interaction logic and removed floating player name labels that interfered with the presentation. I also corrected tutorial layout problems through separate revisions.
+
+Testing and Evaluation
+
+* #1: Tested the initial multiplayer prototype using a PC and phone.
+* #41: Locally playtested the meeting interface and passed existing server tests.
+* #42: Passed JavaScript syntax checks for customizable player names.
+* #44: Passed JavaScript syntax checks for meeting bell changes.
+* #64: Tested the tutorial in solo mode, with additional multiplayer verification still needed at submission.
+
+I learned that passing a syntax check does not necessarily mean a gameplay mechanic works correctly. Likewise, solo testing is useful for reproducing interface problems but does not replace testing with multiple connected players.
+
+Further testing would include several phones connecting simultaneously, reconnecting during meetings, and attempting to interact with the tutorial at the same time.
+
+Your Contribution
+
+I performed the local testing documented in my PRs and contributed to the original relay test implementation alongside Sathvik.
+
+Laurel developed the expanded networking tests, load tests, and CI infrastructure, while Logan developed the player input test suite.
+
+I used generative AI assistance to investigate potential causes of bugs, develop possible fixes, and assist with testing.
+
+Supporting Evidence
+
+* Original relay tests
+* Multiplayer prototype (#1)
+* Emergency meeting implementation (#41)
+* Tutorial and interaction fixes (#64)
+* Project testing documentation
+
+⸻
+
+AI Usage Statement
+
+Throughout the development of PandeMOOnium, I used ChatGPT to assist with code generation, debugging, exploring implementation approaches, interface design, asset-related work, Git troubleshooting, and documentation.
+
+AI assistance was particularly useful when working with networking integration, controller behavior, emergency meetings, and tutorial layout. I used generated suggestions and code as part of an iterative development process involving integration, local testing, and subsequent revisions.
+
+I also used AI to help organize and articulate my competency claims based on the project’s repository history and my documented contributions.
+
+The testing results included in my claims are based on documented development work rather than assumed or AI-generated testing results.
+
+⸻
 
 ---
 
