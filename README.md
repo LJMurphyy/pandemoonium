@@ -1260,25 +1260,247 @@ I used Claude AI throughout the length of this project, to help me pull/push cod
 
 ---
 
-## Sruti Elangovan (GitHub: SrutiElan)
-
 ### Main Role
-[fill in]
-
+Game Systems Engineer
+ 
+I built the drink pipeline the whole game runs on: the items, recipes and stations players use to make drinks, and the OrderManager that tracks orders and the score.
+- **Items, recipes, stations and orders** ([#34](https://github.com/LJMurphyy/pandemoonium/pull/34)): six station kinds (supply, counter, mix, steam, serve, trash), recipes as resource files, and an OrderManager that scores served and expired drinks and ends the shift.
+- **Hot and iced drinks** ([dbbdc76](https://github.com/LJMurphyy/pandemoonium/commit/dbbdc76)): every drink has a hot and an iced version, and a hot latte doesn't count for an iced order.
+- **Counter space from the map** ([85eed5a](https://github.com/LJMurphyy/pandemoonium/commit/85eed5a)): every counter tile on the island holds one item, worked out from the painted map, so nothing is listed by hand.
+- **Hold to mix and steam** ([e6e5198](https://github.com/LJMurphyy/pandemoonium/commit/e6e5198), [e603204](https://github.com/LJMurphyy/pandemoonium/commit/e603204)): machines only work while you hold the button, and a quick tap takes a wrong ingredient back out.
+ 
+Files: [workstation.gd](game/scripts/workstation.gd), [item.gd](game/scripts/item.gd), [recipe.gd](game/scripts/recipe.gd), [order_manager.gd](game/scripts/order_manager.gd), [resources/recipes/](game/resources/recipes/). Tests I updated: [test_sabotage.gd](game/tests/test_sabotage.gd), [test_targeting.gd](game/tests/test_targeting.gd).
+ 
 ### Sub-Role
-[fill in]
-
+Game Feel
+ 
+I worked on making the stations easy to read and hard to get wrong on a one-button phone controller. This was my favorite part as I enjoyed using user-testing and identifying ways we can make the flow better.
+- **Station highlight** ([#53](https://github.com/LJMurphyy/pandemoonium/pull/53)): the station your press will hit glows.
+- **Serve before Trash** ([bb12783](https://github.com/LJMurphyy/pandemoonium/commit/bb12783)): holding a drink next to both, you serve it instead of throwing it away.
+- **Station flow** ([0dc7577](https://github.com/LJMurphyy/pandemoonium/commit/0dc7577)): I reordered the stations so a drink moves around the island in one direction, and drew Trash as an opening in the counter. I also built an island-split layout ([5aea49c](https://github.com/LJMurphyy/pandemoonium/commit/5aea49c)) on the `map-layout-with-island-split` branch; it was not merged into the final game.
+- **Range retune** ([5868f99](https://github.com/LJMurphyy/pandemoonium/commit/5868f99)): I tightened the station ranges when the appliances changed so you stop grabbing the machine next to the one you meant.
+ 
 ### Contributions outside of roles
-[fill in]
-
+ 
+#### Issue tracking
+I wrote the team's issue list in Google Docs: each bug, feature and asset task with a type, a screenshot, an owner and a status. It turned playtest findings and art feedback into tasks anyone could pick up. Snapshot: [docs/evidence/issues_full.png](docs/evidence/issues_full.png). Each row is traced to its commit in my [user testing notes](docs/evidence/user_testing_notes.md#other-testing-and-feedback-i-did).
+  
+#### User testing
+I ran playtests with the team and wrote up what went wrong. Those notes, and what each one turned into, are in [docs/evidence/user_testing_notes.md](docs/evidence/user_testing_notes.md), and they back up my [Evaluation and Iteration](#competency-claim-evaluation-and-iteration---developed) claim.
+ 
+#### Art direction for the map redesign
+I gave the direction for the final map: keep our sprites, smaller checkerboard tiles, tighter overall sizing, bigger assets, no drop shadows, brighter tiles so ingredients stand out, and how to make it like the CoHo background. I started from my [layout sketch](docs/evidence/map_layout_sketch.png), which Grace built the layout from (details in my [notes](docs/evidence/user_testing_notes.md#other-testing-and-feedback-i-did)). Sathvik removed the shadows ([edde4d0](https://github.com/LJMurphyy/pandemoonium/commit/edde4d0)). I also drew a CoHo back wall in code (chalkboard menus, plants, pendant lights; [5aea49c](https://github.com/LJMurphyy/pandemoonium/commit/5aea49c)) on the island-split branch, but the final game uses Sathvik's warm wall with windows and the Coffee House logo ([0206f1c](https://github.com/LJMurphyy/pandemoonium/commit/0206f1c)) instead.
+ 
+#### Smaller things
+- Order tickets: red strip for hot, blue for iced, with the ingredient list ([dbbdc76](https://github.com/LJMurphyy/pandemoonium/commit/dbbdc76)).
+- Running animation for the cows ([0ba696e](https://github.com/LJMurphyy/pandemoonium/commit/0ba696e)).
+- A dev room code and a 1-player minimum so we could test alone ([10cb869](https://github.com/LJMurphyy/pandemoonium/commit/10cb869), on the `feat/testing-mode` branch; it was not merged into the final game).
+ 
 ### Joint contributions
-[fill in]
-
-### Competency Claim: [Name of Competency] [Level]
-See the [template](#template-for-claims) below.
-
+- **OrderManager and customers:** Jasper ([LJMurphyy](https://github.com/LJMurphyy); "Laurel Murphy" in this README) and I agreed on the interface (`add_order()` in, `order_completed` / `order_expired` out) so we could work in parallel. Jasper later added step-based order times to my OrderManager.
+- **Station targeting:** Jasper designed the targeting rules ([#47](https://github.com/LJMurphyy/pandemoonium/pull/47)), my highlight shows its result, and I retuned its ranges.
+- **Map:** my island and counter-space changes, Grace's layout and assets, and Sathvik's tile rebuild all went into the final map.
+ 
+---
+ 
+### Competency Claim: Game Systems - Mastered
+ 
+**GitHub Username:** SrutiElan (commits as `srutie`) <br>
+**Relevant Game System(s):** items, recipes, workstations, OrderManager, counter space, hold-to-mix
+ 
+#### Claim
+ 
+I am claiming Mastered in Game Systems for designing and building the drink pipeline that every round of the game runs through, and for extending it three times as the design changed (temperature, counter space, hold-to-mix) without breaking the systems my teammates had built on top of it.
+ 
+#### Technical Approach
+ 
+**One station script with a kind, not six classes.** A [WorkStation](game/scripts/workstation.gd) has a `Kind` (`SUPPLY, COUNTER, MIX, SERVE, TRASH, STEAM`) and a `State` (`IDLE, WORKING, DONE`) ([L13-14](https://github.com/LJMurphyy/pandemoonium/blob/5a6a80d/game/scripts/workstation.gd#L13-L14)). Every station needs the same things: to be targeted, highlighted, jammed by sabotage and drawn. With one script, main.gd, targeting and sabotage handle every station the same way. I considered a subclass per station, but each one would have repeated that shared code.
+ 
+**Recipes are data.** A [Recipe](game/scripts/recipe.gd) is a `.tres` resource listing its ingredients, so adding a drink means adding a file, not code.
+ 
+**OrderManager talks through signals** ([5e8d6ff](https://github.com/LJMurphyy/pandemoonium/commit/5e8d6ff)). It owns open orders, the score and the shift timer, and the rest of the game only sees `order_added`, `order_completed`, `order_expired` and `shift_ended`. That is why Jasper's customers and Eric's meetings could plug in without editing it: meetings call `set_paused()`, and customers listen for `order_completed`.
+ 
+**Hot and iced** ([dbbdc76](https://github.com/LJMurphyy/pandemoonium/commit/dbbdc76)). Each recipe got an optional `cold_ingredients` list ([recipe.gd L7](https://github.com/LJMurphyy/pandemoonium/blob/5a6a80d/game/scripts/recipe.gd#L7)): plain milk plus ice instead of steamed milk. `fits()` checks a pile against both lists, and `is_cold_mix()` tells which version the mixer made. I made temperature part of a recipe rather than separate recipes, so the menu stayed at 4 drinks × 2 temperatures instead of 8 unrelated files.
+ 
+**Counter space from the map** ([85eed5a](https://github.com/LJMurphyy/pandemoonium/commit/85eed5a)). `_build_counter_tiles()` in [main.gd](game/scripts/main.gd) makes every painted counter-top tile a one-item spot, as long as a player can stand on a floor tile right next to it and nothing (a machine or the register) is on it. When the map was repainted, counter space followed automatically.
+ 
+**Hold-to-mix** ([e6e5198](https://github.com/LJMurphyy/pandemoonium/commit/e6e5198)). The mixer only moves forward while INTERACT is held: `can_start()`, `can_hold()`, `begin_mixing()` and `mix_progress(delta)` ([workstation.gd L307](https://github.com/LJMurphyy/pandemoonium/blob/5a6a80d/game/scripts/workstation.gd#L307)), driven by `_begin_hold` / `_tick_hold` ([main.gd L777-802](https://github.com/LJMurphyy/pandemoonium/blob/5a6a80d/game/scripts/main.gd#L777-L802)). It works with the other systems: a jammed mixer won't move forward, walking away or picking something up cancels the hold, and phone rumble uses the existing haptic messages.
+ 
+#### Development and Iteration
+ 
+**v00: the pipeline before customers existed (11/24, [#34](https://github.com/LJMurphyy/pandemoonium/pull/34)).** Items ([2807e16](https://github.com/LJMurphyy/pandemoonium/commit/2807e16)), recipes and stations ([62770da](https://github.com/LJMurphyy/pandemoonium/commit/62770da)) and OrderManager ([5e8d6ff](https://github.com/LJMurphyy/pandemoonium/commit/5e8d6ff)), with test orders spawned by main.gd so we could play before Jasper's customers were ready.
+ 
+**v01: connecting to customers (11/24).** Customers order a generic "drink" and OrderManager turns it into a menu item ([4cfef88](https://github.com/LJMurphyy/pandemoonium/commit/4cfef88)). I also added a visible satisfaction bar ([703b951](https://github.com/LJMurphyy/pandemoonium/commit/703b951)).
+ 
+**v02: review fixes (11/30).** Jasper's review of #34 found that standing near Serve picked Trash. I made Serve win while you carry a drink ([bb12783](https://github.com/LJMurphyy/pandemoonium/commit/bb12783)), and Jasper later made that a general rule in targeting. The interaction range was also too far: a player could stand well away from a counter and still use it. I tightened it later, in [5868f99](https://github.com/LJMurphyy/pandemoonium/commit/5868f99) (12/3).
+ 
+**v03: three extensions (12/6).** Hot/iced, counter tiles from the map, and hold-to-mix and hold-to-steam ([e603204](https://github.com/LJMurphyy/pandemoonium/commit/e603204)). Counter space started as two hand-placed boxes (`CounterA`, `CounterB`) holding 3 items each; players crowded around them, so I made the whole island counter space.
+ 
+**Not done:** an expiry timer for ingredients left on the counter, to stop players batch-making drinks. However this idea was not implemented because it could be a further challenge for future levels. We wanted to keep it fairly straightforward for this first level.
+ 
+ 
+#### Testing and Evaluation
+ 
+- **Automated:** I updated [test_sabotage.gd](game/tests/test_sabotage.gd) for the new mixer in [e6e5198](https://github.com/LJMurphyy/pandemoonium/commit/e6e5198): a full recipe waits for a long press, a quick tap removes the last ingredient, holding moves it forward, letting go pauses, and a jammed mixer won't move forward. When I changed the targeting ranges, I updated every boundary test in [test_targeting.gd](game/tests/test_targeting.gd) in the same commit ([5868f99](https://github.com/LJMurphyy/pandemoonium/commit/5868f99)). These run in CI on every PR.
+- **In the game:** after each change I played rounds in solo test mode covering a right drink, a wrong drink, hot vs iced, and an expired order.
+- **Limits:** counter tiles and temperature matching have no tests of their own, only playtesting. I also made an item-size change that broke the counter layout, and reverted it ([79b4c52](https://github.com/LJMurphyy/pandemoonium/commit/79b4c52) → [32c3de2](https://github.com/LJMurphyy/pandemoonium/commit/32c3de2)).
+ 
+#### Your Contribution
+ 
+The items, recipes, workstations, OrderManager, temperature matching, counter tiles and hold-to-mix are mine. Jasper added step-based order times to OrderManager and wrote the targeting the stations use. Grace and Logan made the station art; Sathvik rebuilt the map tiles that my counter code reads and made the haptic messages I call.
+  
+#### Supporting Evidence
+ 
+- [#34](https://github.com/LJMurphyy/pandemoonium/pull/34): the original pipeline, plus [Jasper's review](https://github.com/LJMurphyy/pandemoonium/pull/34#issuecomment-7146335175)
+- [dbbdc76](https://github.com/LJMurphyy/pandemoonium/commit/dbbdc76): hot/iced
+- [85eed5a](https://github.com/LJMurphyy/pandemoonium/commit/85eed5a): counter tiles
+- [e6e5198](https://github.com/LJMurphyy/pandemoonium/commit/e6e5198), [e603204](https://github.com/LJMurphyy/pandemoonium/commit/e603204): hold-to-mix and steam, with tests
+ 
+---
+ 
+### Competency Claim: Interaction Design - Mastered
+ 
+**GitHub Username:** SrutiElan <br>
+**Relevant Game System(s):** station interaction, mixer, steamer, order tickets
+ 
+#### Claim
+ 
+I am claiming Mastered in Interaction Design for making station interactions readable and forgiving on a one-button phone controller: players can see what a press will hit, undo mistakes cheaply, and read a drink's state on the ticket and the machine.
+ 
+#### Technical Approach
+ 
+With one INTERACT button and a small screen, the biggest risk is pressing and having the wrong thing happen. Each choice below answers one question a player has:
+ 
+- **"What will my press hit?"** The station highlight ([#53](https://github.com/LJMurphyy/pandemoonium/pull/53), [b891840](https://github.com/LJMurphyy/pandemoonium/commit/b891840)). `_refresh_highlights()` ([main.gd L662](https://github.com/LJMurphyy/pandemoonium/blob/5a6a80d/game/scripts/main.gd#L662)) glows exactly the station that targeting picked, not just the nearest one, so what glows is what the press will hit.
+- **"I put in the wrong thing."** On a waiting mixer, a tap under `TAP_SECONDS` (0.2 s) takes the last ingredient back out, and a hold mixes. One button, two gestures that are easy to tell apart.
+- **"Is it working?"** The mixer shows the ingredients inside as small sprites, the word HOLD when it is waiting, and a progress bar that only fills while you hold. Phones rumble during the hold and stop when it ends.
+- **"Where does a finished drink go?"** Serve wins over a closer Trash while you carry a drink ([bb12783](https://github.com/LJMurphyy/pandemoonium/commit/bb12783)). Trash is drawn as a dark opening in the counter, so it reads as a place to drop things ([0dc7577](https://github.com/LJMurphyy/pandemoonium/commit/0dc7577)).
+- **"Hot or iced?"** The ticket strip is red for hot and blue for iced, with the ingredients for that temperature ([dbbdc76](https://github.com/LJMurphyy/pandemoonium/commit/dbbdc76)). In the mixer, steamed milk is the milk sprite with an orange glow, so a "modified" ingredient looks different from the plain one.
+ 
+#### Development and Iteration
+ 
+**v00: highlight (12/3, [#53](https://github.com/LJMurphyy/pandemoonium/pull/53)).** I went from no indication at all to a soft glow on the targeted station. In playtests the glow looked wrong on some machines, so I logged "highlight is weird, should outline the machine" (12/6). Sathvik reworked it into an outline and extended it to counters and supplies ([4b30582](https://github.com/LJMurphyy/pandemoonium/commit/4b30582), [0d1a739](https://github.com/LJMurphyy/pandemoonium/commit/0d1a739)).
+ 
+**v01: the mixer (12/6).** At first the mixer started on its own as soon as its contents matched a recipe. That made the wrong drink if you were still adding ingredients (a latte when you meant a vanilla latte). I logged it and proposed "hold interact to let the mixer run". The fix ([e6e5198](https://github.com/LJMurphyy/pandemoonium/commit/e6e5198)) also gave players an undo. Steaming got the same hold ([e603204](https://github.com/LJMurphyy/pandemoonium/commit/e603204)) so the two machines work the same way.
+ 
+**v02: range (12/3).** After the appliances changed, Jasper's ranges (enter 80 px, keep 100 px) let you grab the machine next to the one you meant. I tightened them to 65 / 80 ([5868f99](https://github.com/LJMurphyy/pandemoonium/commit/5868f99)).
+ 
+**v03: layout (12/6).** I reordered the stations so a drink moves around the island in one direction ([0dc7577](https://github.com/LJMurphyy/pandemoonium/commit/0dc7577)).
+ 
+The reorder helped because players kept crossing paths to reach the mixers, and after it they no longer had to.
+ 
+**Dropped:** the station name and status text, first drawn by my station code, overlapped the art (issue "label of the machine + status", 12/6). Sathvik removed it ([a09bbc0](https://github.com/LJMurphyy/pandemoonium/commit/a09bbc0)), and the highlight and sprites now do that job.
+ 
+**Dropped:** the orange ring for steamed milk on the tickets ([dbbdc76](https://github.com/LJMurphyy/pandemoonium/commit/dbbdc76)) was replaced by drink art when the ticket work merged ([e603204](https://github.com/LJMurphyy/pandemoonium/commit/e603204)). The orange glow stayed in the mixer.
+ 
+#### Testing and Evaluation
+ 
+- The tap/hold split is covered in [test_sabotage.gd](game/tests/test_sabotage.gd).
+- Playtests: before these changes players asked "where is serve?" and made the wrong drink.
+ 
+- After: players found Serve without asking, and a first-time player fixed a wrong ingredient with a tap.
+ 
+- **Still open:** phone controller orientation, and making the apron read as something you're not holding, both came up in playtests and were not fixed.
+ 
+#### Your Contribution
+ 
+The highlight logic, the tap/hold design, Serve priority, the hot/iced tickets, the Trash opening and the range retune are mine. Jasper built the targeting that my highlight shows. Sathvik reworked the highlight into an outline, removed the station text and made the haptic messages.
+ 
+This was mostly me using my user testing background to help figure out ways I can intuitively make the game better. However AI did help me with the implementation of the code to rapidly test it out.
+ 
+#### Supporting Evidence
+ 
+- [#53](https://github.com/LJMurphyy/pandemoonium/pull/53): highlight
+- [e6e5198](https://github.com/LJMurphyy/pandemoonium/commit/e6e5198): hold to mix, tap to undo
+- [bb12783](https://github.com/LJMurphyy/pandemoonium/commit/bb12783): Serve over Trash
+- [dbbdc76](https://github.com/LJMurphyy/pandemoonium/commit/dbbdc76): hot/iced tickets
+- [5868f99](https://github.com/LJMurphyy/pandemoonium/commit/5868f99): range retune
+- Issue tracker snapshot: [docs/evidence/issues_full.png](docs/evidence/issues_full.png)
+ 
+---
+ 
+### Competency Claim: Evaluation and Iteration - Mastered
+  
+**GitHub Username:** SrutiElan <br>
+**Relevant Game System(s):** stations, mixer, tickets, counter, map
+ 
+#### Claim
+ 
+I am claiming Developed in Evaluation and Iteration for running playtests, turning what we saw into tracked issues the team could act on, and changing the game to fix them. I also show which findings were not fixed.
+ 
+#### Technical Approach
+ 
+My process was playtest note → row in the issue doc (type, screenshot, owner, status) → commit. Writing findings down as issues with owners let the team pick them up in parallel, and the status column showed what was still open on 12/6.
+ 
+#### Development and Iteration
+ 
+| What we saw | What changed | Who | Commit |
+|---|---|---|---|
+| The mixer started on its own and made the wrong drink | Hold to mix, tap to undo | me | [e6e5198](https://github.com/LJMurphyy/pandemoonium/commit/e6e5198) |
+| "Where is serve?" | Serve beats Trash; stations reordered into one direction | me | [bb12783](https://github.com/LJMurphyy/pandemoonium/commit/bb12783), [0dc7577](https://github.com/LJMurphyy/pandemoonium/commit/0dc7577) |
+| Players didn't know they could throw drinks away | Trash drawn as an opening in the counter | me | [0dc7577](https://github.com/LJMurphyy/pandemoonium/commit/0dc7577) |
+| Counter space was a few boxes and got crowded | Whole island is counter space, one item per tile | me | [85eed5a](https://github.com/LJMurphyy/pandemoonium/commit/85eed5a) |
+| Hot vs iced was unclear | Red/blue ticket strip; iced recipes | me | [dbbdc76](https://github.com/LJMurphyy/pandemoonium/commit/dbbdc76) |
+| Steamed milk vs milk was confusing | Steamed milk drawn with an orange ring/glow | me | [dbbdc76](https://github.com/LJMurphyy/pandemoonium/commit/dbbdc76), [e6e5198](https://github.com/LJMurphyy/pandemoonium/commit/e6e5198) |
+| My first highlight looked wrong on some machines | Logged it; reworked into an outline | me → Sathvik | [b891840](https://github.com/LJMurphyy/pandemoonium/commit/b891840) → [0d1a739](https://github.com/LJMurphyy/pandemoonium/commit/0d1a739) |
+| Station name/status text overlapped the art | Logged it; text removed | me → Sathvik | [a09bbc0](https://github.com/LJMurphyy/pandemoonium/commit/a09bbc0) |
+| The tutorial needed to happen during the game | Tutorial feedback: steamer, hot/iced, the goal | me → Eric | [#64](https://github.com/LJMurphyy/pandemoonium/pull/64), [#69](https://github.com/LJMurphyy/pandemoonium/pull/69) |
+| Phone controller orientation | **Not fixed** | | |
+| Apron looks like something you're holding | **Not fixed** | | |
+| Players could batch-make drinks on counters | Ingredient expiry considered, **left Blocked** | | |
+ 
+#### Testing and Evaluation
+ 
+**Limits:** most testing was within the team, and several fixes were not re-tested with new players.
+ 
+#### Your Contribution
+ 
+The playtest notes, the issue doc and the fixes linked to my commits are mine. Rows marked "me → Sathvik" or "me → Eric" were my findings that they built.
+ 
+#### Supporting Evidence
+ 
+- Issue tracker snapshot: [docs/evidence/issues_full.png](docs/evidence/issues_full.png)
+- Playtest notes: [docs/evidence/user_testing_notes.md](docs/evidence/user_testing_notes.md)
+- The commits in the table above
+ 
+---
+ 
+### Competency Claim: Design Context - Developed
+ 
+**GitHub Username:** SrutiElan <br>
+**Relevant Game System(s):** mixer, steamer, counters, trash, café setting
+ 
+#### Claim
+ 
+I am claiming Developed in Design Context for adapting Overcooked's kitchen interactions to a one-button phone controller and a real café setting.
+ 
+#### Technical Approach
+ 
+- **Overcooked's hold-to-chop → hold to mix and steam.** Prep should take your attention, so you can't do two things at once. That also creates moments where a player is visibly "busy" at a station, which matters for spotting the impostor.
+- **Every counter is storage → counter tiles.** Overcooked lets you put things down anywhere on a counter. I made every island tile hold one item, so the island becomes shared space for handing things off.
+- **A bin built into the counter → Trash as an opening** in the counter top.
+- **What I changed:** Overcooked has separate buttons for picking up and using. We have one, so I used tap vs hold on the mixer instead of a second button.
+- **The CoHo:** the back wall copies the UC Davis Coffee House (chalkboard menus, pendant lights, garden glass) so local players recognise the place. My version ([5aea49c](https://github.com/LJMurphyy/pandemoonium/commit/5aea49c)) stayed on a branch; the shipped game uses Sathvik's Coffee House wall ([0206f1c](https://github.com/LJMurphyy/pandemoonium/commit/0206f1c)), so this is my research, not the final art.
+ 
+#### Development and Iteration
+ 
+The mixer first started on its own, which is not how Overcooked works and led to wrong drinks; moving to Overcooked's hold model fixed that ([e6e5198](https://github.com/LJMurphyy/pandemoonium/commit/e6e5198)). Counter space went from two fixed boxes to Overcooked-style counters everywhere ([85eed5a](https://github.com/LJMurphyy/pandemoonium/commit/85eed5a)).
+ 
+#### Testing and Evaluation
+ 
+> The players who knew Overcooked pick up hold-to-mix faster. People also enjoyed the coho look because it made it feel more local.
+ 
+> Overcooked case study: https://uxdesign.cc/the-ux-of-overcooked-from-umami-to-unexpected-design-principles-56e9ea146f7e?gi=e87ea558ae47 I used this as a resource to understand how overcooked feels chaotic yet intuitive at the same time. This helped influence my decision to place the stations where they are intuitively so that the users can find their best paths.
+ 
+#### Your Contribution
+ 
+The adaptation decisions above and their code (linked in the Game Systems claim) are mine.
+ 
+---
+ 
 ### AI Usage Statement
-[fill in]
+I used Claude to implement the code for the visual design from my description, write code comments and commit messages, help draft and format these claims. The design decisions, playtesting and issue tracking are mine, and I tested every change in the game." Your teammates all wrote detailed statements; a vague one will stand out.
+ 
 
 ---
 
