@@ -15,7 +15,7 @@ The game runs in the browser on a shared screen (laptop, exported to itch.io). P
 
 ## Gameplay Explanation ##
 
-<!-- Course instructions: In this section, explain how the game should be played. Treat this as a manual within a game. Explaining the button mappings and the most optimal gameplay strategy is encouraged. -->
+<!-- Course instructions: In this section, explain hoFw the game should be played. Treat this as a manual within a game. Explaining the button mappings and the most optimal gameplay strategy is encouraged. -->
 
 <!-- Course instructions: Add it here if you did work that should be factored into your grade but does not fit easily into the prescribed roles! Please include links to resources and descriptions of game-related material that does not fit into roles here. -->
 
@@ -1499,8 +1499,7 @@ The adaptation decisions above and their code (linked in the Game Systems claim)
 ---
  
 ### AI Usage Statement
-I used Claude to implement the code for the visual design from my description, write code comments and commit messages, help draft and format these claims. The design decisions, playtesting and issue tracking are mine, and I tested every change in the game." Your teammates all wrote detailed statements; a vague one will stand out.
- 
+I used Claude to implement the code for the visual design from my description, write code comments and commit messages, help draft and format these claims. The design decisions, playtesting and issue tracking are mine, and I tested every change in the game while playing it. 
 
 ---
 
